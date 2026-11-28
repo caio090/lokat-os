@@ -159,6 +159,91 @@ export async function fetchOpTasks(
   })) as DbOperationalTask[];
 }
 
+// ── Criação (PROMPT LKT 18, seção 14/15) ───────────────────────
+//
+// "+ Nova tarefa" no kanban (/admin/operacional/kanban) sempre
+// apontou para /admin/operacional/tarefas/nova -- rota que nunca
+// existiu (404 real, confirmado por `find` no código). Não havia
+// NENHUM jeito de criar uma operational_task pela interface; o
+// kanban só lê e arrasta status de tarefas já existentes. Esta é a
+// primeira função de escrita deste arquivo (até aqui, só leitura).
+//
+// `brief` carrega o contexto de origem quando a tarefa nasce de uma
+// decisão/projeto/campanha (seção 14) -- nunca inventa uma coluna ou
+// tabela nova pra isso: company_decisions depende da migration 99,
+// ainda não aplicada (confirmado por consulta direta em 2026-11-28),
+// então a ligação "decisão -> tarefa" só pode levar o contexto como
+// dado solto em brief.origin/brief.projectId/brief.projectTitle --
+// nunca finge ser uma FK real.
+
+export const TASK_DEPARTMENTS = ["design", "video", "roteiro", "social_media", "trafego", "atendimento", "estrategia", "financeiro", "geral"] as const;
+export const TASK_TYPES = ["arte", "video", "roteiro", "legenda", "planejamento", "trafego", "publicacao", "revisao", "ajuste", "outro"] as const;
+export const TASK_PRIORITIES = ["baixa", "media", "alta", "urgente"] as const;
+
+export interface CreateOperationalTaskInput {
+  clientId: string;
+  title: string;
+  description?: string | null;
+  department?: string | null;
+  taskType?: string | null;
+  priority?: string | null;
+  assignedTo?: string | null;
+  dueDate?: string | null;
+  createdBy: string | null;
+  /** Contexto de origem (seção 14) -- nunca uma FK real, ver nota acima. */
+  origin?: string | null;
+  projectId?: string | null;
+  projectTitle?: string | null;
+}
+
+export type CreateOperationalTaskResult =
+  | { ok: true; id: string }
+  | { ok: false; reason: "validation_error" | "db_error"; message?: string };
+
+export async function createOperationalTask(
+  supabase: SupabaseClient,
+  input: CreateOperationalTaskInput,
+): Promise<CreateOperationalTaskResult> {
+  if (!input.title.trim()) return { ok: false, reason: "validation_error", message: "Título é obrigatório." };
+  if (input.department && !(TASK_DEPARTMENTS as readonly string[]).includes(input.department)) {
+    return { ok: false, reason: "validation_error", message: "Departamento inválido." };
+  }
+  if (input.taskType && !(TASK_TYPES as readonly string[]).includes(input.taskType)) {
+    return { ok: false, reason: "validation_error", message: "Tipo de tarefa inválido." };
+  }
+  if (input.priority && !(TASK_PRIORITIES as readonly string[]).includes(input.priority)) {
+    return { ok: false, reason: "validation_error", message: "Prioridade inválida." };
+  }
+
+  const brief: Record<string, unknown> = {};
+  if (input.origin) brief.origin = input.origin;
+  if (input.projectId) brief.projectId = input.projectId;
+  if (input.projectTitle) brief.projectTitle = input.projectTitle;
+
+  const { data, error } = await supabase
+    .from("operational_tasks")
+    .insert({
+      client_id: input.clientId,
+      title: input.title.trim(),
+      description: input.description?.trim() || null,
+      department: input.department ?? null,
+      task_type: input.taskType ?? null,
+      priority: input.priority ?? "media",
+      assigned_to: input.assignedTo ?? null,
+      due_date: input.dueDate ?? null,
+      created_by: input.createdBy,
+      status: "backlog",
+      brief: Object.keys(brief).length > 0 ? brief : null,
+    })
+    .select("id")
+    .single();
+
+  if (error || !data) {
+    return { ok: false, reason: "db_error", message: error?.message ?? "Não foi possível criar a tarefa agora." };
+  }
+  return { ok: true, id: data.id as string };
+}
+
 // ── Utility helpers ───────────────────────────────────────────
 
 export function isTaskOverdue(due: string | null): boolean {

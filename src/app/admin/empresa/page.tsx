@@ -241,9 +241,17 @@ export default async function AdminEmpresaPage({
             ))}
           </div>
         )}
-        <Link href={`/admin/projetos?client=${context.companyId}`} className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 mt-3">
-          Ver todos os projetos <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+        <div className="flex items-center gap-4 mt-3">
+          <Link href={`/admin/projetos?client=${context.companyId}`} className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600">
+            Ver todos os projetos <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+          {/* PROMPT LKT 18 (seção 14/15) -- leva o contexto do cliente pra
+              criação real de tarefa (ver /admin/operacional/tarefas/nova,
+              rota que não existia até esta entrega). */}
+          <Link href={`/admin/operacional/tarefas/nova?client=${context.companyId}&origin=empresa`} className="inline-flex items-center gap-1 text-xs font-bold text-gray-600 hover:text-indigo-600">
+            + Nova tarefa
+          </Link>
+        </div>
       </section>
 
       {/* PROMPT LKT 17 (seção 12/15) -- liga a Central da Empresa aos

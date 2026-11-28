@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { withMutationProtection } from "@/lib/workspaces/assert-not-preview";
 import { authorizeClientWrite } from "@/lib/client-admin-write/authorize";
 import { createSupabaseAdminClient, hasSupabaseServiceRoleKey } from "@/lib/supabase/server";
-import { createClientProject } from "@/lib/client-projects-admin/adapters";
+import { createClientProject, getClientProjects } from "@/lib/client-projects-admin/adapters";
 import type { ScopeCategory } from "@/lib/client-projects-admin/types";
 
 const VALID_SCOPE: ScopeCategory[] = ["contratado", "bonus", "planejamento", "fora_do_escopo", "orcamento_pendente", "extra_aprovado"];
@@ -12,7 +12,27 @@ const VALID_SCOPE: ScopeCategory[] = ["contratado", "bonus", "planejamento", "fo
  * client_projects (confirmado pela auditoria: só existia leitura no
  * portal do cliente). scopeCategory depende de SQL 99 (DB MIGRATION
  * PENDING) -- createClientProject() já degrada graciosamente sem ele.
+ *
+ * GET adicionado no PROMPT LKT 18 (seção 12/14) -- getClientProjects já
+ * existia e já era usada por /admin/empresa direto no server; faltava
+ * uma rota pra consumidores client-side (ex.: o seletor de projeto na
+ * criação de tarefa) sem duplicar a query.
  */
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const auth = await authorizeClientWrite(id);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+
+  const db = hasSupabaseServiceRoleKey() ? createSupabaseAdminClient() : null;
+  if (!db) return NextResponse.json({ error: "server_not_configured" }, { status: 503 });
+
+  const result = await getClientProjects(db, auth.companyId);
+  if (result.status !== "available") {
+    return NextResponse.json({ ok: true, projects: [], unavailable: result.reason });
+  }
+  return NextResponse.json({ ok: true, projects: result.data });
+}
+
 export const POST = withMutationProtection(async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const auth = await authorizeClientWrite(id);
