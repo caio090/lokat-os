@@ -194,6 +194,25 @@ export interface CreateOperationalTaskInput {
   origin?: string | null;
   projectId?: string | null;
   projectTitle?: string | null;
+  /**
+   * PROMPT LKT 19 (seção 10/11): "entregável" não ganhou tabela nova --
+   * content_items+approvals já são o entregável real da frente de
+   * conteúdo (confirmado lendo o schema); para as demais frentes
+   * (site, estratégia, identidade visual etc.) não existe nenhuma
+   * entidade equivalente, e content_items é fechado demais (caption,
+   * script, canal de agendamento) pra representar qualquer uma delas
+   * sem inventar sentido pros campos. Reaproveitar operational_tasks
+   * (já tem título, cliente, responsável, prazo, status rico,
+   * prioridade -- tudo que a seção 10 pede) marcado com
+   * `brief.isDeliverable` é a opção que não cria estrutura paralela
+   * nem depende de uma migration nova (recusada do mesmo jeito que
+   * 99/100/101/107 já foram). `needsApproval`/`materialUrl` ficam no
+   * mesmo `brief` -- aprovação REAL (tabela `approvals`) continua só
+   * para content_items (FK fixa em content_id, confirmado no schema).
+   */
+  isDeliverable?: boolean;
+  needsApproval?: boolean;
+  materialUrl?: string | null;
 }
 
 export type CreateOperationalTaskResult =
@@ -219,6 +238,9 @@ export async function createOperationalTask(
   if (input.origin) brief.origin = input.origin;
   if (input.projectId) brief.projectId = input.projectId;
   if (input.projectTitle) brief.projectTitle = input.projectTitle;
+  if (input.isDeliverable) brief.isDeliverable = true;
+  if (input.needsApproval) brief.needsApproval = true;
+  if (input.materialUrl?.trim()) brief.materialUrl = input.materialUrl.trim();
 
   const { data, error } = await supabase
     .from("operational_tasks")

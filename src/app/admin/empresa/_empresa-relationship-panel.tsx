@@ -473,6 +473,11 @@ function ClientProjectsSection({ companyId, result }: { companyId: string; resul
                   {p.dueDate && <span className="text-gray-400">Prazo: {new Date(p.dueDate).toLocaleDateString("pt-BR")}</span>}
                 </div>
               )}
+              {/* PROMPT LKT 19 (seção 8/12) -- antes não havia caminho
+                  nenhum pra ver entregáveis/tarefas de um projeto. */}
+              <a href={`/admin/empresa/projeto/${p.id}?client=${companyId}`} className="inline-block text-[10px] font-bold text-indigo-600 hover:underline pt-0.5">
+                Abrir projeto →
+              </a>
             </div>
           ))}
         </div>

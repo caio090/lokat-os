@@ -77,3 +77,27 @@ test("createOperationalTask: sucesso com contexto de projeto/origem (seção 14)
   assert.deepEqual(insertCalls[0].brief, { origin: "empresa", projectId: "proj-1", projectTitle: "Campanha de lançamento" });
   assert.equal(insertCalls[0].client_id, "client-1");
 });
+
+test("createOperationalTask: entregável (seção 10/11 LKT 19) -- isDeliverable/needsApproval/materialUrl vão pro brief, nunca pra uma tabela nova", async () => {
+  const { db, insertCalls } = fakeDb({});
+  const result = await createOperationalTask(db, {
+    clientId: "client-1", title: "Identidade visual", createdBy: "user-1",
+    projectId: "proj-1", projectTitle: "Rebranding",
+    isDeliverable: true, needsApproval: true, materialUrl: "https://drive.example.com/pasta",
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(insertCalls[0].brief, {
+    projectId: "proj-1", projectTitle: "Rebranding",
+    isDeliverable: true, needsApproval: true, materialUrl: "https://drive.example.com/pasta",
+  });
+});
+
+test("createOperationalTask: isDeliverable false/ausente -- nunca aparece no brief (nunca inventa um estado de entregável)", async () => {
+  const { db, insertCalls } = fakeDb({});
+  const result = await createOperationalTask(db, { clientId: "client-1", title: "Só uma tarefa interna", createdBy: "user-1", needsApproval: true });
+  assert.equal(result.ok, true);
+  // needsApproval sem isDeliverable não deveria nem ter sentido na UI, mas
+  // a função não impõe essa regra de negócio -- só garante que nada vira
+  // true por acidente quando o campo não foi marcado.
+  assert.equal(insertCalls[0].brief && (insertCalls[0].brief as Record<string, unknown>).isDeliverable, undefined);
+});

@@ -13,7 +13,7 @@ import { createOperationalTask } from "@/lib/operational-tasks";
  * (authorizeClientWrite -- Company-scoped, nunca confia só no
  * client_id do corpo da requisição).
  */
-export const GET = async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export const GET = async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const auth = await authorizeClientWrite(id);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -23,13 +23,21 @@ export const GET = async function GET(_req: Request, { params }: { params: Promi
 
   const { data, error } = await db
     .from("operational_tasks")
-    .select("id, title, status, priority, department, task_type, due_date, assigned_to, brief, created_at")
+    .select("id, title, description, status, priority, department, task_type, due_date, assigned_to, brief, created_at")
     .eq("client_id", auth.companyId)
     .order("created_at", { ascending: false })
-    .limit(100);
+    .limit(200);
 
   if (error) return NextResponse.json({ error: "Não foi possível listar as tarefas agora." }, { status: 500 });
-  return NextResponse.json({ ok: true, tasks: data ?? [] });
+
+  // PROMPT LKT 19 -- filtro opcional por projeto; brief.projectId nunca é
+  // uma FK real (ver nota em createOperationalTask), então o filtro é em
+  // memória, nunca uma query SQL sobre um campo jsonb como se fosse coluna.
+  const projectId = new URL(req.url).searchParams.get("project");
+  const rows = (data ?? []) as Array<{ brief: Record<string, unknown> | null }>;
+  const filtered = projectId ? rows.filter((r) => r.brief?.projectId === projectId) : rows;
+
+  return NextResponse.json({ ok: true, tasks: filtered });
 };
 
 export const POST = withMutationProtection(async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -63,6 +71,9 @@ export const POST = withMutationProtection(async function POST(req: Request, { p
     origin: typeof body.origin === "string" ? body.origin : null,
     projectId: typeof body.projectId === "string" ? body.projectId : null,
     projectTitle: typeof body.projectTitle === "string" ? body.projectTitle : null,
+    isDeliverable: body.isDeliverable === true,
+    needsApproval: body.needsApproval === true,
+    materialUrl: typeof body.materialUrl === "string" ? body.materialUrl : null,
   });
 
   if (!result.ok) {

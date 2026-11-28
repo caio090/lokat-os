@@ -27,9 +27,14 @@ function req(body: unknown): Request {
   });
 }
 
+function getReq(qs = ""): Request {
+  return new Request(`http://x/api/admin/clients/any/tasks${qs}`);
+}
+
 async function loadRouteWith(t: TestContext, opts: {
   auth: { ok: true; companyId: string; userId: string | null } | { ok: false; status: 401 | 403; error: string };
   insertResult?: { data: unknown; error: unknown };
+  listRows?: Array<Record<string, unknown>>;
 }) {
   const insertCalls: Record<string, unknown>[] = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -46,7 +51,7 @@ async function loadRouteWith(t: TestContext, opts: {
             insertCalls.push({ table, ...payload });
             return { select: () => ({ single: () => Promise.resolve(opts.insertResult ?? { data: { id: "task-1" }, error: null }) }) };
           },
-          select: () => ({ eq: () => ({ order: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }) }) }),
+          select: () => ({ eq: () => ({ order: () => ({ limit: () => Promise.resolve({ data: opts.listRows ?? [], error: null }) }) }) }),
         }),
       }),
     },
@@ -111,4 +116,33 @@ test("tasks GET: authorizeClientWrite nega -- 403, nunca lista nada", async (t) 
   const { GET } = await loadRouteWith(t, { auth: { ok: false, status: 403, error: "Sem permissão para esta Company." } });
   const res = await GET(new Request("http://x"), { params: Promise.resolve({ id: "client-x" }) });
   assert.equal(res.status, 403);
+});
+
+test("tasks POST: entregável (seção 10/11 LKT 19) -- isDeliverable/needsApproval/materialUrl vão pro brief", async (t) => {
+  const { POST, insertCalls } = await loadRouteWith(t, { auth: { ok: true, companyId: "client-real", userId: "user-1" } });
+  const res = await POST(req({
+    title: "Identidade visual", projectId: "proj-1", projectTitle: "Rebranding",
+    isDeliverable: true, needsApproval: true, materialUrl: "https://drive.example.com/x",
+  }), { params: Promise.resolve({ id: "client-real" }) });
+  assert.equal(res.status, 200);
+  assert.deepEqual(insertCalls[0].brief, {
+    projectId: "proj-1", projectTitle: "Rebranding",
+    isDeliverable: true, needsApproval: true, materialUrl: "https://drive.example.com/x",
+  });
+});
+
+test("tasks GET: ?project= filtra em memória por brief.projectId -- nunca mistura tarefas de outro projeto do mesmo cliente (seção 12)", async (t) => {
+  const { GET } = await loadRouteWith(t, {
+    auth: { ok: true, companyId: "client-real", userId: "user-1" },
+    listRows: [
+      { id: "t1", brief: { projectId: "proj-A" } },
+      { id: "t2", brief: { projectId: "proj-B" } },
+      { id: "t3", brief: null },
+    ],
+  });
+  const res = await GET(getReq("?project=proj-A"), { params: Promise.resolve({ id: "client-real" }) });
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.tasks.length, 1);
+  assert.equal(body.tasks[0].id, "t1");
 });

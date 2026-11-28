@@ -33,6 +33,7 @@ export function NovaTarefaClientContent() {
   const preselectedClient = searchParams.get("client") ?? "";
   const preselectedProject = searchParams.get("project") ?? "";
   const origin = searchParams.get("origin") ?? null;
+  const preselectedIsDeliverable = searchParams.get("isDeliverable") === "1";
 
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [clientId, setClientId] = useState(preselectedClient);
@@ -45,6 +46,9 @@ export function NovaTarefaClientContent() {
   const [department, setDepartment] = useState("");
   const [priority, setPriority] = useState("media");
   const [dueDate, setDueDate] = useState("");
+  const [isDeliverable, setIsDeliverable] = useState(preselectedIsDeliverable);
+  const [needsApproval, setNeedsApproval] = useState(false);
+  const [materialUrl, setMaterialUrl] = useState("");
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -87,6 +91,9 @@ export function NovaTarefaClientContent() {
           origin: origin ?? undefined,
           projectId: projectId || undefined,
           projectTitle: project?.title ?? undefined,
+          isDeliverable: isDeliverable || undefined,
+          needsApproval: (isDeliverable && needsApproval) || undefined,
+          materialUrl: materialUrl.trim() || undefined,
         }),
       });
       const data = await res.json() as { ok?: boolean; error?: string };
@@ -184,6 +191,30 @@ export function NovaTarefaClientContent() {
       <div>
         <label className="text-xs font-bold text-gray-500 uppercase tracking-wide">Prazo (opcional)</label>
         <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="mt-1 w-full text-sm border border-gray-200 rounded-xl px-3 py-2 outline-none focus:border-indigo-400" />
+      </div>
+
+      {/* PROMPT LKT 19 (seção 10/11): marca a tarefa como entregável do
+          projeto contratado -- vai pra brief.isDeliverable, nunca uma
+          tabela nova (ver nota em createOperationalTask). */}
+      <div className="border border-gray-100 rounded-xl p-3 space-y-2 bg-gray-50">
+        <label className="flex items-center gap-2 text-sm text-gray-700">
+          <input type="checkbox" checked={isDeliverable} onChange={(e) => setIsDeliverable(e.target.checked)} className="rounded border-gray-300" />
+          Este é um entregável do projeto contratado (não só uma tarefa interna)
+        </label>
+        {isDeliverable && (
+          <div className="pl-6 space-y-2">
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              <input type="checkbox" checked={needsApproval} onChange={(e) => setNeedsApproval(e.target.checked)} className="rounded border-gray-300" />
+              Precisa de aprovação do cliente
+            </label>
+            <input
+              value={materialUrl}
+              onChange={(e) => setMaterialUrl(e.target.value)}
+              placeholder="Link do material (opcional)"
+              className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 outline-none focus:border-indigo-400"
+            />
+          </div>
+        )}
       </div>
 
       <div className="flex items-center gap-3 pt-2">
