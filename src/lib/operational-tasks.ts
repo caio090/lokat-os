@@ -266,6 +266,95 @@ export async function createOperationalTask(
   return { ok: true, id: data.id as string };
 }
 
+// ── Edição (PROMPT LKT 20, seção 5/7) ──────────────────────────
+//
+// Até aqui só dava pra criar uma tarefa/entregável, nunca editar depois
+// (confirmado lendo o kanban inteiro: só existe drag-and-drop de status
+// e checklist local -- nenhum PATCH de título/descrição/prazo/material).
+// Mudança de `status` fica de fora de propósito: o kanban já tem uma
+// máquina de estado própria para isso (STATUS_ORDER + canSendToReview em
+// src/lib/op-flow-rules.ts), fechada no formato/variante de conteúdo
+// (feed/stories/reels/carrossel) -- forçar um entregável genérico (ex.:
+// "Identidade visual") por essa mesma porta exigiria campos que não
+// fazem sentido pra ele. Editar aqui NUNCA sobrescreve esse fluxo: quem
+// quiser mudar o status continua indo pro kanban.
+
+export interface UpdateOperationalTaskInput {
+  title?: string;
+  description?: string | null;
+  priority?: string | null;
+  dueDate?: string | null;
+  assignedTo?: string | null;
+  needsApproval?: boolean;
+  materialUrl?: string | null;
+  isDeliverable?: boolean;
+}
+
+export type UpdateOperationalTaskResult =
+  | { ok: true }
+  | { ok: false; reason: "validation_error" | "not_found" | "db_error"; message?: string };
+
+/**
+ * `expectedClientId` é obrigatório -- nunca um update "achando" a tarefa
+ * só pelo id. Isolamento real (seção 17): a tarefa só é alterada se já
+ * pertencer ao client_id resolvido pela autorização, nunca a um id vindo
+ * cru do corpo/URL da requisição.
+ */
+export async function updateOperationalTask(
+  supabase: SupabaseClient,
+  taskId: string,
+  expectedClientId: string,
+  input: UpdateOperationalTaskInput,
+): Promise<UpdateOperationalTaskResult> {
+  if (input.title !== undefined && !input.title.trim()) {
+    return { ok: false, reason: "validation_error", message: "Título não pode ficar vazio." };
+  }
+  if (input.priority && !(TASK_PRIORITIES as readonly string[]).includes(input.priority)) {
+    return { ok: false, reason: "validation_error", message: "Prioridade inválida." };
+  }
+
+  const { data: existing, error: fetchError } = await supabase
+    .from("operational_tasks")
+    .select("id, client_id, brief")
+    .eq("id", taskId)
+    .maybeSingle();
+
+  if (fetchError) return { ok: false, reason: "db_error", message: fetchError.message };
+  if (!existing || existing.client_id !== expectedClientId) {
+    return { ok: false, reason: "not_found", message: "Tarefa não encontrada para este cliente." };
+  }
+
+  const payload: Record<string, unknown> = {};
+  if (input.title !== undefined) payload.title = input.title.trim();
+  if (input.description !== undefined) payload.description = input.description?.trim() || null;
+  if (input.priority !== undefined) payload.priority = input.priority;
+  if (input.dueDate !== undefined) payload.due_date = input.dueDate;
+  if (input.assignedTo !== undefined) payload.assigned_to = input.assignedTo;
+
+  // Nunca descarta origin/projectId/projectTitle já salvos -- merge, não
+  // substituição (a mesma tarefa pode ser editada várias vezes).
+  if (input.needsApproval !== undefined || input.materialUrl !== undefined || input.isDeliverable !== undefined) {
+    const currentBrief = (existing.brief as Record<string, unknown> | null) ?? {};
+    const nextBrief = { ...currentBrief };
+    if (input.needsApproval !== undefined) {
+      if (input.needsApproval) nextBrief.needsApproval = true; else delete nextBrief.needsApproval;
+    }
+    if (input.materialUrl !== undefined) {
+      if (input.materialUrl?.trim()) nextBrief.materialUrl = input.materialUrl.trim(); else delete nextBrief.materialUrl;
+    }
+    if (input.isDeliverable !== undefined) {
+      if (input.isDeliverable) nextBrief.isDeliverable = true; else delete nextBrief.isDeliverable;
+    }
+    payload.brief = Object.keys(nextBrief).length > 0 ? nextBrief : null;
+  }
+
+  if (Object.keys(payload).length === 0) return { ok: true };
+
+  const { error } = await supabase.from("operational_tasks").update(payload).eq("id", taskId);
+  if (error) return { ok: false, reason: "db_error", message: error.message };
+  return { ok: true };
+}
+
 // ── Utility helpers ───────────────────────────────────────────
 
 export function isTaskOverdue(due: string | null): boolean {
