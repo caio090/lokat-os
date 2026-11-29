@@ -49,25 +49,25 @@ export interface SurfaceBottomNavItem {
 
 export const SURFACE_BOTTOM_NAV_ITEMS: Record<WorkspaceSurface, SurfaceBottomNavItem[]> = {
   super_admin: [
-    { id: "inicio", label: "Início", route: "/admin/dashboard", requiredCapability: "dashboard.view", activeMatch: "exact", priority: 1 },
+    { id: "inicio", label: "Início", route: "/admin/inicio", requiredCapability: "dashboard.view", activeMatch: "exact", priority: 1 },
     { id: "escritorio", label: "Meu Escritório", route: "/admin/escritorio", requiredCapability: "business_office.view", activeMatch: "prefix", priority: 2 },
     { id: "rec_os", label: "REC OS", route: "/admin/contentos", requiredCapability: "content.view", activeMatch: "prefix", priority: 3 },
     { id: "crm", label: "CRM", route: "/admin/leads", requiredCapability: "crm.view", activeMatch: "prefix", priority: 4 },
   ],
   agency: [
-    { id: "inicio", label: "Início", route: "/admin/dashboard", requiredCapability: "dashboard.view", activeMatch: "exact", priority: 1 },
+    { id: "inicio", label: "Início", route: "/admin/inicio", requiredCapability: "dashboard.view", activeMatch: "exact", priority: 1 },
     { id: "rec_os", label: "REC OS", route: "/admin/contentos", requiredCapability: "content.view", activeMatch: "prefix", priority: 2 },
     { id: "operacao", label: "Operação", route: "/admin/operacional", requiredCapability: "operations.view", activeMatch: "prefix", priority: 3 },
     { id: "clientes", label: "Clientes", route: "/admin/clientes", requiredCapability: "clients.view", activeMatch: "prefix", priority: 4 },
   ],
   agency_client: [
-    { id: "inicio", label: "Início", route: "/admin/dashboard", requiredCapability: "dashboard.view", activeMatch: "exact", priority: 1 },
+    { id: "inicio", label: "Início", route: "/admin/inicio", requiredCapability: "dashboard.view", activeMatch: "exact", priority: 1 },
     { id: "conteudos", label: "Conteúdos", route: "/admin/contentos", requiredCapability: "content.view", activeMatch: "prefix", priority: 2 },
     { id: "aprovacoes", label: "Aprovações", route: "/admin/contentos/aprovacoes", requiredCapability: "content.approve", activeMatch: "prefix", priority: 3 },
     { id: "calendario", label: "Calendário", route: "/admin/calendario", requiredCapability: "calendar.view", activeMatch: "prefix", priority: 4 },
   ],
   direct_business: [
-    { id: "inicio", label: "Início", route: "/admin/dashboard", requiredCapability: "dashboard.view", activeMatch: "exact", priority: 1 },
+    { id: "inicio", label: "Início", route: "/admin/inicio", requiredCapability: "dashboard.view", activeMatch: "exact", priority: 1 },
     { id: "meu_negocio", label: "Meu Negócio", route: "/admin/meu-negocio", requiredCapability: "business.view", activeMatch: "prefix", priority: 2 },
     { id: "crm", label: "CRM", route: "/admin/leads", requiredCapability: "crm.view", activeMatch: "prefix", priority: 3 },
     { id: "calendario", label: "Calendário", route: "/admin/calendario", requiredCapability: "calendar.view", activeMatch: "prefix", priority: 4 },

@@ -213,11 +213,17 @@ export default async function AdminEmpresaPage({
         </div>
       )}
 
-      {/* Projetos ativos */}
+      {/* PROMPT LKT 25 (seção 11) — renomeado de "Projetos ativos" pra
+          desfazer a colisão de nome com "Projetos do cliente (escopo)"
+          logo abaixo (EmpresaRelationshipPanel): são DUAS entidades
+          diferentes (rec_projects = produção audiovisual do REC OS,
+          client_projects = escopo contratado) -- confirmado lendo os dois
+          adapters lado a lado. Nunca unificadas artificialmente aqui. */}
       <section className="bg-white rounded-2xl border border-gray-100 p-4 mb-4">
-        <h2 className="text-xs font-black uppercase tracking-wide text-gray-500 mb-3">Projetos ativos</h2>
+        <h2 className="text-xs font-black uppercase tracking-wide text-gray-500 mb-1">Produções (REC OS)</h2>
+        <p className="text-[11px] text-gray-400 mb-3">Projetos de audiovisual/conteúdo em produção. Para o escopo contratado deste cliente, veja &quot;Projetos do cliente (escopo)&quot; mais abaixo.</p>
         {!view.hasProjects ? (
-          <EmptyState icon={FolderKanban} title="Nenhum projeto estruturado ainda." />
+          <EmptyState icon={FolderKanban} title="Nenhuma produção audiovisual registrada ainda." />
         ) : view.activeProjects.length === 0 ? (
           <EmptyState icon={FolderKanban} title="Nenhum projeto ativo no momento." />
         ) : (
@@ -243,7 +249,7 @@ export default async function AdminEmpresaPage({
         )}
         <div className="flex items-center gap-4 mt-3">
           <Link href={`/admin/projetos?client=${context.companyId}`} className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600">
-            Ver todos os projetos <ArrowRight className="w-3.5 h-3.5" />
+            Ver todas as produções <ArrowRight className="w-3.5 h-3.5" />
           </Link>
           {/* PROMPT LKT 18 (seção 14/15) -- leva o contexto do cliente pra
               criação real de tarefa (ver /admin/operacional/tarefas/nova,

@@ -29,8 +29,14 @@ const accentBg: Record<SidebarVariant, string> = {
 };
 
 // Admin: itens primários fixos no nav inferior
+// PROMPT LKT 25 (seção 8/9) — "/admin/dashboard" saiu de configs.admin.nav
+// (Início e Dashboard foram unificados numa única entrada de navegação,
+// /admin/inicio -- a URL /admin/dashboard continua existindo e funcionando,
+// só não é mais um item de navegação próprio). Trocado aqui pra não repetir
+// o defeito já documentado acima (rota fora de configs.admin.nav some
+// silenciosamente do rodapé mobile).
 const ADMIN_PRIMARY = [
-  "/admin/dashboard",
+  "/admin/inicio",
   "/admin/contentos",
   "/admin/operacional",
   "/admin/clientes",

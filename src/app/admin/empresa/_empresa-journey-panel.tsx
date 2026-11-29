@@ -269,11 +269,17 @@ function OnboardingItemRow({ companyId, item, onChanged }: { companyId: string; 
   );
 }
 
+// PROMPT LKT 25 (seção 17) — mesma correção do EmpresaRelationshipPanel:
+// linguagem simples primeiro, identificador técnico (SQL 101) como detalhe
+// secundário, nunca removido.
 function PendingBanner({ label }: { label: string }) {
   return (
-    <div className="bg-amber-50 border border-amber-100 rounded-xl px-3 py-2.5 flex items-start gap-2">
+    <div className="bg-amber-50 border border-amber-100 rounded-xl px-3 py-2.5 flex items-start gap-2" title="Depende da migration SQL 101, ainda não aplicada em Production.">
       <AlertCircle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
-      <p className="text-xs text-amber-700"><span className="font-bold">Migration pendente (SQL 101).</span> {label} depende de uma migration ainda não aplicada em Production. O código já está pronto.</p>
+      <p className="text-xs text-amber-700">
+        <span className="font-bold">{label} ainda não está disponível.</span> Essa funcionalidade depende de uma atualização de banco que ainda não foi aplicada em produção -- o código já está pronto, falta só essa liberação.
+        <span className="block text-[10px] text-amber-500 mt-0.5">Detalhe técnico: migration SQL 101 pendente.</span>
+      </p>
     </div>
   );
 }

@@ -72,7 +72,10 @@ console.log("[test] 6 — /admin/recos/[id] redireciona preservando o ID");
 console.log("[test] 7 — links ativos do produto apontam para /admin/audiovisual, não mais /admin/recos");
 {
   const sidebar = read("src/components/app-sidebar.tsx");
-  assert(sidebar.includes('{ href: "/admin/audiovisual",       label: "Audiovisual",      icon: Clapperboard }'), "sidebar aponta para a rota canônica nova, label continua 'Audiovisual'");
+  // PROMPT LKT 25 (seção 8) — sidebar reagrupada em seções; checa href+label
+  // juntos na mesma linha (nunca a formatação exata), não quebra a cada
+  // reorganização de espaçamento/grupo.
+  assert(/href: "\/admin\/audiovisual",\s+label: "Audiovisual",/.test(sidebar), "sidebar aponta para a rota canônica nova, label continua 'Audiovisual'");
   assert(!sidebar.includes('"/admin/recos"'), "sidebar não tem mais nenhuma referência a /admin/recos");
 
   const commandCenter = read("src/components/command-center/inline-project-creation.tsx");

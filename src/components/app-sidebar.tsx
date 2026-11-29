@@ -27,38 +27,70 @@ export const configs: Record<SidebarVariant, {
   logo: string;
   logoColor: string;
   title: string;
-  /** `tag`: rótulo discreto exibido com a sidebar aberta (ex.: "Pessoal" — não é um módulo de Company). */
-  nav: { href: string; label: string; icon: React.ElementType; tag?: string }[];
+  /** `tag`: rótulo discreto exibido com a sidebar aberta (ex.: "Pessoal", "Demo"). */
+  nav: { href: string; label: string; icon: React.ElementType; tag?: string; group?: string }[];
 }> = {
+  /**
+   * PROMPT LKT 25 (seção 8) — reorganização do menu lateral em grupos.
+   * Auditoria visual anterior: 23 itens soltos, numa única lista, sem
+   * hierarquia -- "Início", "Dashboard", "Meu PP", "Empresa", "Meu
+   * Escritório", "Projetos" e "Meu Negócio" lado a lado, sem diferença
+   * óbvia entre eles. Nenhuma rota foi removida aqui, só reagrupada e, em
+   * dois casos, renomeada pra desfazer uma colisão de nome real
+   * (confirmada lendo os adapters, não só a navegação):
+   *
+   * - "Dashboard" deixou de ser uma entrada própria -- vira um atalho
+   *   dentro de "Início" (ver /admin/inicio), que já é o hub real de "o
+   *   que fazer agora". A URL /admin/dashboard continua existindo e
+   *   funcionando (nenhum link salvo quebra).
+   * - "Projetos" (que no código sempre leu `rec_projects` -- produção
+   *   audiovisual do REC OS, confirmado em project-projection/adapters.ts)
+   *   virou "Produções" na navegação, pra não ser confundido com
+   *   "Projetos do cliente (escopo)" (client_projects), que vive dentro da
+   *   Central da Empresa. A URL /admin/projetos não muda.
+   * - "Meu Negócio" ganhou a tag "Demo": é 100% fixture em memória (zero
+   *   Supabase, confirmado em _entry.tsx e no audit
+   *   docs/accounts-panel-routing-audit.md) -- nunca dado real da LOKAT
+   *   nem de nenhum cliente. Movido pra junto de Configurações/ferramentas
+   *   em vez de ficar ao lado de Empresa/Escritório, que são dados reais.
+   */
   admin: {
     logo: "L",
     logoColor: "bg-indigo-600",
     title: "LOKAT OS",
     nav: [
-      { href: "/admin/inicio",            label: "Início",           icon: Home },
+      { href: "/admin/inicio",            label: "Início",            icon: Home,          group: "Início" },
+
+      { href: "/admin/empresa",           label: "Empresa",           icon: Building2,     group: "Empresas" },
+      { href: "/admin/escritorio",        label: "Meu Escritório",    icon: Briefcase,     group: "Empresas" },
+      { href: "/admin/clientes",          label: "Clientes",          icon: Users,         group: "Empresas" },
+      { href: "/admin/projetos",          label: "Produções",         icon: FolderKanban,  group: "Empresas" },
+
+      { href: "/admin/operacional",       label: "Operacional",       icon: KanbanSquare,  group: "Operação" },
+      { href: "/admin/calendario",        label: "Calendário Global", icon: CalendarDays,  group: "Operação" },
+      { href: "/admin/contentos",         label: "REC OS",            icon: RecDropIcon,   group: "Operação" },
+      { href: "/admin/audiovisual",       label: "Audiovisual",       icon: Clapperboard,  group: "Operação" },
+      { href: "/admin/contentos/aprovacoes", label: "Aprovações",     icon: CheckSquare,   group: "Operação" },
+
+      { href: "/admin/marketing/meta",    label: "Meta",              icon: TrendingUp,    group: "Marketing" },
+
+      { href: "/admin/leads",             label: "CRM",               icon: Target,        group: "Comercial" },
+
+      { href: "/admin/equipe",            label: "Equipe",            icon: UsersRound,    group: "Gestão" },
+      { href: "/admin/diagnosticos",      label: "Diagnósticos",      icon: Activity,      group: "Gestão" },
+      { href: "/admin/relatorios",        label: "Relatórios",        icon: BarChart3,     group: "Gestão" },
+      { href: "/admin/status",            label: "Status",            icon: Activity,      group: "Gestão" },
+      { href: "/admin/financeiro",        label: "Financeiro",        icon: DollarSign,    group: "Gestão" },
+      { href: "/admin/super/billing",     label: "Billing & Planos",  icon: CreditCard,    group: "Gestão" },
+      { href: "/admin/super/accounts",    label: "Contas",            icon: Shield,        group: "Gestão" },
+
+      { href: "/admin/conexoes",          label: "Integrações",       icon: Link2,         group: "Configurações" },
+      { href: "/admin/configuracoes",     label: "Configurações",     icon: Settings,      group: "Configurações" },
+      // 100% fixture em memória -- nunca dado real (ver nota acima).
+      { href: "/admin/meu-negocio",       label: "Meu Negócio",       icon: Sparkles,      group: "Configurações", tag: "Demo" },
+
       // Meu PP V2 — espaço PESSOAL (docs/meu-pp/README.md). Fora de COMPANY_SCOPED_ROUTES: nunca recebe ?client=.
-      { href: "/admin/meu-pp",            label: "Meu PP",           icon: NotebookPen, tag: "Pessoal" },
-      { href: "/admin/dashboard",         label: "Dashboard",        icon: LayoutDashboard },
-      { href: "/admin/empresa",           label: "Empresa",          icon: Building2 },
-      { href: "/admin/escritorio",        label: "Meu Escritório",   icon: Briefcase },
-      { href: "/admin/projetos",          label: "Projetos",         icon: FolderKanban },
-      { href: "/admin/meu-negocio",       label: "Meu Negócio",      icon: Sparkles },
-      { href: "/admin/calendario",        label: "Calendário Global", icon: CalendarDays },
-      { href: "/admin/contentos",         label: "REC OS",           icon: RecDropIcon },
-      { href: "/admin/contentos/aprovacoes", label: "Aprovações",    icon: CheckSquare },
-      { href: "/admin/audiovisual",       label: "Audiovisual",      icon: Clapperboard },
-      { href: "/admin/operacional",       label: "Operacional",      icon: KanbanSquare },
-      { href: "/admin/leads",             label: "CRM",              icon: Target },
-      { href: "/admin/clientes",          label: "Clientes",         icon: Users },
-      { href: "/admin/equipe",            label: "Equipe",           icon: UsersRound },
-      { href: "/admin/diagnosticos",      label: "Diagnósticos",     icon: Activity },
-      { href: "/admin/relatorios",        label: "Relatórios",       icon: BarChart3 },
-      { href: "/admin/status",            label: "Status",           icon: Activity },
-      { href: "/admin/financeiro",        label: "Financeiro",       icon: DollarSign },
-      { href: "/admin/super/billing",     label: "Billing & Planos", icon: CreditCard },
-      { href: "/admin/super/accounts",    label: "Contas",           icon: Shield },
-      { href: "/admin/conexoes",          label: "Integrações",      icon: Link2 },
-      { href: "/admin/configuracoes",     label: "Configurações",    icon: Settings },
+      { href: "/admin/meu-pp",            label: "Meu PP",            icon: NotebookPen,   group: "Área pessoal", tag: "Pessoal" },
     ],
   },
   client: {
@@ -165,6 +197,8 @@ const COMPANY_SCOPED_ROUTES = new Set([
   "/admin/calendario",
   "/admin/contentos",
   "/admin/relatorios",
+  // PROMPT LKT 25 (seção 14) — workspace Meta é sempre por empresa, mesmo resolveCompanyContext/?client= das demais.
+  "/admin/marketing/meta",
 ]);
 // Nota: /admin/leads é o funil de aquisição da própria LOKAT (waitlist/beta
 // -- name/email/phone/source), nunca dados de uma Company cliente. Não é
@@ -262,14 +296,26 @@ export function AppSidebar({
         aria-label="Menu"
         className="flex-1 overflow-y-auto scrollbar-thin py-2 flex flex-col gap-0.5 w-full px-2"
       >
-        {config.nav.filter(({ href }) => !hideRoutes?.includes(href)).map(({ href, label: baseLabel, icon: Icon, tag }) => {
+        {config.nav.filter(({ href }) => !hideRoutes?.includes(href)).map(({ href, label: baseLabel, icon: Icon, tag, group }, index, visibleNav) => {
           const active = pathname === href || pathname.startsWith(href + "/");
           const badge  = badges?.[href] ?? 0;
           const resolvedHref = COMPANY_SCOPED_ROUTES.has(href) ? withCompanyContext(href, activeCompanyId) : href;
           const label = baseLabel;
+          // PROMPT LKT 25 (seção 8) — cabeçalho de grupo, só quando a
+          // sidebar está aberta (no modo ícone-só não há espaço pra texto
+          // de grupo, e o agrupamento visual já vem só do espaçamento).
+          const showGroupHeader = !!group && group !== visibleNav[index - 1]?.group;
           return (
+            <div key={href}>
+              {showGroupHeader && expanded && (
+                <p className="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap overflow-hidden">
+                  {group}
+                </p>
+              )}
+              {showGroupHeader && !expanded && index > 0 && (
+                <div className="mx-3 my-1.5 border-t border-slate-800" />
+              )}
             <Link
-              key={href}
               href={resolvedHref}
               aria-label={label}
               data-active={active ? "true" : "false"}
@@ -316,6 +362,7 @@ export function AppSidebar({
                 <span className="absolute left-0 top-2 bottom-2 w-[3px] bg-indigo-400 rounded-r-full" />
               )}
             </Link>
+            </div>
           );
         })}
       </nav>

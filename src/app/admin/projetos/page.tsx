@@ -32,7 +32,7 @@ export default async function AdminProjetosPage({
     if (resolution.reason === "role_not_supported") redirect("/admin/dashboard");
     return (
       <>
-        <PageHeader title="Projetos" description="Projetos reais da empresa selecionada." />
+        <PageHeader title="Produções" description="Produções de audiovisual/conteúdo (REC OS) da empresa selecionada." />
         <CompanyContextRequiredState reason={resolution.reason ?? "company_required"} nextPath={nextPath} />
       </>
     );
@@ -42,8 +42,8 @@ export default async function AdminProjetosPage({
   if (!hasSupabaseServiceRoleKey()) {
     return (
       <>
-        <PageHeader title="Projetos" description="Projetos reais da empresa selecionada." />
-        <CompanyContextHeader companyName={context.companyName} />
+        <PageHeader title="Produções" description="Produções de audiovisual/conteúdo (REC OS) da empresa selecionada." />
+        <CompanyContextHeader companyName={context.companyName} companyId={context.companyId} />
         <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4 text-xs text-amber-700 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
           Este recurso está temporariamente indisponível. Sua sessão continua ativa.
@@ -58,15 +58,15 @@ export default async function AdminProjetosPage({
   return (
     <>
       <PageHeader
-        title="Projetos"
-        description={projects.length > 0 ? `${projects.length} projeto(s) reais` : "Projetos reais da empresa selecionada."}
+        title="Produções"
+        description={projects.length > 0 ? `${projects.length} produção(ões) real(is)` : "Produções de audiovisual/conteúdo (REC OS) da empresa selecionada."}
       />
-      <CompanyContextHeader companyName={context.companyName} />
+      <CompanyContextHeader companyName={context.companyName} companyId={context.companyId} />
       {projects.length === 0 ? (
         <EmptyState
           icon={FolderKanban}
-          title="Nenhum projeto estruturado ainda."
-          description="Os projetos de audiovisual aparecem aqui assim que forem criados no REC OS."
+          title="Nenhuma produção registrada ainda."
+          description="As produções de audiovisual aparecem aqui assim que forem criadas no REC OS. Para o escopo contratado deste cliente, veja a Central da Empresa."
         />
       ) : (
         <div className="space-y-3" data-testid="projetos-list">

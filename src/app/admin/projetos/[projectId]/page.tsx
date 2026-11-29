@@ -44,7 +44,7 @@ export default async function AdminProjetoDetailPage({
     return (
       <>
         <PageHeader title="Projeto" />
-        <CompanyContextHeader companyName={context.companyName} />
+        <CompanyContextHeader companyName={context.companyName} companyId={context.companyId} />
         <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4 text-xs text-amber-700 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
           Este recurso está temporariamente indisponível. Sua sessão continua ativa.
@@ -60,7 +60,7 @@ export default async function AdminProjetoDetailPage({
     return (
       <>
         <PageHeader title="Projeto" />
-        <CompanyContextHeader companyName={context.companyName} />
+        <CompanyContextHeader companyName={context.companyName} companyId={context.companyId} />
         <EmptyState
           icon={AlertTriangle}
           title="Projeto não encontrado."
@@ -76,7 +76,7 @@ export default async function AdminProjetoDetailPage({
   return (
     <>
       <PageHeader title={project.title} description={project.description ?? undefined} />
-      <CompanyContextHeader companyName={context.companyName} projectTitle={project.title} />
+      <CompanyContextHeader companyName={context.companyName} projectTitle={project.title} companyId={context.companyId} />
 
       <Link href={`/admin/projetos?client=${context.companyId}`} className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 hover:text-gray-800 mb-4">
         <ArrowLeft className="w-3.5 h-3.5" /> Voltar para Projetos

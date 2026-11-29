@@ -49,6 +49,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, reason: "forbidden" }, { status: 403 });
   }
 
+  // PROMPT LKT 25 (seção 18) — mesma correção de /api/meta/insights: sem
+  // isto, qualquer usuário com um dos ALLOWED_ROLES conseguia consultar o
+  // diagnóstico Meta de QUALQUER client_id, não só dos clientes a que tem
+  // acesso real (can_access_client é a RPC canônica de isolamento, já usada
+  // por /api/meta/campaigns e /api/meta/assets/link).
+  const { data: canAccess, error: canAccessErr } = await supabase.rpc("can_access_client", { target_client_id: clientId });
+  if (canAccessErr) {
+    return NextResponse.json({ ok: false, reason: "db_error", message: canAccessErr.message }, { status: 500 });
+  }
+  if (!canAccess) {
+    return NextResponse.json({ ok: false, reason: "forbidden" }, { status: 403 });
+  }
+
   // Usa adminDb para bypassar RLS quando disponível
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let db: any = supabase;

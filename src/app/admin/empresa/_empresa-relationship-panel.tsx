@@ -30,12 +30,21 @@ import type { ClientMeeting, ClientProposal, ClientCommercialFetchResult } from 
  * company-diagnostic/adapters.ts).
  */
 
-function PendingMigrationBanner({ label }: { label: string }) {
+/**
+ * PROMPT LKT 25 (seção 17) — a auditoria visual encontrou esta mensagem
+ * técnica ("Migration pendente (SQL 99)") em texto de produto, difícil de
+ * entender pra quem não é dev. Reescrita pra liderar com linguagem simples
+ * ("ainda não está disponível" + o que falta pra funcionar) e manter o
+ * identificador técnico como detalhe secundário (title + texto pequeno),
+ * nunca escondido -- só não é mais a primeira coisa que a pessoa lê.
+ */
+function PendingMigrationBanner({ label, migrationId = "SQL 99" }: { label: string; migrationId?: string }) {
   return (
-    <div className="bg-amber-50 border border-amber-100 rounded-xl px-3 py-2.5 flex items-start gap-2">
+    <div className="bg-amber-50 border border-amber-100 rounded-xl px-3 py-2.5 flex items-start gap-2" title={`Depende da migration ${migrationId}, ainda não aplicada em Production.`}>
       <AlertCircle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
       <p className="text-xs text-amber-700">
-        <span className="font-bold">Migration pendente (SQL 99).</span> {label} depende de uma migration ainda não aplicada em Production. O código já está pronto -- assim que a migration for aplicada, esta seção passa a funcionar sem nenhuma mudança adicional.
+        <span className="font-bold">{label} ainda não está disponível.</span> Essa funcionalidade depende de uma atualização de banco que ainda não foi aplicada em produção -- o código já está pronto, falta só essa liberação.
+        <span className="block text-[10px] text-amber-500 mt-0.5">Detalhe técnico: migration {migrationId} pendente.</span>
       </p>
     </div>
   );

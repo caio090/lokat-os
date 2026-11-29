@@ -91,7 +91,7 @@ export default async function AdminEscritorioPage({
     return (
       <>
         <PageHeader title="Meu Escritório" description="O que fazer hoje, esta semana e como foi este mês — a partir dos módulos reais." />
-        <CompanyContextHeader companyName={context.companyName} />
+        <CompanyContextHeader companyName={context.companyName} companyId={context.companyId} />
         <div className="mb-4 bg-amber-50 border border-amber-100 rounded-2xl p-4 text-xs text-amber-700 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
           Este recurso está temporariamente indisponível. Não foi possível carregar os dados agora — tente novamente em instantes. Sua sessão continua ativa.

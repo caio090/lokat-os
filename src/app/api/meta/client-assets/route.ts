@@ -40,6 +40,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, reason: "forbidden" }, { status: 403 });
   }
 
+  // PROMPT LKT 25 (seção 18) — mesma correção de /api/meta/insights e
+  // /api/meta/insights/status: esta rota lê o estado de vínculo Meta de UM
+  // client_id específico vindo da query string, e faltava a checagem de
+  // isolamento real (can_access_client), já usada por /api/meta/campaigns.
+  const { data: canAccess, error: canAccessErr } = await supabase.rpc("can_access_client", { target_client_id: clientId });
+  if (canAccessErr) {
+    return NextResponse.json({ ok: false, reason: "db_error", message: canAccessErr.message }, { status: 500 });
+  }
+  if (!canAccess) {
+    return NextResponse.json({ ok: false, reason: "forbidden" }, { status: 403 });
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let db: any = supabase;
   if (hasSupabaseServiceRoleKey()) {
