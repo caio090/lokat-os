@@ -35,6 +35,8 @@ async function loadRouteWith(t: TestContext, opts: {
   auth: { ok: true; companyId: string; userId: string | null } | { ok: false; status: 401 | 403; error: string };
   insertResult?: { data: unknown; error: unknown };
   listRows?: Array<Record<string, unknown>>;
+  /** PROMPT LKT 23 (seção 6) -- alvo do vínculo tarefa→entregável buscado por id, usado por createOperationalTask -> assertValidDeliverableLink. */
+  deliverableTarget?: { id: string; client_id: string; brief: Record<string, unknown> | null } | null;
 }) {
   const insertCalls: Record<string, unknown>[] = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -51,7 +53,17 @@ async function loadRouteWith(t: TestContext, opts: {
             insertCalls.push({ table, ...payload });
             return { select: () => ({ single: () => Promise.resolve(opts.insertResult ?? { data: { id: "task-1" }, error: null }) }) };
           },
-          select: () => ({ eq: () => ({ order: () => ({ limit: () => Promise.resolve({ data: opts.listRows ?? [], error: null }) }) }) }),
+          select: () => ({
+            eq: (col: string, val: string) => ({
+              order: () => ({ limit: () => Promise.resolve({ data: opts.listRows ?? [], error: null }) }),
+              maybeSingle: () => {
+                if (opts.deliverableTarget && col === "id" && val === opts.deliverableTarget.id) {
+                  return Promise.resolve({ data: opts.deliverableTarget, error: null });
+                }
+                return Promise.resolve({ data: null, error: null });
+              },
+            }),
+          }),
         }),
       }),
     },
@@ -131,6 +143,28 @@ test("tasks POST: entregável (seção 10/11 LKT 19) -- isDeliverable/needsAppro
   });
 });
 
+test("tasks POST: criar já vinculada a um entregável real (seção 6 LKT 23) -- deliverableId validado no servidor, vai pro brief", async (t) => {
+  const { POST, insertCalls } = await loadRouteWith(t, {
+    auth: { ok: true, companyId: "client-real", userId: "user-1" },
+    deliverableTarget: { id: "deliv-1", client_id: "client-real", brief: { isDeliverable: true, projectId: "proj-1" } },
+  });
+  const res = await POST(req({ title: "Escrever textos", projectId: "proj-1", deliverableId: "deliv-1" }), { params: Promise.resolve({ id: "client-real" }) });
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.ok, true);
+  assert.deepEqual(insertCalls[0].brief, { projectId: "proj-1", deliverableId: "deliv-1" });
+});
+
+test("tasks POST: deliverableId de um entregável de OUTRO cliente -- 400, nunca cria a tarefa (seção 7 LKT 23)", async (t) => {
+  const { POST, insertCalls } = await loadRouteWith(t, {
+    auth: { ok: true, companyId: "client-real", userId: "user-1" },
+    deliverableTarget: { id: "deliv-1", client_id: "client-outro", brief: { isDeliverable: true, projectId: "proj-1" } },
+  });
+  const res = await POST(req({ title: "Escrever textos", projectId: "proj-1", deliverableId: "deliv-1" }), { params: Promise.resolve({ id: "client-real" }) });
+  assert.equal(res.status, 400);
+  assert.equal(insertCalls.length, 0);
+});
+
 test("tasks GET: ?project= filtra em memória por brief.projectId -- nunca mistura tarefas de outro projeto do mesmo cliente (seção 12)", async (t) => {
   const { GET } = await loadRouteWith(t, {
     auth: { ok: true, companyId: "client-real", userId: "user-1" },
@@ -141,6 +175,22 @@ test("tasks GET: ?project= filtra em memória por brief.projectId -- nunca mistu
     ],
   });
   const res = await GET(getReq("?project=proj-A"), { params: Promise.resolve({ id: "client-real" }) });
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.tasks.length, 1);
+  assert.equal(body.tasks[0].id, "t1");
+});
+
+test("tasks GET: ?deliverable= filtra por brief.deliverableId (seção 6 LKT 23) -- só as tarefas vinculadas àquele entregável", async (t) => {
+  const { GET } = await loadRouteWith(t, {
+    auth: { ok: true, companyId: "client-real", userId: "user-1" },
+    listRows: [
+      { id: "t1", brief: { deliverableId: "deliv-1" } },
+      { id: "t2", brief: { deliverableId: "deliv-2" } },
+      { id: "t3", brief: null },
+    ],
+  });
+  const res = await GET(getReq("?deliverable=deliv-1"), { params: Promise.resolve({ id: "client-real" }) });
   const body = await res.json();
   assert.equal(res.status, 200);
   assert.equal(body.tasks.length, 1);

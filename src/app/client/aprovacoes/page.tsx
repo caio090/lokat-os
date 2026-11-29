@@ -57,7 +57,42 @@ export default async function ClientAprovacoesPage() {
           .eq("client_id", resolved.clientId)
           .order("created_at", { ascending: false });
         if (data) {
-          approvals = (data as (Omit<DbApprovalWithContent, "content_id"> & { content_id: string | null })[]).map(dbToUiApproval);
+          const rows = data as (Omit<DbApprovalWithContent, "content_id"> & { content_id: string | null; metadata: Record<string, unknown> | null })[];
+
+          // PROMPT LKT 23 (seção 8/9) — uma aprovação genérica
+          // (content_id null) PENDENTE só pode continuar visível pro
+          // cliente se o entregável que a originou ainda estiver
+          // compartilhado e ainda apontar pra ela (`approval_id` igual).
+          // Retirar o compartilhamento (ou trocar o material) desvincula
+          // isso em updateOperationalTask -- aqui é onde essa
+          // desvinculação de fato impede o cliente de VER o item, não só
+          // de decidir sobre ele. Histórico (já decidido) nunca é
+          // filtrado -- a decisão já aconteceu, escondê-la mentiria sobre
+          // o que já foi feito.
+          const pendingGenericTaskIds = rows
+            .filter((r) => !r.content_id && r.status === "aguardando")
+            .map((r) => (r.metadata as { operationalTaskId?: string } | null)?.operationalTaskId)
+            .filter((id): id is string => !!id);
+
+          let stillActionable = new Set<string>();
+          if (pendingGenericTaskIds.length > 0) {
+            const { data: taskRows } = await db
+              .from("operational_tasks")
+              .select("id, approval_id, brief")
+              .in("id", pendingGenericTaskIds);
+            stillActionable = new Set(
+              (taskRows ?? [])
+                .filter((t) => (t.brief as Record<string, unknown> | null)?.sharedWithClient === true)
+                .map((t) => t.approval_id as string),
+            );
+          }
+
+          const visibleRows = rows.filter((r) => {
+            if (r.content_id || r.status !== "aguardando") return true;
+            return stillActionable.has(r.id);
+          });
+
+          approvals = visibleRows.map(dbToUiApproval);
           isDemo = false;
         }
       }

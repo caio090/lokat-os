@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, FileCheck2, ListTodo, Link2, Pencil, Loader2, AlertCircle, UserCircle2, Share2, Send, CornerDownRight } from "lucide-react";
+import { Plus, FileCheck2, ListTodo, Link2, Pencil, Loader2, AlertCircle, UserCircle2, Share2, Send, CornerDownRight, X } from "lucide-react";
 import { STATUS_LABELS, TASK_PRIORITIES, TASK_STATUSES, isTaskOverdue } from "@/lib/operational-tasks";
 
 export type TaskRow = {
@@ -53,6 +53,7 @@ export function ProjectTasksPanel({
   const [approvals, setApprovals] = useState(approvalsByTaskApprovalId);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [members, setMembers] = useState<TeamMember[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     fetch(`/api/admin/clients/${encodeURIComponent(companyId)}/team`)
@@ -79,6 +80,16 @@ export function ProjectTasksPanel({
     setApprovals((prev) => ({ ...prev, [approvalId]: { status: "aguardando", client_comment: null, approved_by: null, approved_at: null } }));
   }
 
+  // PROMPT LKT 23 (seção 6) — fecha o passo a mais que o LKT 22 deixou:
+  // criar a tarefa já vinculada ao entregável, sem passar por "criar
+  // solta -> editar -> selecionar o entregável". O vínculo nunca fica só
+  // no estado local: `deliverableId` vai pro POST e é validado no
+  // servidor (mesma `assertValidDeliverableLink` de sempre) antes de
+  // aparecer aqui -- a lista só reflete o que o servidor já aceitou.
+  function applyCreated(task: TaskRow) {
+    setTasks((prev) => [task, ...prev]);
+  }
+
   const newHref = (isDeliverable: boolean) =>
     `/admin/operacional/tarefas/nova?client=${companyId}&project=${projectId}&origin=projeto${isDeliverable ? "&isDeliverable=1" : ""}`;
 
@@ -93,6 +104,13 @@ export function ProjectTasksPanel({
 
   return (
     <>
+      {notice && (
+        <div className="mb-4 flex items-start gap-2 p-3 bg-amber-50 border border-amber-100 rounded-xl text-xs text-amber-700">
+          <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+          <span className="flex-1">{notice}</span>
+          <button onClick={() => setNotice(null)} className="text-amber-500 hover:text-amber-700"><X className="w-3.5 h-3.5" /></button>
+        </div>
+      )}
       <section className="bg-white rounded-2xl border border-gray-100 p-4 mb-4">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-xs font-black uppercase tracking-wide text-gray-500 flex items-center gap-1.5">
@@ -112,7 +130,7 @@ export function ProjectTasksPanel({
                   task={d} companyId={companyId} members={members} editing={editingId === d.id}
                   onEdit={() => setEditingId(d.id)} onCancel={() => setEditingId(null)} onSaved={applyUpdate}
                   isDeliverableSection approval={d.approval_id ? approvals[d.approval_id] : undefined}
-                  onSentForApproval={(approvalId) => applyApproval(d.id, approvalId)}
+                  onSentForApproval={(approvalId) => applyApproval(d.id, approvalId)} onWarning={setNotice}
                 />
                 {(tasksByDeliverable.get(d.id) ?? []).length > 0 && (
                   <div className="ml-5 mt-1.5 space-y-1.5 border-l-2 border-gray-100 pl-3">
@@ -120,11 +138,14 @@ export function ProjectTasksPanel({
                       <TaskCard
                         key={t.id} task={t} companyId={companyId} members={members} editing={editingId === t.id}
                         onEdit={() => setEditingId(t.id)} onCancel={() => setEditingId(null)} onSaved={applyUpdate}
-                        isDeliverableSection={false} deliverables={deliverables} compact
+                        isDeliverableSection={false} deliverables={deliverables} compact onWarning={setNotice}
                       />
                     ))}
                   </div>
                 )}
+                <div className="ml-5 mt-1.5">
+                  <AddTaskInline companyId={companyId} projectId={projectId} deliverableId={d.id} members={members} onCreated={applyCreated} />
+                </div>
               </div>
             ))}
           </div>
@@ -147,7 +168,7 @@ export function ProjectTasksPanel({
             {independentTasks.map((t) => (
               <TaskCard key={t.id} task={t} companyId={companyId} members={members} editing={editingId === t.id}
                 onEdit={() => setEditingId(t.id)} onCancel={() => setEditingId(null)} onSaved={applyUpdate}
-                isDeliverableSection={false} deliverables={deliverables} />
+                isDeliverableSection={false} deliverables={deliverables} onWarning={setNotice} />
             ))}
           </div>
         )}
@@ -156,13 +177,88 @@ export function ProjectTasksPanel({
   );
 }
 
+function AddTaskInline({
+  companyId, projectId, deliverableId, members, onCreated,
+}: {
+  companyId: string; projectId: string; deliverableId: string; members: TeamMember[]; onCreated: (t: TaskRow) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [priority, setPriority] = useState("media");
+  const [dueDate, setDueDate] = useState("");
+  const [assignedTo, setAssignedTo] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function create() {
+    if (!title.trim()) { setError("Título é obrigatório."); return; }
+    setSaving(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/admin/clients/${encodeURIComponent(companyId)}/tasks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(), priority, dueDate: dueDate || undefined, assignedTo: assignedTo || undefined,
+          projectId, deliverableId,
+        }),
+      });
+      const data = await res.json() as { ok?: boolean; error?: string; id?: string };
+      if (!res.ok || !data.ok || !data.id) { setError(data.error ?? "Não foi possível criar a tarefa agora."); return; }
+      onCreated({
+        id: data.id, title: title.trim(), status: "backlog", priority, due_date: dueDate || null, assigned_to: assignedTo || null,
+        brief: { deliverableId },
+      });
+      setTitle(""); setPriority("media"); setDueDate(""); setAssignedTo(""); setOpen(false);
+    } catch {
+      setError("Erro de rede. Tente novamente.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button onClick={() => setOpen(true)} className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600">
+        <Plus className="w-3 h-3" /> Adicionar tarefa
+      </button>
+    );
+  }
+
+  return (
+    <div className="border border-indigo-200 rounded-xl p-2.5 text-xs space-y-2 bg-indigo-50/30">
+      {error && <p className="flex items-center gap-1.5 text-red-600"><AlertCircle className="w-3 h-3" /> {error}</p>}
+      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="O que precisa ser feito" className="w-full text-sm border border-gray-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-indigo-400" />
+      <div className="flex flex-wrap gap-2">
+        <select value={priority} onChange={(e) => setPriority(e.target.value)} className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white">
+          {(TASK_PRIORITIES as readonly string[]).map((p) => <option key={p} value={p}>{p}</option>)}
+        </select>
+        <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="text-xs border border-gray-200 rounded-lg px-2 py-1.5" />
+        <select value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)} className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white">
+          <option value="">Sem responsável</option>
+          {members.map((m) => <option key={m.id} value={m.id}>{m.name ?? m.id}</option>)}
+        </select>
+      </div>
+      <div className="flex gap-2 pt-1">
+        <button onClick={() => void create()} disabled={saving} className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg font-bold flex items-center gap-1.5 disabled:opacity-50">
+          {saving && <Loader2 className="w-3 h-3 animate-spin" />} Adicionar
+        </button>
+        <button onClick={() => { setOpen(false); setError(""); }} className="px-2 py-1.5 text-gray-500 flex items-center gap-1">
+          <X className="w-3 h-3" /> Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function TaskCard({
-  task, companyId, members, editing, onEdit, onCancel, onSaved, isDeliverableSection, deliverables, compact, approval, onSentForApproval,
+  task, companyId, members, editing, onEdit, onCancel, onSaved, isDeliverableSection, deliverables, compact, approval, onSentForApproval, onWarning,
 }: {
   task: TaskRow; companyId: string; members: TeamMember[]; editing: boolean;
   onEdit: () => void; onCancel: () => void; onSaved: (t: TaskRow) => void; isDeliverableSection: boolean;
   deliverables?: TaskRow[]; compact?: boolean; approval?: ApprovalInfo;
   onSentForApproval?: (approvalId: string) => void;
+  onWarning?: (message: string) => void;
 }) {
   const [title, setTitle] = useState(task.title);
   const [status, setStatus] = useState(task.status);
@@ -201,11 +297,21 @@ function TaskCard({
           clientNotes: clientNotes.trim() || null,
         }),
       });
-      const data = await res.json() as { ok?: boolean; error?: string };
+      const data = await res.json() as { ok?: boolean; error?: string; syncWarning?: string | null; approvalDetached?: boolean };
       if (!res.ok || !data.ok) { setError(data.error ?? "Não foi possível salvar agora."); return; }
+      // PROMPT LKT 23 (seção 8) — o update principal pode ter sido salvo
+      // mesmo que o espelho pro portal tenha falhado (duas escritas, sem
+      // transação real -- ver nota em syncDeliverableToClientPortal).
+      // Nunca mostramos isso como sucesso silencioso.
+      if (data.syncWarning) {
+        onWarning?.(`Tarefa salva, mas o portal do cliente pode estar desatualizado: ${data.syncWarning}`);
+      } else if (data.approvalDetached) {
+        onWarning?.("O material/compartilhamento mudou -- a aprovação anterior deste entregável foi desvinculada. Envie novamente para o cliente decidir sobre a versão atual.");
+      }
       onSaved({
         ...task, title: title.trim(), status, priority, due_date: dueDate || null, assigned_to: assignedTo || null,
         client_notes: clientNotes.trim() || null,
+        approval_id: data.approvalDetached ? null : task.approval_id,
         brief: {
           ...task.brief, isDeliverable, needsApproval: isDeliverable ? needsApproval : undefined,
           materialUrl: materialUrl.trim() || undefined,

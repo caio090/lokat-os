@@ -20,6 +20,9 @@ function fakeDb(opts: {
   clientsByColumn?: Record<string, Record<string, string[]>>;
   insertClient?: { id: string } | { error: string };
   updateLead?: Record<string, unknown> | { error: string };
+  /** PROMPT LKT 23 (seção 14) -- erro de permissão/RLS na busca por coluna, nunca confundido com "0 candidatos". */
+  lookupErrorOnColumn?: "email" | "phone";
+  lookupErrorMessage?: string;
 }) {
   const insertCalls: Record<string, unknown>[] = [];
   const db = {
@@ -31,6 +34,9 @@ function fakeDb(opts: {
         return {
           select: () => ({
             eq: (col: string, val: string) => {
+              if (opts.lookupErrorOnColumn === col) {
+                return Promise.resolve({ data: null, error: { message: opts.lookupErrorMessage ?? "permission denied for table clients" } });
+              }
               const ids = opts.clientsByColumn?.[col]?.[val] ?? [];
               return Promise.resolve({ data: ids.map((id) => ({ id })), error: null });
             },
@@ -124,6 +130,33 @@ async function main() {
     const result = await convertLeadToClient(db, lead({ id: "l6", contact_email: null, contact_phone: null }), "user-1");
     assert(result.ok === false && result.reason === "no_identifier", "sem e-mail nem telefone, a conversão é rejeitada explicitamente -- nunca cria um cliente sem como evitar duplicar depois");
     assert(db.getInsertCalls().length === 0, "nenhum insert tentado");
+  }
+
+  console.log("[test] PROMPT LKT 23 (seção 14) -- falha na busca por E-MAIL (erro de permissão/RLS) nunca é confundida com 'não encontrado': lookup_failed, nenhum cliente criado");
+  {
+    const db = fakeDb({ lookupErrorOnColumn: "email", lookupErrorMessage: "permission denied for table clients" });
+    const result = await convertLeadToClient(db, lead({ id: "l-email-fail" }), "user-comercial");
+    assert(result.ok === false && result.reason === "lookup_failed", "erro de busca por e-mail devolvido como lookup_failed, nunca como 'sem candidato'");
+    assert(!result.ok && /permission denied/.test(result.message), "a mensagem real do erro de banco é preservada, nunca substituída por um texto genérico");
+    assert(db.getInsertCalls().length === 0, "nenhum cliente é criado quando a busca por e-mail falha -- evita duplicar às cegas");
+  }
+
+  console.log("[test] PROMPT LKT 23 (seção 14) -- falha na busca por TELEFONE (erro de permissão/RLS) nunca é confundida com 'não encontrado': lookup_failed, nenhum cliente criado");
+  {
+    // Lead com e-mail (busca por e-mail funciona e não acha nada) E telefone
+    // (busca por telefone falha) -- prova que a 2ª busca também é guardada,
+    // não só a 1ª.
+    const db = fakeDb({ clientsByColumn: { email: {} }, lookupErrorOnColumn: "phone", lookupErrorMessage: "permission denied for table clients" });
+    const result = await convertLeadToClient(db, lead({ id: "l-phone-fail" }), "user-comercial");
+    assert(result.ok === false && result.reason === "lookup_failed", "erro de busca por telefone devolvido como lookup_failed, nunca como 'sem candidato'");
+    assert(db.getInsertCalls().length === 0, "nenhum cliente é criado quando a busca por telefone falha");
+  }
+
+  console.log("[test] PROMPT LKT 23 (seção 14) -- ambiguidade continua recusada mesmo depois dos testes de falha de busca acima (nenhuma regressão na regra de seção 5/10)");
+  {
+    const db = fakeDb({ clientsByColumn: { email: { "fulano@teste.com": ["client-A"] }, phone: { "85999999999": ["client-B"] } } });
+    const result = await convertLeadToClient(db, lead({ id: "l-ambig-regressao" }), "user-1");
+    assert(result.ok === false && result.reason === "ambiguous_match", "regra de ambiguidade intacta: nunca escolhe entre client-A e client-B");
   }
 
   console.log("[test] CENÁRIO 08 -- falha ao criar o cliente -- NUNCA finge sucesso, nunca vincula um client_id inexistente");

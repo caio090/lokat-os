@@ -26,6 +26,7 @@ function req(body: unknown): Request {
 async function loadRouteWith(t: TestContext, opts: {
   resolved: { clientId: string | null; userId: string; userEmail?: string; profile?: Record<string, unknown> | null } | null;
   approval?: { id: string; client_id: string; status: string; content_id: string | null } | null;
+  linkedTask?: { id: string; client_id: string; brief: Record<string, unknown> | null; title: string; due_date: string | null; client_notes: string | null } | null;
 }) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (t.mock.module as any)("@/lib/client/resolve-client", {
@@ -40,11 +41,14 @@ async function loadRouteWith(t: TestContext, opts: {
           if (table === "approvals") {
             return {
               select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: opts.approval ?? null, error: null }) }) }),
-              update: () => ({ eq: () => Promise.resolve({ error: null }) }),
+              update: () => ({ eq: () => ({ eq: () => ({ select: () => Promise.resolve({ data: [{ id: "approval-1" }], error: null }) }) }) }),
             };
           }
           if (table === "operational_tasks") {
-            return { select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }) }) };
+            return {
+              select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: opts.linkedTask ?? null, error: null }) }) }),
+              update: () => ({ eq: () => Promise.resolve({ error: null }) }),
+            };
           }
           throw new Error(`tabela inesperada: ${table}`);
         },
@@ -80,9 +84,22 @@ test("client approval decision: sucesso -- 200, usa o nome do perfil resolvido c
   const { POST } = await loadRouteWith(t, {
     resolved: { clientId: "client-1", userId: "user-1", profile: { name: "Fulano" } },
     approval: { id: "a1", client_id: "client-1", status: "aguardando", content_id: null },
+    linkedTask: { id: "deliv-1", client_id: "client-1", brief: { isDeliverable: true, sharedWithClient: true }, title: "Site", due_date: null, client_notes: null },
   });
   const res = await POST(req({ decision: "aprovado" }), { params: Promise.resolve({ id: "a1" }) });
   const body = await res.json();
   assert.equal(res.status, 200);
   assert.equal(body.ok, true);
+});
+
+test("client approval decision: entregável não está mais compartilhado -- 404 not_shared (seção 8 LKT 23), nunca decide", async (t) => {
+  const { POST } = await loadRouteWith(t, {
+    resolved: { clientId: "client-1", userId: "user-1" },
+    approval: { id: "a1", client_id: "client-1", status: "aguardando", content_id: null },
+    linkedTask: { id: "deliv-1", client_id: "client-1", brief: { isDeliverable: true, sharedWithClient: false }, title: "Site", due_date: null, client_notes: null },
+  });
+  const res = await POST(req({ decision: "aprovado" }), { params: Promise.resolve({ id: "a1" }) });
+  const body = await res.json();
+  assert.equal(res.status, 404);
+  assert.equal(body.reason, "not_shared");
 });

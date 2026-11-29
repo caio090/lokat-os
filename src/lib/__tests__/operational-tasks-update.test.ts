@@ -22,7 +22,7 @@ import assert from "node:assert/strict";
 import { updateOperationalTask } from "../operational-tasks.ts";
 
 function fakeDb(opts: {
-  existing?: { id: string; client_id: string; brief: Record<string, unknown> | null; status?: string; format?: string | null; task_type?: string | null; title?: string; due_date?: string | null; client_notes?: string | null } | null;
+  existing?: { id: string; client_id: string; brief: Record<string, unknown> | null; status?: string; format?: string | null; task_type?: string | null; title?: string; due_date?: string | null; client_notes?: string | null; approval_id?: string | null } | null;
   existingError?: unknown;
   updateError?: unknown;
   attachments?: Array<Record<string, unknown>>;
@@ -31,6 +31,9 @@ function fakeDb(opts: {
   /** PROMPT LKT 22 (seção 5) -- alvo do vínculo tarefa→entregável, buscado por id. */
   deliverableTarget?: { id: string; client_id: string; brief: Record<string, unknown> | null } | null;
   clientProjectTasksError?: unknown;
+  /** PROMPT LKT 23 (seção 7) -- tarefas do cliente, usadas pra checar se um entregável tem filhos antes de convertê-lo. */
+  childRows?: Array<{ id: string; brief: Record<string, unknown> | null }>;
+  childRowsError?: unknown;
 }) {
   const updateCalls: Record<string, unknown>[] = [];
   const clientProjectTasksCalls: Record<string, unknown>[] = [];
@@ -60,14 +63,21 @@ function fakeDb(opts: {
         // quando há vínculo de entregável, o alvo (`deliverableId`) --
         // distinguidos pelo valor buscado, nunca pela ordem das chamadas.
         select: () => ({
-          eq: (_col: string, val: string) => ({
-            maybeSingle: () => {
-              if (opts.existing && val === opts.existing.id) return Promise.resolve({ data: opts.existing, error: opts.existingError ?? null });
-              if (opts.deliverableTarget && val === opts.deliverableTarget.id) return Promise.resolve({ data: opts.deliverableTarget, error: null });
-              if (opts.existingError && !opts.existing) return Promise.resolve({ data: null, error: opts.existingError });
-              return Promise.resolve({ data: null, error: null });
-            },
-          }),
+          eq: (col: string, val: string) => {
+            // `.eq("client_id", ...)` sem `.maybeSingle()` -- checagem de
+            // filhos vinculados (seção 7), devolve uma lista, nunca uma linha.
+            if (col === "client_id") {
+              return Promise.resolve({ data: opts.childRows ?? [], error: opts.childRowsError ?? null });
+            }
+            return {
+              maybeSingle: () => {
+                if (opts.existing && val === opts.existing.id) return Promise.resolve({ data: opts.existing, error: opts.existingError ?? null });
+                if (opts.deliverableTarget && val === opts.deliverableTarget.id) return Promise.resolve({ data: opts.deliverableTarget, error: null });
+                if (opts.existingError && !opts.existing) return Promise.resolve({ data: null, error: opts.existingError });
+                return Promise.resolve({ data: null, error: null });
+              },
+            };
+          },
         }),
         update: (payload: Record<string, unknown>) => {
           updateCalls.push(payload);
@@ -349,4 +359,70 @@ test("updateOperationalTask: notas pro cliente vão pra client_notes (coluna rea
   assert.equal(result.ok, true);
   assert.equal(updateCalls[0].client_notes, "Já enviamos a primeira versão.");
   assert.equal("brief" in updateCalls[0], false);
+});
+
+// ── PROMPT LKT 23 (seção 7) -- integridade na conversão de entregável ──
+
+test("updateOperationalTask: converter entregável com tarefas vinculadas em tarefa comum -- validation_error, nunca deixa filho órfão", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "deliv-1", client_id: "client-1", brief: { isDeliverable: true, projectId: "proj-1" } },
+    childRows: [{ id: "task-A", brief: { deliverableId: "deliv-1", projectId: "proj-1" } }],
+  });
+  const result = await updateOperationalTask(db, "deliv-1", "client-1", { isDeliverable: false });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "validation_error");
+  assert.equal(updateCalls.length, 0);
+});
+
+test("updateOperationalTask: converter entregável SEM tarefas vinculadas em tarefa comum -- permitido", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "deliv-1", client_id: "client-1", brief: { isDeliverable: true, projectId: "proj-1" } },
+    childRows: [{ id: "task-B", brief: { deliverableId: "outro-entregavel" } }],
+  });
+  const result = await updateOperationalTask(db, "deliv-1", "client-1", { isDeliverable: false });
+  assert.equal(result.ok, true);
+  // isDeliverable sai, mas projectId (já salvo) nunca é descartado -- merge, não substituição.
+  assert.deepEqual(updateCalls[0].brief, { projectId: "proj-1" });
+});
+
+test("updateOperationalTask: erro ao checar filhos na conversão -- db_error, nunca ignora e converte mesmo assim", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "deliv-1", client_id: "client-1", brief: { isDeliverable: true, projectId: "proj-1" } },
+    childRowsError: { message: "connection reset" },
+  });
+  const result = await updateOperationalTask(db, "deliv-1", "client-1", { isDeliverable: false });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "db_error");
+  assert.equal(updateCalls.length, 0);
+});
+
+// ── PROMPT LKT 23 (seção 9/10) -- aprovação nunca sobrevive à troca de material/compartilhamento ──
+
+test("updateOperationalTask: trocar o material de um entregável com aprovação ativa desvincula approval_id (nunca reaproveita a decisão antiga pra versão nova)", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "deliv-1", client_id: "client-1", brief: { isDeliverable: true, projectId: "proj-1", materialUrl: "https://x/v1", sharedWithClient: true }, approval_id: "approval-1" },
+  });
+  const result = await updateOperationalTask(db, "deliv-1", "client-1", { materialUrl: "https://x/v2" });
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.approvalDetached, true);
+  assert.equal(updateCalls[0].approval_id, null);
+});
+
+test("updateOperationalTask: salvar o MESMO material de novo não desvincula a aprovação (nada realmente mudou)", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "deliv-1", client_id: "client-1", brief: { isDeliverable: true, projectId: "proj-1", materialUrl: "https://x/v1" }, approval_id: "approval-1" },
+  });
+  const result = await updateOperationalTask(db, "deliv-1", "client-1", { materialUrl: "https://x/v1", title: "Site institucional" });
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.approvalDetached, false);
+  assert.equal("approval_id" in updateCalls[0], false);
+});
+
+test("updateOperationalTask: retirar compartilhamento com aprovação ativa também desvincula approval_id (seção 8)", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "deliv-1", client_id: "client-1", brief: { isDeliverable: true, projectId: "proj-1", sharedWithClient: true }, approval_id: "approval-1" },
+  });
+  const result = await updateOperationalTask(db, "deliv-1", "client-1", { sharedWithClient: false });
+  assert.equal(result.ok, true);
+  assert.equal(updateCalls[0].approval_id, null);
 });

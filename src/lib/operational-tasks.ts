@@ -410,7 +410,7 @@ export interface UpdateOperationalTaskInput {
 }
 
 export type UpdateOperationalTaskResult =
-  | { ok: true; syncWarning?: string }
+  | { ok: true; syncWarning?: string; approvalDetached?: boolean }
   | { ok: false; reason: "validation_error" | "not_found" | "db_error" | "transition_blocked"; message?: string };
 
 /**
@@ -441,7 +441,7 @@ export async function updateOperationalTask(
 
   const { data: existing, error: fetchError } = await supabase
     .from("operational_tasks")
-    .select("id, client_id, brief, status, format, task_type, title, due_date, client_notes")
+    .select("id, client_id, brief, status, format, task_type, title, due_date, client_notes, approval_id")
     .eq("id", taskId)
     .maybeSingle();
 
@@ -452,6 +452,26 @@ export async function updateOperationalTask(
 
   const existingBrief = (existing.brief as Record<string, unknown> | null) ?? {};
   const effectiveIsDeliverable = input.isDeliverable !== undefined ? input.isDeliverable : existingBrief.isDeliverable === true;
+
+  // PROMPT LKT 23 (seção 7) — converter um entregável em tarefa comum
+  // (isDeliverable: true -> false/ausente) enquanto ele ainda tem
+  // tarefas vinculadas (brief.deliverableId apontando pra ele) deixava
+  // essas tarefas "órfãs": nunca apareciam nem em "tarefas
+  // independentes" nem em entregável nenhum na tela do projeto
+  // (confirmado lendo _tasks-panel.tsx -- o agrupamento só renderiza
+  // filhos de IDs presentes em `deliverables`). Bloqueado aqui, nunca
+  // silenciosamente escondido.
+  if (existingBrief.isDeliverable === true && input.isDeliverable === false) {
+    const { data: childRows, error: childError } = await supabase
+      .from("operational_tasks")
+      .select("id, brief")
+      .eq("client_id", expectedClientId);
+    if (childError) return { ok: false, reason: "db_error", message: childError.message };
+    const hasChildren = (childRows ?? []).some((r) => (r.brief as Record<string, unknown> | null)?.deliverableId === taskId);
+    if (hasChildren) {
+      return { ok: false, reason: "validation_error", message: "Este entregável tem tarefas vinculadas -- desvincule-as antes de convertê-lo em tarefa comum." };
+    }
+  }
 
   if (input.deliverableId) {
     if (effectiveIsDeliverable) {
@@ -473,6 +493,23 @@ export async function updateOperationalTask(
       return { ok: false, reason: "validation_error", message: "Entregável precisa estar vinculado a um projeto para ser compartilhado." };
     }
   }
+
+  // PROMPT LKT 23 (seção 9/10) — uma aprovação já decidida (ou ainda
+  // pendente) nunca pode continuar valendo pra uma versão diferente do
+  // material, nem continuar acessível ao cliente depois que a equipe
+  // retira o compartilhamento. `approvals` não tem um estado de
+  // "cancelada" (CHECK só permite aguardando/aprovado/
+  // alteracao_solicitada/reprovado -- nunca forçamos um desses valores
+  // pra simular cancelamento, isso mentiria sobre quem decidiu). A
+  // correção possível sem migration: desvincular o approval_id da
+  // tarefa (a linha em `approvals` continua existindo -- histórico
+  // nunca é apagado) e, nas rotas client-facing, nunca aceitar decisão
+  // nem listar uma aprovação cujo vínculo de volta não bate mais (ver
+  // recordClientApprovalDecision / /client/aprovacoes).
+  const materialChanged = input.materialUrl !== undefined
+    && (input.materialUrl?.trim() || undefined) !== (existingBrief.materialUrl as string | undefined);
+  const unshared = input.sharedWithClient === false && existingBrief.sharedWithClient === true;
+  const shouldDetachApproval = existing.approval_id && (materialChanged || unshared);
 
   // Única regra de transição replicada do kanban (seção 6) -- ver nota
   // em TASK_STATUSES acima. Nunca bloqueia outras transições: o kanban
@@ -500,6 +537,7 @@ export async function updateOperationalTask(
   if (input.assignedTo !== undefined) payload.assigned_to = input.assignedTo;
   if (input.status !== undefined) payload.status = input.status;
   if (input.clientNotes !== undefined) payload.client_notes = input.clientNotes?.trim() || null;
+  if (shouldDetachApproval) payload.approval_id = null;
 
   // Nunca descarta origin/projectId/projectTitle já salvos -- merge, não
   // substituição (a mesma tarefa pode ser editada várias vezes).
@@ -551,9 +589,9 @@ export async function updateOperationalTask(
       client_notes: input.clientNotes !== undefined ? (payload.client_notes as string | null) : existing.client_notes,
       brief: nextBrief,
     });
-    if (!syncResult.ok) return { ok: true, syncWarning: syncResult.message };
+    if (!syncResult.ok) return { ok: true, syncWarning: syncResult.message, approvalDetached: !!shouldDetachApproval };
   }
-  return { ok: true };
+  return { ok: true, approvalDetached: !!shouldDetachApproval };
 }
 
 // ── Aprovação real do entregável (PROMPT LKT 22, seção 9) ──────
@@ -611,6 +649,11 @@ export async function sendDeliverableForApproval(
     }
   }
 
+  // PROMPT LKT 23 (seção 9) — reenvio depois de ajuste: a aprovação
+  // anterior (decidida ou não) nunca é apagada -- `previousApprovalId`
+  // no metadata preserva a cadeia, mesmo sem uma tela de histórico
+  // ainda. `operational_tasks.approval_id` passa a apontar só pra mais
+  // recente (a única que pode ser decidida agora).
   const { data: approval, error: insertError } = await supabase
     .from("approvals")
     .insert({
@@ -618,7 +661,7 @@ export async function sendDeliverableForApproval(
       client_id: expectedClientId,
       status: "aguardando",
       approval_sent_at: new Date().toISOString(),
-      metadata: { operationalTaskId: taskId, title: existing.title, materialUrl },
+      metadata: { operationalTaskId: taskId, title: existing.title, materialUrl, previousApprovalId: existing.approval_id ?? null },
     })
     .select("id")
     .single();
@@ -653,7 +696,7 @@ export async function sendDeliverableForApproval(
  */
 export type RecordApprovalDecisionResult =
   | { ok: true }
-  | { ok: false; reason: "validation_error" | "not_found" | "already_decided" | "db_error"; message?: string };
+  | { ok: false; reason: "validation_error" | "not_found" | "already_decided" | "not_shared" | "db_error"; message?: string };
 
 export async function recordClientApprovalDecision(
   supabase: SupabaseClient,
@@ -676,7 +719,39 @@ export async function recordClientApprovalDecision(
     return { ok: false, reason: "already_decided", message: `Esta aprovação já foi decidida (status atual: ${approval.status}).` };
   }
 
-  const { error: updateError } = await supabase
+  // PROMPT LKT 23 (seção 8/9) — a retirada de compartilhamento (ou uma
+  // troca de material) desvincula `operational_tasks.approval_id` (ver
+  // updateOperationalTask), mas a LINHA em `approvals` continua
+  // existindo (histórico nunca é apagado) e sua RLS/leitura client-facing
+  // é por `client_id`, não pelo vínculo de volta -- sem esta checagem, o
+  // cliente ainda conseguiria decidir uma aprovação cujo entregável já
+  // não está mais compartilhado. Só se aplica a entregável genérico
+  // (content_id null); o fluxo de content_items nunca passa por aqui.
+  let linkedTask: { id: string; client_id: string; brief: Record<string, unknown> | null; title: string; due_date: string | null; client_notes: string | null; approval_id: string | null } | null = null;
+  if (!approval.content_id) {
+    const { data: candidate, error: linkedError } = await supabase
+      .from("operational_tasks")
+      .select("id, client_id, brief, title, due_date, client_notes, approval_id")
+      .eq("approval_id", opts.approvalId)
+      .maybeSingle();
+    if (linkedError) return { ok: false, reason: "db_error", message: linkedError.message };
+    linkedTask = candidate ?? null;
+    const brief = (linkedTask?.brief as Record<string, unknown> | null) ?? null;
+    if (!linkedTask || brief?.sharedWithClient !== true) {
+      return { ok: false, reason: "not_shared", message: "Este entregável não está mais compartilhado com você -- fale com a equipe." };
+    }
+  }
+
+  // PROMPT LKT 23 (seção 9) — condição de corrida entre duas decisões
+  // simultâneas pra mesma aprovação: sem transação real entre tabelas,
+  // mas o `.eq("status","aguardando")` aqui faz a escrita em `approvals`
+  // ser condicional -- só a PRIMEIRA requisição a chegar realmente
+  // altera a linha (a segunda recebe 0 linhas afetadas e é tratada como
+  // already_decided, nunca sobrescreve silenciosamente nem chega a
+  // tocar em operational_tasks). Risco residual documentado: isto ainda
+  // não é uma transação real entre `approvals` e `operational_tasks` --
+  // ver nota em syncDeliverableToClientPortal.
+  const { data: updatedRows, error: updateError } = await supabase
     .from("approvals")
     .update({
       status: opts.decision,
@@ -684,19 +759,19 @@ export async function recordClientApprovalDecision(
       approved_by: opts.decidedByLabel,
       approved_at: new Date().toISOString(),
     })
-    .eq("id", opts.approvalId);
+    .eq("id", opts.approvalId)
+    .eq("status", "aguardando")
+    .select("id");
   if (updateError) return { ok: false, reason: "db_error", message: updateError.message };
+  if (!updatedRows || updatedRows.length === 0) {
+    return { ok: false, reason: "already_decided", message: "Esta aprovação acabou de ser decidida por outra requisição." };
+  }
 
   if (approval.content_id) {
     await supabase.from("content_items").update({ status: opts.decision }).eq("id", approval.content_id);
     return { ok: true };
   }
 
-  const { data: linkedTask } = await supabase
-    .from("operational_tasks")
-    .select("id, client_id, brief, title, due_date, client_notes")
-    .eq("approval_id", opts.approvalId)
-    .maybeSingle();
   if (linkedTask) {
     const newStatus = opts.decision === "aprovado" ? "aprovado" : "ajuste";
     await supabase.from("operational_tasks").update({ status: newStatus }).eq("id", linkedTask.id);

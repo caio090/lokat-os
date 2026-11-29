@@ -52,7 +52,7 @@ export const POST = withMutationProtection(async function POST(
   });
 
   if (!result.ok) {
-    const status = result.reason === "not_found" ? 404
+    const status = (result.reason === "not_found" || result.reason === "not_shared") ? 404
       : result.reason === "validation_error" ? 400
       : result.reason === "already_decided" ? 409
       : 500;
