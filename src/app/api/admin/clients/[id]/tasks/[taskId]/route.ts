@@ -39,10 +39,13 @@ export const PATCH = withMutationProtection(async function PATCH(
     needsApproval: typeof body.needsApproval === "boolean" ? body.needsApproval : undefined,
     materialUrl: typeof body.materialUrl === "string" ? body.materialUrl : (body.materialUrl === null ? null : undefined),
     isDeliverable: typeof body.isDeliverable === "boolean" ? body.isDeliverable : undefined,
+    status: typeof body.status === "string" ? body.status : undefined,
   });
 
   if (!result.ok) {
-    const status = result.reason === "not_found" ? 404 : result.reason === "validation_error" ? 400 : 500;
+    const status = result.reason === "not_found" ? 404
+      : (result.reason === "validation_error" || result.reason === "transition_blocked") ? 400
+      : 500;
     return NextResponse.json({ error: result.message ?? "Não foi possível atualizar a tarefa agora.", reason: result.reason }, { status });
   }
   return NextResponse.json({ ok: true });

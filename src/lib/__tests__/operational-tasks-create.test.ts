@@ -14,10 +14,23 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createOperationalTask } from "../operational-tasks.ts";
 
-function fakeDb(opts: { insertResult?: { data: unknown; error: unknown } }) {
+function fakeDb(opts: { insertResult?: { data: unknown; error: unknown }; assignee?: { id: string; role: string } | null; assigneeError?: unknown }) {
   const insertCalls: Record<string, unknown>[] = [];
   const db = {
     from: (table: string) => {
+      if (table === "profiles") {
+        return {
+          select: () => ({
+            eq: () => ({
+              is: () => ({
+                is: () => ({
+                  maybeSingle: () => Promise.resolve({ data: opts.assignee ?? null, error: opts.assigneeError ?? null }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
       assert.equal(table, "operational_tasks");
       return {
         insert: (payload: Record<string, unknown>) => {
@@ -100,4 +113,27 @@ test("createOperationalTask: isDeliverable false/ausente -- nunca aparece no bri
   // a função não impõe essa regra de negócio -- só garante que nada vira
   // true por acidente quando o campo não foi marcado.
   assert.equal(insertCalls[0].brief && (insertCalls[0].brief as Record<string, unknown>).isDeliverable, undefined);
+});
+
+test("createOperationalTask: responsável (seção 7 LKT 21) -- id que não corresponde a nenhum perfil elegível é recusado, nunca aceito às cegas", async () => {
+  const { db, insertCalls } = fakeDb({ assignee: null });
+  const result = await createOperationalTask(db, { clientId: "client-1", title: "Fazer algo", createdBy: "user-1", assignedTo: "id-que-nao-existe" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "validation_error");
+  assert.equal(insertCalls.length, 0);
+});
+
+test("createOperationalTask: responsável com role 'cliente' é recusado (nunca atribui tarefa interna a um cliente)", async () => {
+  const { db, insertCalls } = fakeDb({ assignee: { id: "profile-1", role: "cliente" } });
+  const result = await createOperationalTask(db, { clientId: "client-1", title: "Fazer algo", createdBy: "user-1", assignedTo: "profile-1" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "validation_error");
+  assert.equal(insertCalls.length, 0);
+});
+
+test("createOperationalTask: responsável elegível é aceito e persistido", async () => {
+  const { db, insertCalls } = fakeDb({ assignee: { id: "profile-1", role: "super_admin" } });
+  const result = await createOperationalTask(db, { clientId: "client-1", title: "Fazer algo", createdBy: "user-1", assignedTo: "profile-1" });
+  assert.equal(result.ok, true);
+  assert.equal(insertCalls[0].assigned_to, "profile-1");
 });

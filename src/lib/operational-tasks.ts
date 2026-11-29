@@ -10,6 +10,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DbOperationalTask } from "@/lib/supabase/types";
 import { ROLE_DEPARTMENT_FILTER, formatRoleDisplay } from "@/lib/access-control";
+import { canSendToReview, type TaskAttachment } from "@/lib/op-flow-rules";
 
 // ── User context ──────────────────────────────────────────────
 
@@ -219,6 +220,31 @@ export type CreateOperationalTaskResult =
   | { ok: true; id: string }
   | { ok: false; reason: "validation_error" | "db_error"; message?: string };
 
+/**
+ * PROMPT LKT 21 (seção 7) — "assigned_to já era aceito pelo backend" não
+ * é a mesma coisa que "qualquer id enviado é um responsável válido".
+ * Confere que o id corresponde a um perfil real, não-cliente, não
+ * arquivado/excluído -- a mesma regra de elegibilidade que
+ * /api/admin/clients/[id]/team usa pra listar quem PODE aparecer.
+ */
+async function assertEligibleAssignee(
+  supabase: SupabaseClient,
+  assignedTo: string,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, role")
+    .eq("id", assignedTo)
+    .is("deleted_at", null)
+    .is("archived_at", null)
+    .maybeSingle();
+  if (error) return { ok: false, message: error.message };
+  if (!data || data.role === "cliente") {
+    return { ok: false, message: "Responsável inválido ou sem permissão para executar tarefas." };
+  }
+  return { ok: true };
+}
+
 export async function createOperationalTask(
   supabase: SupabaseClient,
   input: CreateOperationalTaskInput,
@@ -232,6 +258,10 @@ export async function createOperationalTask(
   }
   if (input.priority && !(TASK_PRIORITIES as readonly string[]).includes(input.priority)) {
     return { ok: false, reason: "validation_error", message: "Prioridade inválida." };
+  }
+  if (input.assignedTo) {
+    const check = await assertEligibleAssignee(supabase, input.assignedTo);
+    if (!check.ok) return { ok: false, reason: "validation_error", message: check.message };
   }
 
   const brief: Record<string, unknown> = {};
@@ -279,6 +309,18 @@ export async function createOperationalTask(
 // fazem sentido pra ele. Editar aqui NUNCA sobrescreve esse fluxo: quem
 // quiser mudar o status continua indo pro kanban.
 
+/**
+ * PROMPT LKT 21 (seção 6): os mesmos 10 status reais de operational_tasks
+ * (STATUS_LABELS acima) -- nenhum nome novo inventado. A única regra de
+ * negócio replicada aqui é a que já existe em canSendToReview() (seção
+ * 6, item 4): entrar em "revisao_interna" exige os anexos obrigatórios
+ * do formato/task_type, quando ele tiver um definido. Para um entregável
+ * genérico sem formato (ex.: "Identidade visual"), getRequiredAssetsForTask
+ * devolve lista vazia e a transição passa livre -- mesma regra, mesmo
+ * comportamento do kanban, nunca uma segunda máquina de estados.
+ */
+export const TASK_STATUSES = Object.keys(STATUS_LABELS);
+
 export interface UpdateOperationalTaskInput {
   title?: string;
   description?: string | null;
@@ -288,11 +330,12 @@ export interface UpdateOperationalTaskInput {
   needsApproval?: boolean;
   materialUrl?: string | null;
   isDeliverable?: boolean;
+  status?: string;
 }
 
 export type UpdateOperationalTaskResult =
   | { ok: true }
-  | { ok: false; reason: "validation_error" | "not_found" | "db_error"; message?: string };
+  | { ok: false; reason: "validation_error" | "not_found" | "db_error" | "transition_blocked"; message?: string };
 
 /**
  * `expectedClientId` é obrigatório -- nunca um update "achando" a tarefa
@@ -312,10 +355,17 @@ export async function updateOperationalTask(
   if (input.priority && !(TASK_PRIORITIES as readonly string[]).includes(input.priority)) {
     return { ok: false, reason: "validation_error", message: "Prioridade inválida." };
   }
+  if (input.status !== undefined && !TASK_STATUSES.includes(input.status)) {
+    return { ok: false, reason: "validation_error", message: "Status inválido." };
+  }
+  if (input.assignedTo) {
+    const check = await assertEligibleAssignee(supabase, input.assignedTo);
+    if (!check.ok) return { ok: false, reason: "validation_error", message: check.message };
+  }
 
   const { data: existing, error: fetchError } = await supabase
     .from("operational_tasks")
-    .select("id, client_id, brief")
+    .select("id, client_id, brief, status, format, task_type")
     .eq("id", taskId)
     .maybeSingle();
 
@@ -324,12 +374,31 @@ export async function updateOperationalTask(
     return { ok: false, reason: "not_found", message: "Tarefa não encontrada para este cliente." };
   }
 
+  // Única regra de transição replicada do kanban (seção 6) -- ver nota
+  // em TASK_STATUSES acima. Nunca bloqueia outras transições: o kanban
+  // em si também não valida goBack() nem a entrada em qualquer outro status.
+  if (input.status === "revisao_interna" && existing.status !== "revisao_interna") {
+    const { data: attachmentRows, error: attachError } = await supabase
+      .from("operational_attachments")
+      .select("task_id, attachment_url, is_final_file, asset_variant, page_number")
+      .eq("task_id", taskId);
+    if (attachError) return { ok: false, reason: "db_error", message: attachError.message };
+    const check = canSendToReview(
+      { ...existing, id: taskId, status: existing.status } as unknown as Parameters<typeof canSendToReview>[0],
+      (attachmentRows ?? []) as TaskAttachment[],
+    );
+    if (!check.ok) {
+      return { ok: false, reason: "transition_blocked", message: check.reason ?? "Transição não permitida." };
+    }
+  }
+
   const payload: Record<string, unknown> = {};
   if (input.title !== undefined) payload.title = input.title.trim();
   if (input.description !== undefined) payload.description = input.description?.trim() || null;
   if (input.priority !== undefined) payload.priority = input.priority;
   if (input.dueDate !== undefined) payload.due_date = input.dueDate;
   if (input.assignedTo !== undefined) payload.assigned_to = input.assignedTo;
+  if (input.status !== undefined) payload.status = input.status;
 
   // Nunca descarta origin/projectId/projectTitle já salvos -- merge, não
   // substituição (a mesma tarefa pode ser editada várias vezes).

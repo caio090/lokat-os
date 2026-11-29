@@ -2,23 +2,42 @@
  * Executar com:
  * node --experimental-test-module-mocks --import ./.tmp/preload-ts-loader.mjs --test src/lib/__tests__/operational-tasks-update.test.ts
  *
- * PROMPT LKT 20 (seção 5/7): até esta rodada, nenhuma tarefa/entregável
+ * PROMPT LKT 20 (seção 5/7): até aquela rodada, nenhuma tarefa/entregável
  * criado pela interface podia ser editado de novo -- confirmado que não
  * havia PATCH nenhum pra operational_tasks fora do drag-and-drop de
- * status do kanban (esse continua intocado: status não é editável por
- * aqui, de propósito). Prova: isolamento real (nunca edita uma tarefa
- * de outro cliente, mesmo sabendo o id), merge do brief (nunca descarta
+ * status do kanban. Prova: isolamento real (nunca edita uma tarefa de
+ * outro cliente, mesmo sabendo o id), merge do brief (nunca descarta
  * origin/projectId já salvos ao editar só o material), e reversão de
  * isDeliverable/needsApproval quando desmarcados.
+ *
+ * PROMPT LKT 21 (seção 6): status passou a ser editável por aqui também
+ * -- mas reaproveitando a MESMA regra de canSendToReview() do kanban
+ * (nunca uma segunda máquina de estados). Prova: entregável genérico sem
+ * formato entra em "revisao_interna" livre (getRequiredAssetsForTask
+ * devolve lista vazia); uma tarefa de conteúdo com formato "feed" sem
+ * anexo final é bloqueada com o motivo real; com o anexo certo, passa.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { updateOperationalTask } from "../operational-tasks.ts";
 
-function fakeDb(opts: { existing?: { id: string; client_id: string; brief: Record<string, unknown> | null } | null; existingError?: unknown; updateError?: unknown }) {
+function fakeDb(opts: {
+  existing?: { id: string; client_id: string; brief: Record<string, unknown> | null; status?: string; format?: string | null; task_type?: string | null } | null;
+  existingError?: unknown;
+  updateError?: unknown;
+  attachments?: Array<Record<string, unknown>>;
+  attachmentsError?: unknown;
+  assignee?: { id: string; role: string } | null;
+}) {
   const updateCalls: Record<string, unknown>[] = [];
   const db = {
     from: (table: string) => {
+      if (table === "operational_attachments") {
+        return { select: () => ({ eq: () => Promise.resolve({ data: opts.attachments ?? [], error: opts.attachmentsError ?? null }) }) };
+      }
+      if (table === "profiles") {
+        return { select: () => ({ eq: () => ({ is: () => ({ is: () => ({ maybeSingle: () => Promise.resolve({ data: opts.assignee ?? null, error: null }) }) }) }) }) };
+      }
       assert.equal(table, "operational_tasks");
       return {
         select: () => ({
@@ -99,4 +118,73 @@ test("updateOperationalTask: nenhum campo informado -- ok sem chamar update (nad
   const result = await updateOperationalTask(db, "task-1", "client-1", {});
   assert.equal(result.ok, true);
   assert.equal(updateCalls.length, 0);
+});
+
+test("updateOperationalTask: status inválido -- validation_error, nunca busca a tarefa", async () => {
+  const { db, updateCalls } = fakeDb({});
+  const result = await updateOperationalTask(db, "task-1", "client-1", { status: "status_que_nao_existe" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "validation_error");
+  assert.equal(updateCalls.length, 0);
+});
+
+test("updateOperationalTask: entregável genérico sem formato entra em revisao_interna livre (seção 6 -- mesma regra do kanban, sem exigir anexo que não faz sentido pra ele)", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: { isDeliverable: true }, status: "em_producao", format: null, task_type: null },
+    attachments: [],
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { status: "revisao_interna" });
+  assert.equal(result.ok, true);
+  assert.equal(updateCalls[0].status, "revisao_interna");
+});
+
+test("updateOperationalTask: tarefa de conteúdo com formato 'feed' SEM anexo final -- transition_blocked com o motivo real do kanban", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: null, status: "em_producao", format: "feed", task_type: "arte" },
+    attachments: [],
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { status: "revisao_interna" });
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.reason, "transition_blocked");
+    assert.match(result.message ?? "", /Feed/i);
+  }
+  assert.equal(updateCalls.length, 0);
+});
+
+test("updateOperationalTask: tarefa de conteúdo com formato 'feed' COM anexo final -- passa pra revisao_interna", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: null, status: "em_producao", format: "feed", task_type: "arte" },
+    attachments: [{ task_id: "task-1", attachment_url: "https://drive.example.com/arte.png", is_final_file: true, asset_variant: "feed", page_number: null }],
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { status: "revisao_interna" });
+  assert.equal(result.ok, true);
+  assert.equal(updateCalls[0].status, "revisao_interna");
+});
+
+test("updateOperationalTask: erro ao buscar anexos na transição pra revisao_interna -- db_error, nunca ignora o erro", async () => {
+  const { db } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: null, status: "em_producao", format: "feed", task_type: "arte" },
+    attachmentsError: { message: "connection reset" },
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { status: "revisao_interna" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "db_error");
+});
+
+test("updateOperationalTask: responsável inválido (seção 7 LKT 21) -- validation_error, nunca busca/atualiza a tarefa", async () => {
+  const { db, updateCalls } = fakeDb({ assignee: null });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { assignedTo: "id-que-nao-existe" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "validation_error");
+  assert.equal(updateCalls.length, 0);
+});
+
+test("updateOperationalTask: mudar pra um status que não é revisao_interna nunca exige anexo (só essa transição é guardada)", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: null, status: "backlog", format: "feed", task_type: "arte" },
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { status: "briefing" });
+  assert.equal(result.ok, true);
+  assert.equal(updateCalls[0].status, "briefing");
 });

@@ -6,6 +6,7 @@ import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 
 type ClientOption = { id: string; company_name: string };
 type ProjectOption = { id: string; title: string; status: string };
+type TeamMember = { id: string; name: string | null; role: string };
 
 const DEPARTMENTS = [
   { value: "", label: "Sem departamento" },
@@ -40,6 +41,8 @@ export function NovaTarefaClientContent() {
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [projectId, setProjectId] = useState(preselectedProject);
   const [loadingProjects, setLoadingProjects] = useState(!!preselectedClient);
+  const [members, setMembers] = useState<TeamMember[]>([]);
+  const [assignedTo, setAssignedTo] = useState("");
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -72,6 +75,16 @@ export function NovaTarefaClientContent() {
     return () => { active = false; };
   }, [clientId]);
 
+  useEffect(() => {
+    if (!clientId) return;
+    let active = true;
+    fetch(`/api/admin/clients/${encodeURIComponent(clientId)}/team`)
+      .then((r) => r.json())
+      .then((d: { ok?: boolean; members?: TeamMember[] }) => { if (active && d.ok) setMembers(d.members ?? []); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [clientId]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!clientId || !title.trim()) { setError("Selecione o cliente e informe o título."); return; }
@@ -88,6 +101,7 @@ export function NovaTarefaClientContent() {
           department: department || undefined,
           priority,
           dueDate: dueDate || undefined,
+          assignedTo: assignedTo || undefined,
           origin: origin ?? undefined,
           projectId: projectId || undefined,
           projectTitle: project?.title ?? undefined,
@@ -191,6 +205,14 @@ export function NovaTarefaClientContent() {
       <div>
         <label className="text-xs font-bold text-gray-500 uppercase tracking-wide">Prazo (opcional)</label>
         <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="mt-1 w-full text-sm border border-gray-200 rounded-xl px-3 py-2 outline-none focus:border-indigo-400" />
+      </div>
+
+      <div>
+        <label className="text-xs font-bold text-gray-500 uppercase tracking-wide">Responsável (opcional)</label>
+        <select value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)} disabled={!clientId} className="mt-1 w-full text-sm border border-gray-200 rounded-xl px-3 py-2 bg-white outline-none focus:border-indigo-400 disabled:opacity-50">
+          <option value="">Sem responsável definido</option>
+          {members.map((m) => <option key={m.id} value={m.id}>{m.name ?? m.id}</option>)}
+        </select>
       </div>
 
       {/* PROMPT LKT 19 (seção 10/11): marca a tarefa como entregável do

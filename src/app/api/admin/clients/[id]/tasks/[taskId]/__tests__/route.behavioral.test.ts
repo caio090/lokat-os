@@ -27,8 +27,9 @@ function req(body: unknown): Request {
 
 async function loadRouteWith(t: TestContext, opts: {
   auth: { ok: true; companyId: string; userId: string | null } | { ok: false; status: 401 | 403; error: string };
-  existing?: { id: string; client_id: string; brief: Record<string, unknown> | null } | null;
+  existing?: { id: string; client_id: string; brief: Record<string, unknown> | null; status?: string; format?: string | null; task_type?: string | null } | null;
   updateError?: unknown;
+  attachments?: Array<Record<string, unknown>>;
 }) {
   const updateCalls: Record<string, unknown>[] = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -40,13 +41,18 @@ async function loadRouteWith(t: TestContext, opts: {
     exports: {
       hasSupabaseServiceRoleKey: () => true,
       createSupabaseAdminClient: () => ({
-        from: () => ({
-          select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: opts.existing ?? null, error: null }) }) }),
-          update: (payload: Record<string, unknown>) => {
-            updateCalls.push(payload);
-            return { eq: () => Promise.resolve({ error: opts.updateError ?? null }) };
-          },
-        }),
+        from: (table: string) => {
+          if (table === "operational_attachments") {
+            return { select: () => ({ eq: () => Promise.resolve({ data: opts.attachments ?? [], error: null }) }) };
+          }
+          return {
+            select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: opts.existing ?? null, error: null }) }) }),
+            update: (payload: Record<string, unknown>) => {
+              updateCalls.push(payload);
+              return { eq: () => Promise.resolve({ error: opts.updateError ?? null }) };
+            },
+          };
+        },
       }),
     },
   });
@@ -93,4 +99,28 @@ test("tasks/[taskId] PATCH: erro de banco no update -- 500, nunca finge sucesso"
   });
   const res = await PATCH(req({ title: "Novo título" }), { params: Promise.resolve({ id: "client-real", taskId: "task-1" }) });
   assert.equal(res.status, 500);
+});
+
+test("tasks/[taskId] PATCH: status (seção 6 LKT 21) -- entregável genérico entra em revisao_interna direto pela tela do projeto", async (t) => {
+  const { PATCH, updateCalls } = await loadRouteWith(t, {
+    auth: { ok: true, companyId: "client-real", userId: "user-1" },
+    existing: { id: "task-1", client_id: "client-real", brief: { isDeliverable: true }, status: "em_producao", format: null, task_type: null },
+    attachments: [],
+  });
+  const res = await PATCH(req({ status: "revisao_interna" }), { params: Promise.resolve({ id: "client-real", taskId: "task-1" }) });
+  assert.equal(res.status, 200);
+  assert.equal(updateCalls[0].status, "revisao_interna");
+});
+
+test("tasks/[taskId] PATCH: transição bloqueada (tarefa de conteúdo sem anexo) -- 400 transition_blocked, nunca 500 genérico", async (t) => {
+  const { PATCH, updateCalls } = await loadRouteWith(t, {
+    auth: { ok: true, companyId: "client-real", userId: "user-1" },
+    existing: { id: "task-1", client_id: "client-real", brief: null, status: "em_producao", format: "feed", task_type: "arte" },
+    attachments: [],
+  });
+  const res = await PATCH(req({ status: "revisao_interna" }), { params: Promise.resolve({ id: "client-real", taskId: "task-1" }) });
+  const body = await res.json();
+  assert.equal(res.status, 400);
+  assert.equal(body.reason, "transition_blocked");
+  assert.equal(updateCalls.length, 0);
 });

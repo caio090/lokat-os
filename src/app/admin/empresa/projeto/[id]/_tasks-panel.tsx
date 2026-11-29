@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, FileCheck2, ListTodo, Link2, Pencil, Loader2, AlertCircle } from "lucide-react";
-import { STATUS_LABELS, TASK_PRIORITIES } from "@/lib/operational-tasks";
+import { Plus, FileCheck2, ListTodo, Link2, Pencil, Loader2, AlertCircle, UserCircle2 } from "lucide-react";
+import { STATUS_LABELS, TASK_PRIORITIES, TASK_STATUSES, isTaskOverdue } from "@/lib/operational-tasks";
 
 export type TaskRow = {
   id: string;
@@ -11,8 +11,11 @@ export type TaskRow = {
   status: string;
   priority: string | null;
   due_date: string | null;
+  assigned_to: string | null;
   brief: { isDeliverable?: boolean; needsApproval?: boolean; materialUrl?: string } | null;
 };
+
+type TeamMember = { id: string; name: string | null; role: string };
 
 /**
  * PROMPT LKT 20 (seção 5/7) — até esta rodada, uma tarefa/entregável só
@@ -33,6 +36,17 @@ export function ProjectTasksPanel({
   const [deliverables, setDeliverables] = useState(initialDeliverables);
   const [tasks, setTasks] = useState(initialTasks);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [members, setMembers] = useState<TeamMember[]>([]);
+
+  // PROMPT LKT 21 (seção 7) -- lista real de responsáveis elegíveis
+  // (nunca cliente, nunca arquivado/excluído). Carregada uma vez pro
+  // projeto inteiro, não por card, pra não repetir a mesma consulta.
+  useEffect(() => {
+    fetch(`/api/admin/clients/${encodeURIComponent(companyId)}/team`)
+      .then((r) => r.json())
+      .then((d: { ok?: boolean; members?: TeamMember[] }) => { if (d.ok) setMembers(d.members ?? []); })
+      .catch(() => undefined);
+  }, [companyId]);
 
   function applyUpdate(updated: TaskRow) {
     const isDeliverable = updated.brief?.isDeliverable === true;
@@ -66,7 +80,7 @@ export function ProjectTasksPanel({
         ) : (
           <div className="space-y-2">
             {deliverables.map((d) => (
-              <TaskCard key={d.id} task={d} companyId={companyId} editing={editingId === d.id}
+              <TaskCard key={d.id} task={d} companyId={companyId} members={members} editing={editingId === d.id}
                 onEdit={() => setEditingId(d.id)} onCancel={() => setEditingId(null)} onSaved={applyUpdate} isDeliverableSection />
             ))}
           </div>
@@ -87,7 +101,7 @@ export function ProjectTasksPanel({
         ) : (
           <div className="space-y-1.5">
             {tasks.map((t) => (
-              <TaskCard key={t.id} task={t} companyId={companyId} editing={editingId === t.id}
+              <TaskCard key={t.id} task={t} companyId={companyId} members={members} editing={editingId === t.id}
                 onEdit={() => setEditingId(t.id)} onCancel={() => setEditingId(null)} onSaved={applyUpdate} isDeliverableSection={false} />
             ))}
           </div>
@@ -98,14 +112,16 @@ export function ProjectTasksPanel({
 }
 
 function TaskCard({
-  task, companyId, editing, onEdit, onCancel, onSaved, isDeliverableSection,
+  task, companyId, members, editing, onEdit, onCancel, onSaved, isDeliverableSection,
 }: {
-  task: TaskRow; companyId: string; editing: boolean;
+  task: TaskRow; companyId: string; members: TeamMember[]; editing: boolean;
   onEdit: () => void; onCancel: () => void; onSaved: (t: TaskRow) => void; isDeliverableSection: boolean;
 }) {
   const [title, setTitle] = useState(task.title);
+  const [status, setStatus] = useState(task.status);
   const [priority, setPriority] = useState(task.priority ?? "media");
   const [dueDate, setDueDate] = useState(task.due_date ?? "");
+  const [assignedTo, setAssignedTo] = useState(task.assigned_to ?? "");
   const [needsApproval, setNeedsApproval] = useState(task.brief?.needsApproval === true);
   const [materialUrl, setMaterialUrl] = useState(task.brief?.materialUrl ?? "");
   const [isDeliverable, setIsDeliverable] = useState(isDeliverableSection);
@@ -122,8 +138,10 @@ function TaskCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim(),
+          status,
           priority,
           dueDate: dueDate || null,
+          assignedTo: assignedTo || null,
           needsApproval: isDeliverable ? needsApproval : false,
           materialUrl: materialUrl.trim() || null,
           isDeliverable,
@@ -132,7 +150,7 @@ function TaskCard({
       const data = await res.json() as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) { setError(data.error ?? "Não foi possível salvar agora."); return; }
       onSaved({
-        ...task, title: title.trim(), priority, due_date: dueDate || null,
+        ...task, title: title.trim(), status, priority, due_date: dueDate || null, assigned_to: assignedTo || null,
         brief: { ...task.brief, isDeliverable, needsApproval: isDeliverable ? needsApproval : undefined, materialUrl: materialUrl.trim() || undefined },
       });
     } catch {
@@ -148,11 +166,18 @@ function TaskCard({
         {error && <p className="flex items-center gap-1.5 text-red-600"><AlertCircle className="w-3 h-3" /> {error}</p>}
         <input value={title} onChange={(e) => setTitle(e.target.value)} className="w-full text-sm border border-gray-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-indigo-400" />
         <div className="flex flex-wrap gap-2">
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white">
+            {TASK_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s] ?? s}</option>)}
+          </select>
           <select value={priority} onChange={(e) => setPriority(e.target.value)} className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white">
             {(TASK_PRIORITIES as readonly string[]).map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
           <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="text-xs border border-gray-200 rounded-lg px-2 py-1.5" />
         </div>
+        <select value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)} className="w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white">
+          <option value="">Sem responsável definido</option>
+          {members.map((m) => <option key={m.id} value={m.id}>{m.name ?? m.id}</option>)}
+        </select>
         <label className="flex items-center gap-2 text-xs text-gray-700">
           <input type="checkbox" checked={isDeliverable} onChange={(e) => setIsDeliverable(e.target.checked)} />
           É um entregável do projeto contratado
@@ -188,7 +213,16 @@ function TaskCard({
         </div>
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[11px] text-gray-500">
-        {task.due_date && <span>Prazo: {new Date(task.due_date).toLocaleDateString("pt-BR")}</span>}
+        <span className="flex items-center gap-1">
+          <UserCircle2 className="w-3 h-3" />
+          {task.assigned_to ? (members.find((m) => m.id === task.assigned_to)?.name ?? "Responsável sem nome cadastrado") : "Sem responsável definido"}
+        </span>
+        {task.due_date && (
+          <span className={isTaskOverdue(task.due_date) && task.status !== "concluido" ? "text-red-600 font-semibold" : undefined}>
+            Prazo: {new Date(task.due_date).toLocaleDateString("pt-BR")}
+            {isTaskOverdue(task.due_date) && task.status !== "concluido" ? " · Atrasado" : ""}
+          </span>
+        )}
         {task.brief?.needsApproval && <span className="text-amber-600">Precisa de aprovação do cliente</span>}
         {task.brief?.materialUrl && (
           <a href={task.brief.materialUrl} target="_blank" rel="noreferrer" className="text-indigo-600 flex items-center gap-1 hover:underline">

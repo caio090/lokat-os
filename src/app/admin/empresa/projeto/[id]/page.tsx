@@ -83,7 +83,7 @@ export default async function ProjetoClienteDetailPage({
   // query SQL tratando um campo jsonb como coluna (mesma nota do GET da rota).
   const { data: taskRows, error: tasksError } = await adminDb
     .from("operational_tasks")
-    .select("id, title, status, priority, due_date, brief")
+    .select("id, title, status, priority, due_date, assigned_to, brief")
     .eq("client_id", context.companyId)
     .order("created_at", { ascending: false })
     .limit(300);
