@@ -788,6 +788,83 @@ export async function recordClientApprovalDecision(
   return { ok: true };
 }
 
+// ── Histórico de aprovações do entregável (PROMPT LKT 24, seção 5) ──
+//
+// `operational_tasks.approval_id` só aponta pra aprovação ATUAL -- uma
+// troca de material ou um reenvio desvincula a anterior (ver
+// `shouldDetachApproval`/`sendDeliverableForApproval` acima), mas a
+// LINHA em `approvals` nunca é apagada. Sem uma FK de volta estável
+// (não existe `approvals.operational_task_id`), a única forma de
+// recuperar TODA a cadeia -- incluindo linhas já desvinculadas -- é
+// filtrar por `metadata->>operationalTaskId`, gravado em toda inserção
+// desde PROMPT LKT 22 (seção 9). Isto é uma busca por conteúdo de um
+// campo jsonb, nunca uma FK real -- documentado como limitação: uma
+// aprovação cujo metadata não tenha esse campo (nenhuma tem, pois o
+// generic-deliverable-approval nasceu nesta mesma função) ficaria fora
+// da cadeia; o código nunca inventa uma ligação pra cobrir esse caso.
+export interface ApprovalHistoryEntry {
+  id: string;
+  status: string;
+  sentAt: string | null;
+  decidedAt: string | null;
+  decidedBy: string | null;
+  comment: string | null;
+  materialUrl: string | null;
+  title: string | null;
+  isCurrent: boolean;
+  materialChangedSince: boolean;
+}
+
+export type ApprovalHistoryResult =
+  | { ok: true; history: ApprovalHistoryEntry[] }
+  | { ok: false; reason: "not_found" | "db_error"; message?: string };
+
+export async function getApprovalHistoryForDeliverable(
+  supabase: SupabaseClient,
+  taskId: string,
+  expectedClientId: string,
+): Promise<ApprovalHistoryResult> {
+  const { data: task, error: taskError } = await supabase
+    .from("operational_tasks")
+    .select("id, client_id, brief, approval_id")
+    .eq("id", taskId)
+    .maybeSingle();
+  if (taskError) return { ok: false, reason: "db_error", message: taskError.message };
+  if (!task || task.client_id !== expectedClientId) {
+    return { ok: false, reason: "not_found", message: "Entregável não encontrado para este cliente." };
+  }
+
+  const { data: rows, error } = await supabase
+    .from("approvals")
+    .select("id, status, approval_sent_at, approved_at, approved_by, client_comment, metadata")
+    .eq("client_id", expectedClientId)
+    .eq("metadata->>operationalTaskId", taskId)
+    .order("approval_sent_at", { ascending: false });
+  if (error) return { ok: false, reason: "db_error", message: error.message };
+
+  const currentMaterialUrl = ((task.brief as Record<string, unknown> | null)?.materialUrl as string | undefined) ?? null;
+
+  const history: ApprovalHistoryEntry[] = (rows ?? []).map((r) => {
+    const meta = (r.metadata as { title?: string; materialUrl?: string } | null) ?? null;
+    const rowMaterialUrl = meta?.materialUrl ?? null;
+    const decided = r.status !== "aguardando";
+    return {
+      id: r.id as string,
+      status: r.status as string,
+      sentAt: (r.approval_sent_at as string | null) ?? null,
+      decidedAt: (r.approved_at as string | null) ?? null,
+      decidedBy: (r.approved_by as string | null) ?? null,
+      comment: (r.client_comment as string | null) ?? null,
+      materialUrl: rowMaterialUrl,
+      title: meta?.title ?? null,
+      isCurrent: r.id === task.approval_id,
+      materialChangedSince: decided && rowMaterialUrl !== null && rowMaterialUrl !== currentMaterialUrl,
+    };
+  });
+
+  return { ok: true, history };
+}
+
 // ── Utility helpers ───────────────────────────────────────────
 
 export function isTaskOverdue(due: string | null): boolean {

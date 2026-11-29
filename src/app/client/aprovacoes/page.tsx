@@ -42,21 +42,34 @@ function dbToUiApproval(a: Omit<DbApprovalWithContent, "content_id"> & { content
   };
 }
 
+export type PortalState = "ok" | "error" | "no_client" | "demo";
+
 export default async function ClientAprovacoesPage() {
-  let approvals: UiApproval[] | null = null;
-  let isDemo = true;
+  let approvals: UiApproval[] = [];
+  // PROMPT LKT 24 (seção 9/15) — "demo" (fictício) só pode significar
+  // "não há como tentar uma leitura real aqui" (Supabase não configurado
+  // no ambiente). Uma falha de leitura real ou um usuário autenticado
+  // sem cliente resolvido NUNCA podem cair nesse mesmo estado -- antes
+  // caíam todos juntos em `isDemo=true`, escondendo uma falha real
+  // atrás de dados fictícios como se fosse só "ainda sem aprovações".
+  let state: PortalState = "demo";
 
   if (isSupabaseConfigured && hasSupabaseServiceRoleKey()) {
     try {
       const resolved = await resolveCurrentClient();
-      if (resolved?.clientId) {
+      if (!resolved?.clientId) {
+        state = "no_client";
+      } else {
         const db = createSupabaseAdminClient();
-        const { data } = await db
+        const { data, error } = await db
           .from("approvals")
           .select("*, content_items(id, title, type, channel, caption, status, scheduled_date)")
           .eq("client_id", resolved.clientId)
           .order("created_at", { ascending: false });
-        if (data) {
+        if (error) {
+          console.error("[client/aprovacoes] query error:", error.message);
+          state = "error";
+        } else {
           const rows = data as (Omit<DbApprovalWithContent, "content_id"> & { content_id: string | null; metadata: Record<string, unknown> | null })[];
 
           // PROMPT LKT 23 (seção 8/9) — uma aprovação genérica
@@ -93,28 +106,32 @@ export default async function ClientAprovacoesPage() {
           });
 
           approvals = visibleRows.map(dbToUiApproval);
-          isDemo = false;
+          state = "ok";
         }
       }
     } catch (e) {
       console.error("[client/aprovacoes] fetch error:", e);
+      state = "error";
     }
   }
 
-  const demoRaw = getApprovalsByClient("client-1");
-  const demoApprovals: UiApproval[] = demoRaw.map((a) => ({
-    id:           a.id,
-    contentTitle: a.contentTitle,
-    platform:     a.platform,
-    preview:      (a as { preview?: string }).preview ?? "",
-    deadline:     (a as { deadline?: string }).deadline ?? "Sem data definida",
-    status:       a.status as "pending" | "approved" | "rejected",
-  }));
+  let finalApprovals = approvals;
+  if (state === "demo") {
+    const demoRaw = getApprovalsByClient("client-1");
+    finalApprovals = demoRaw.map((a) => ({
+      id:           a.id,
+      contentTitle: a.contentTitle,
+      platform:     a.platform,
+      preview:      (a as { preview?: string }).preview ?? "",
+      deadline:     (a as { deadline?: string }).deadline ?? "Sem data definida",
+      status:       a.status as "pending" | "approved" | "rejected",
+    }));
+  }
 
   return (
     <ClientAprovacoesContent
-      initialApprovals={approvals ?? demoApprovals}
-      isDemo={isDemo}
+      initialApprovals={finalApprovals}
+      state={state}
     />
   );
 }

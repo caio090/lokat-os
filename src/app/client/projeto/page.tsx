@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/page-header";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { FolderOpen, CheckCircle2, Clock, Circle, ArrowRight } from "lucide-react";
+import { FolderOpen, CheckCircle2, Clock, Circle, ArrowRight, AlertTriangle, Link2Off } from "lucide-react";
 
 interface Task {
   id: string;
@@ -35,10 +35,18 @@ function taskStatusLabel(status: string) {
   return map[status] ?? status;
 }
 
+export type ProjetoPortalState = "ok" | "error" | "no_client" | "unconfigured";
+
 export default async function ClientProjetoPage() {
   let projects: Project[]              = [];
-  let tasksByProject: Record<string, Task[]> = {};
+  const tasksByProject: Record<string, Task[]> = {};
   let clientName: string | null        = null;
+  // PROMPT LKT 24 (seção 9/15) — "nenhum projeto compartilhado ainda"
+  // (lista real vazia) e "não foi possível ler seus projetos agora"
+  // (erro de leitura) eram a MESMA coisa pro cliente antes desta rodada
+  // -- um catch{} silencioso devolvia sempre o mesmo empty state. Agora
+  // são estados visivelmente diferentes.
+  let state: ProjetoPortalState = isSupabaseConfigured ? "no_client" : "unconfigured";
 
   if (isSupabaseConfigured) {
     try {
@@ -60,7 +68,7 @@ export default async function ClientProjetoPage() {
           clientName = (clientRow as { company_name?: string | null } | null)?.company_name ?? null;
 
           // Busca projetos visíveis ao cliente
-          const { data: pData } = await supabase
+          const { data: pData, error: pError } = await supabase
             .from("client_projects")
             .select("id, title, description, status, progress, start_date, due_date")
             .eq("client_id", clientId)
@@ -68,36 +76,53 @@ export default async function ClientProjetoPage() {
             .neq("status", "archived")
             .order("created_at", { ascending: false });
 
-          projects = (pData ?? []) as Project[];
+          if (pError) {
+            console.error("[client/projeto] query error:", pError.message);
+            state = "error";
+          } else {
+            state = "ok";
+            projects = (pData ?? []) as Project[];
 
-          if (projects.length > 0) {
-            const projectIds = projects.map((p) => p.id);
-            const { data: tData } = await supabase
-              .from("client_project_tasks")
-              .select("id, title, status, due_date, project_id")
-              .in("project_id", projectIds)
-              .eq("visible_to_client", true)
-              .neq("status", "archived")
-              .order("position");
+            if (projects.length > 0) {
+              const projectIds = projects.map((p) => p.id);
+              const { data: tData, error: tError } = await supabase
+                .from("client_project_tasks")
+                .select("id, title, status, due_date, project_id")
+                .in("project_id", projectIds)
+                .eq("visible_to_client", true)
+                .neq("status", "archived")
+                .order("position");
 
-            for (const t of (tData ?? []) as (Task & { project_id: string })[]) {
-              if (!tasksByProject[t.project_id]) tasksByProject[t.project_id] = [];
-              tasksByProject[t.project_id].push(t);
+              if (tError) {
+                console.error("[client/projeto] tasks query error:", tError.message);
+              } else {
+                for (const t of (tData ?? []) as (Task & { project_id: string })[]) {
+                  if (!tasksByProject[t.project_id]) tasksByProject[t.project_id] = [];
+                  tasksByProject[t.project_id].push(t);
+                }
+              }
             }
           }
         } else {
+          state = "no_client";
           // fallback: tenta owner_id direto
           const { data: clientRow } = await supabase
             .from("clients").select("id, company_name").eq("owner_id", user.id).maybeSingle();
           clientName = (clientRow as { company_name?: string | null } | null)?.company_name ?? null;
         }
       }
-    } catch {
-      // Se client_projects ainda não existe no banco, mostra empty state
+    } catch (e) {
+      console.error("[client/projeto] fetch error:", e);
+      state = "error";
     }
   }
 
   if (projects.length === 0) {
+    const empty = state === "error"
+      ? { icon: <AlertTriangle className="w-6 h-6 text-red-400" />, iconBg: "bg-red-50", title: "Não foi possível carregar seu projeto agora.", desc: "Atualize a página para tentar de novo. Se o problema continuar, avise a equipe." }
+      : state === "no_client"
+      ? { icon: <Link2Off className="w-6 h-6 text-gray-400" />, iconBg: "bg-gray-100", title: "Sua conta ainda não está vinculada a um cliente.", desc: "Fale com a equipe Lokat para liberar o acesso." }
+      : { icon: <FolderOpen className="w-6 h-6 text-indigo-400" />, iconBg: "bg-indigo-50", title: "Nenhum projeto ativo ainda", desc: "Quando a equipe configurar seu projeto, ele aparecerá aqui com tarefas, prazos e progresso." };
     return (
       <div>
         <PageHeader
@@ -105,13 +130,11 @@ export default async function ClientProjetoPage() {
           description={clientName ? `Acompanhe a evolução de ${clientName}` : "Acompanhe a evolução do seu projeto"}
         />
         <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100">
-          <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center mb-4">
-            <FolderOpen className="w-6 h-6 text-indigo-400" />
+          <div className={`w-14 h-14 ${empty.iconBg} rounded-2xl flex items-center justify-center mb-4`}>
+            {empty.icon}
           </div>
-          <p className="text-sm font-bold text-gray-700 mb-1">Nenhum projeto ativo ainda</p>
-          <p className="text-xs text-gray-400 text-center max-w-xs">
-            Quando a equipe configurar seu projeto, ele aparecerá aqui com tarefas, prazos e progresso.
-          </p>
+          <p className="text-sm font-bold text-gray-700 mb-1">{empty.title}</p>
+          <p className="text-xs text-gray-400 text-center max-w-xs">{empty.desc}</p>
         </div>
       </div>
     );

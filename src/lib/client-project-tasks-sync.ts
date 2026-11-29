@@ -56,6 +56,64 @@ export interface DeliverableForSync {
   brief: Record<string, unknown> | null;
 }
 
+/**
+ * PROMPT LKT 24 (seção 8) — `syncWarning` (LKT22) só existe na resposta
+ * HTTP do PATCH que o originou; depois de um reload a equipe não tinha
+ * nenhuma forma de saber que o espelho ainda estava desatualizado. Esta
+ * função recomputa, a partir do estado ATUAL de `operational_tasks`
+ * (fonte real), se o espelho em `client_project_tasks` já reflete esse
+ * estado -- comparando os MESMOS campos que `syncDeliverableToClientPortal`
+ * grava, nunca inventando um critério novo. Chamada a qualquer momento
+ * (inclusive depois de reload), nunca só na resposta do PATCH original.
+ */
+export interface SyncStatusResult {
+  ok: true;
+  inSync: boolean;
+  mirrorExists: boolean;
+}
+
+export async function checkDeliverableSyncStatus(
+  supabase: SupabaseClient,
+  task: DeliverableForSync,
+): Promise<SyncStatusResult | { ok: false; message: string }> {
+  const brief = task.brief ?? {};
+  const isDeliverable = brief.isDeliverable === true;
+  const shouldBeShared = isDeliverable && brief.sharedWithClient === true;
+
+  const { data: mirror, error } = await supabase
+    .from("client_project_tasks")
+    .select("id, title, description, status, due_date, project_id, visible_to_client")
+    .eq("id", task.id)
+    .maybeSingle();
+  if (error && error.code !== "PGRST116") return { ok: false, message: error.message };
+
+  if (!shouldBeShared) {
+    // Nunca inserido só para marcar oculto -- ou não existe, ou existe
+    // e precisa estar com visible_to_client=false.
+    if (!mirror) return { ok: true, inSync: true, mirrorExists: false };
+    return { ok: true, inSync: mirror.visible_to_client === false, mirrorExists: true };
+  }
+
+  if (!mirror) return { ok: true, inSync: false, mirrorExists: false };
+
+  const expected = {
+    title: task.title,
+    description: buildClientDescription(task.client_notes, brief.materialUrl),
+    status: mapStatusForClient(task.status),
+    due_date: task.due_date,
+    project_id: (brief.projectId as string | undefined) ?? null,
+    visible_to_client: true,
+  };
+  const inSync = mirror.title === expected.title
+    && mirror.description === expected.description
+    && mirror.status === expected.status
+    && mirror.due_date === expected.due_date
+    && mirror.project_id === expected.project_id
+    && mirror.visible_to_client === expected.visible_to_client;
+
+  return { ok: true, inSync, mirrorExists: true };
+}
+
 export async function syncDeliverableToClientPortal(
   supabase: SupabaseClient,
   task: DeliverableForSync,

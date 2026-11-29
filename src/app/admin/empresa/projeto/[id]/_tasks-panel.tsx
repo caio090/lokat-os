@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, FileCheck2, ListTodo, Link2, Pencil, Loader2, AlertCircle, UserCircle2, Share2, Send, CornerDownRight, X } from "lucide-react";
+import { Plus, FileCheck2, ListTodo, Link2, Pencil, Loader2, AlertCircle, UserCircle2, Share2, Send, CornerDownRight, X, History, RefreshCw, AlertTriangle } from "lucide-react";
 import { STATUS_LABELS, TASK_PRIORITIES, TASK_STATUSES, isTaskOverdue } from "@/lib/operational-tasks";
 
 export type TaskRow = {
@@ -25,6 +25,11 @@ export type TaskRow = {
 
 type TeamMember = { id: string; name: string | null; role: string };
 type ApprovalInfo = { status: string; client_comment: string | null; approved_by: string | null; approved_at: string | null };
+type SyncStatus = { inSync: boolean; mirrorExists: boolean };
+type ApprovalHistoryEntry = {
+  id: string; status: string; sentAt: string | null; decidedAt: string | null; decidedBy: string | null;
+  comment: string | null; materialUrl: string | null; title: string | null; isCurrent: boolean; materialChangedSince: boolean;
+};
 
 /**
  * PROMPT LKT 20 (seção 5/7) — até esta rodada, uma tarefa/entregável só
@@ -40,13 +45,14 @@ type ApprovalInfo = { status: string; client_comment: string | null; approved_by
  * cliente e enviar para aprovação real.
  */
 export function ProjectTasksPanel({
-  companyId, projectId, initialDeliverables, initialTasks, approvalsByTaskApprovalId,
+  companyId, projectId, initialDeliverables, initialTasks, approvalsByTaskApprovalId, syncStatusByTaskId,
 }: {
   companyId: string;
   projectId: string;
   initialDeliverables: TaskRow[];
   initialTasks: TaskRow[];
   approvalsByTaskApprovalId: Record<string, ApprovalInfo>;
+  syncStatusByTaskId?: Record<string, SyncStatus>;
 }) {
   const [deliverables, setDeliverables] = useState(initialDeliverables);
   const [tasks, setTasks] = useState(initialTasks);
@@ -54,6 +60,7 @@ export function ProjectTasksPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<Record<string, SyncStatus>>(syncStatusByTaskId ?? {});
 
   useEffect(() => {
     fetch(`/api/admin/clients/${encodeURIComponent(companyId)}/team`)
@@ -131,6 +138,8 @@ export function ProjectTasksPanel({
                   onEdit={() => setEditingId(d.id)} onCancel={() => setEditingId(null)} onSaved={applyUpdate}
                   isDeliverableSection approval={d.approval_id ? approvals[d.approval_id] : undefined}
                   onSentForApproval={(approvalId) => applyApproval(d.id, approvalId)} onWarning={setNotice}
+                  syncStatus={syncStatus[d.id]}
+                  onResynced={() => setSyncStatus((prev) => ({ ...prev, [d.id]: { inSync: true, mirrorExists: true } }))}
                 />
                 {(tasksByDeliverable.get(d.id) ?? []).length > 0 && (
                   <div className="ml-5 mt-1.5 space-y-1.5 border-l-2 border-gray-100 pl-3">
@@ -253,12 +262,15 @@ function AddTaskInline({
 
 function TaskCard({
   task, companyId, members, editing, onEdit, onCancel, onSaved, isDeliverableSection, deliverables, compact, approval, onSentForApproval, onWarning,
+  syncStatus, onResynced,
 }: {
   task: TaskRow; companyId: string; members: TeamMember[]; editing: boolean;
   onEdit: () => void; onCancel: () => void; onSaved: (t: TaskRow) => void; isDeliverableSection: boolean;
   deliverables?: TaskRow[]; compact?: boolean; approval?: ApprovalInfo;
   onSentForApproval?: (approvalId: string) => void;
   onWarning?: (message: string) => void;
+  syncStatus?: SyncStatus;
+  onResynced?: () => void;
 }) {
   const [title, setTitle] = useState(task.title);
   const [status, setStatus] = useState(task.status);
@@ -274,6 +286,44 @@ function TaskCard({
   const [saving, setSaving] = useState(false);
   const [sendingApproval, setSendingApproval] = useState(false);
   const [error, setError] = useState("");
+  const [resyncing, setResyncing] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [history, setHistory] = useState<ApprovalHistoryEntry[] | null>(null);
+
+  async function resync() {
+    setResyncing(true);
+    try {
+      const res = await fetch(`/api/admin/clients/${encodeURIComponent(companyId)}/tasks/${encodeURIComponent(task.id)}/resync`, { method: "POST" });
+      const data = await res.json() as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) { onWarning?.(data.error ?? "Não foi possível sincronizar agora."); return; }
+      onResynced?.();
+    } catch {
+      onWarning?.("Erro de rede ao sincronizar. Tente novamente.");
+    } finally {
+      setResyncing(false);
+    }
+  }
+
+  async function toggleHistory() {
+    const next = !historyOpen;
+    setHistoryOpen(next);
+    if (next && history === null) {
+      setHistoryLoading(true);
+      setHistoryError("");
+      try {
+        const res = await fetch(`/api/admin/clients/${encodeURIComponent(companyId)}/tasks/${encodeURIComponent(task.id)}/approvals`);
+        const data = await res.json() as { ok?: boolean; history?: ApprovalHistoryEntry[]; error?: string };
+        if (!res.ok || !data.ok) { setHistoryError(data.error ?? "Não foi possível carregar o histórico."); return; }
+        setHistory(data.history ?? []);
+      } catch {
+        setHistoryError("Erro de rede ao carregar o histórico.");
+      } finally {
+        setHistoryLoading(false);
+      }
+    }
+  }
 
   async function save() {
     if (!title.trim()) { setError("Título não pode ficar vazio."); return; }
@@ -458,7 +508,62 @@ function TaskCard({
           Enviar para aprovação do cliente
         </button>
       )}
+      {isDeliverableSection && syncStatus && !syncStatus.inSync && (
+        <div className="mt-2 flex items-center gap-2 text-[11px] bg-red-50 text-red-700 rounded-lg px-2.5 py-1.5">
+          <AlertTriangle className="w-3 h-3 flex-shrink-0" />
+          <span className="flex-1">
+            {syncStatus.mirrorExists
+              ? "O portal do cliente pode estar mostrando uma versão desatualizada deste entregável."
+              : "Este entregável ainda não apareceu no portal do cliente."}
+          </span>
+          <button onClick={() => void resync()} disabled={resyncing} className="font-bold flex items-center gap-1 flex-shrink-0 disabled:opacity-50">
+            {resyncing ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />} Sincronizar agora
+          </button>
+        </div>
+      )}
+      {isDeliverableSection && (
+        <div className="mt-2">
+          <button onClick={() => void toggleHistory()} className="inline-flex items-center gap-1.5 text-[11px] font-bold text-gray-500 hover:text-gray-800">
+            <History className="w-3 h-3" /> {historyOpen ? "Ocultar histórico de aprovação" : "Ver histórico de aprovação"}
+          </button>
+          {historyOpen && (
+            <div className="mt-1.5 border border-gray-100 rounded-lg p-2.5 bg-gray-50/60 space-y-2">
+              {historyLoading && <p className="text-[11px] text-gray-400 flex items-center gap-1.5"><Loader2 className="w-3 h-3 animate-spin" /> Carregando histórico...</p>}
+              {!historyLoading && historyError && (
+                <p className="text-[11px] text-red-600 flex items-center gap-1.5"><AlertCircle className="w-3 h-3" /> {historyError}</p>
+              )}
+              {!historyLoading && !historyError && history !== null && history.length === 0 && (
+                <p className="text-[11px] text-gray-400">Nenhuma solicitação de aprovação foi enviada ainda para este entregável.</p>
+              )}
+              {!historyLoading && !historyError && history !== null && history.map((h) => (
+                <div key={h.id} className="text-[11px] border-l-2 border-gray-200 pl-2">
+                  <p className="font-bold text-gray-700 flex items-center gap-1.5 flex-wrap">
+                    {HISTORY_STATUS_LABEL[h.status] ?? h.status}
+                    {h.isCurrent && <span className="text-[9px] font-bold text-indigo-600 bg-indigo-50 rounded-full px-1.5 py-0.5">Atual</span>}
+                    {!h.isCurrent && <span className="text-[9px] font-bold text-gray-500 bg-gray-100 rounded-full px-1.5 py-0.5">Solicitação anterior</span>}
+                  </p>
+                  <p className="text-gray-500">
+                    Enviado {h.sentAt ? new Date(h.sentAt).toLocaleString("pt-BR") : "em data não registrada"}
+                    {h.decidedAt && ` · decidido ${new Date(h.decidedAt).toLocaleString("pt-BR")}${h.decidedBy ? ` por ${h.decidedBy}` : ""}`}
+                  </p>
+                  {h.comment && <p className="text-gray-600 mt-0.5">Comentário: &ldquo;{h.comment}&rdquo;</p>}
+                  {h.materialChangedSince && (
+                    <p className="text-amber-600 mt-0.5 flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> Material alterado depois desta decisão.</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {error && <p className="flex items-center gap-1.5 text-red-600 mt-1.5"><AlertCircle className="w-3 h-3" /> {error}</p>}
     </div>
   );
 }
+
+const HISTORY_STATUS_LABEL: Record<string, string> = {
+  aguardando: "Aguardando avaliação",
+  aprovado: "Aprovado",
+  alteracao_solicitada: "Ajustes solicitados",
+  reprovado: "Reprovado",
+};

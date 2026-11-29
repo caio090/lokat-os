@@ -2,8 +2,8 @@
 import { useState, useCallback } from "react";
 import { ApprovalCard } from "@/components/approval-card";
 import { PageHeader } from "@/components/page-header";
-import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { CheckCircle, FileCheck } from "lucide-react";
+import { CheckCircle, FileCheck, AlertTriangle, Link2Off } from "lucide-react";
+import type { PortalState } from "./page";
 
 export interface UiApproval {
   id: string;
@@ -18,10 +18,10 @@ export interface UiApproval {
 
 interface Props {
   initialApprovals: UiApproval[];
-  isDemo: boolean;
+  state: PortalState;
 }
 
-export function ClientAprovacoesContent({ initialApprovals, isDemo }: Props) {
+export function ClientAprovacoesContent({ initialApprovals, state }: Props) {
   const [approvals, setApprovals] = useState<UiApproval[]>(initialApprovals);
   const [toast, setToast]         = useState<string | null>(null);
 
@@ -46,7 +46,7 @@ export function ClientAprovacoesContent({ initialApprovals, isDemo }: Props) {
     decision: "aprovado" | "alteracao_solicitada",
     comment?: string,
   ): Promise<boolean> => {
-    if (!isSupabaseConfigured) return true; // modo demo -- nada pra persistir
+    if (state === "demo") return true; // modo demonstração -- nada pra persistir
     try {
       const res = await fetch(`/api/client/approvals/${encodeURIComponent(approvalId)}/decision`, {
         method: "POST",
@@ -57,7 +57,7 @@ export function ClientAprovacoesContent({ initialApprovals, isDemo }: Props) {
     } catch {
       return false;
     }
-  }, []);
+  }, [state]);
 
   const handleAction = useCallback(async (
     approvalId: string,
@@ -92,10 +92,29 @@ export function ClientAprovacoesContent({ initialApprovals, isDemo }: Props) {
     <div>
       <PageHeader title="Aprovações" description="Revise e aprove os conteúdos criados para você" />
 
-      {isDemo && (
+      {state === "demo" && (
         <div className="mb-4 flex items-center gap-2 text-xs text-gray-400 bg-gray-50 px-3 py-2 rounded-xl border border-gray-100 w-fit">
           <span className="w-1.5 h-1.5 rounded-full bg-gray-300" />
           Modo demonstração — dados fictícios
+        </div>
+      )}
+
+      {/* PROMPT LKT 24 (seção 9/15) — erro de leitura e "sem cliente
+          vinculado" nunca podem ser mostrados como "nenhuma aprovação
+          ainda": são estados diferentes, com causas e ações diferentes. */}
+      {state === "error" && (
+        <div className="text-center py-16 bg-white rounded-2xl border border-red-100">
+          <AlertTriangle className="w-10 h-10 mx-auto mb-3 text-red-300" />
+          <p className="text-sm font-medium text-red-600">Não foi possível carregar suas aprovações agora.</p>
+          <p className="text-xs text-gray-400 mt-1">Atualize a página para tentar de novo. Se o problema continuar, avise a equipe.</p>
+        </div>
+      )}
+
+      {state === "no_client" && (
+        <div className="text-center py-16 bg-white rounded-2xl border border-gray-100">
+          <Link2Off className="w-10 h-10 mx-auto mb-3 text-gray-200" />
+          <p className="text-sm font-medium text-gray-500">Sua conta ainda não está vinculada a um cliente.</p>
+          <p className="text-xs text-gray-400 mt-1">Fale com a equipe Lokat para liberar o acesso.</p>
         </div>
       )}
 
@@ -106,7 +125,7 @@ export function ClientAprovacoesContent({ initialApprovals, isDemo }: Props) {
         </div>
       )}
 
-      {pending.length === 0 && done.length === 0 && (
+      {(state === "ok" || state === "demo") && pending.length === 0 && done.length === 0 && (
         <div className="text-center py-16 bg-white rounded-2xl border border-gray-100">
           <FileCheck className="w-10 h-10 mx-auto mb-3 text-gray-200" />
           <p className="text-sm font-medium text-gray-500">Nenhuma aprovação no momento.</p>

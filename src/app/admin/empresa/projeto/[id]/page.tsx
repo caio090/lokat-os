@@ -7,6 +7,7 @@ import { CompanyContextRequiredState } from "@/components/company-context-requir
 import { resolveCompanyContext } from "@/lib/company-context/resolve";
 import { createSupabaseAdminClient, hasSupabaseServiceRoleKey } from "@/lib/supabase/server";
 import { getClientProjects } from "@/lib/client-projects-admin/adapters";
+import { checkDeliverableSyncStatus } from "@/lib/client-project-tasks-sync";
 import { ProjectTasksPanel, type TaskRow } from "./_tasks-panel";
 
 const SCOPE_LABEL: Record<string, string> = {
@@ -109,6 +110,32 @@ export default async function ProjetoClienteDetailPage({
     );
   }
 
+  // PROMPT LKT 24 (seção 8) -- o aviso de falha de sincronização (LKT22)
+  // só existia na resposta do PATCH que o originou; recomputado aqui a
+  // cada carregamento da página, pra equipe saber que o espelho
+  // continua desatualizado mesmo depois de um reload.
+  let syncStatusByTaskId: Record<string, { inSync: boolean; mirrorExists: boolean }> = {};
+  if (!tasksError) {
+    const sharedDeliverables = deliverables.filter((d) => (d.brief as Record<string, unknown> | null)?.sharedWithClient === true);
+    const checks = await Promise.all(
+      sharedDeliverables.map(async (d) => {
+        const r = await checkDeliverableSyncStatus(adminDb, {
+          id: d.id,
+          client_id: context.companyId,
+          title: d.title,
+          due_date: d.due_date,
+          status: d.status,
+          client_notes: d.client_notes ?? null,
+          brief: d.brief as Record<string, unknown> | null,
+        });
+        return [d.id, r] as const;
+      }),
+    );
+    syncStatusByTaskId = Object.fromEntries(
+      checks.filter(([, r]) => r.ok).map(([id, r]) => [id, { inSync: (r as { inSync: boolean }).inSync, mirrorExists: (r as { mirrorExists: boolean }).mirrorExists }]),
+    );
+  }
+
   return (
     <>
       <PageHeader title={project.title} description={project.description ?? "Projeto sem objetivo registrado ainda."} />
@@ -148,6 +175,7 @@ export default async function ProjetoClienteDetailPage({
           initialDeliverables={deliverables}
           initialTasks={projectTasks}
           approvalsByTaskApprovalId={approvalsByTaskApprovalId}
+          syncStatusByTaskId={syncStatusByTaskId}
         />
       )}
     </>
