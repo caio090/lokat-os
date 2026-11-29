@@ -22,14 +22,18 @@ import assert from "node:assert/strict";
 import { updateOperationalTask } from "../operational-tasks.ts";
 
 function fakeDb(opts: {
-  existing?: { id: string; client_id: string; brief: Record<string, unknown> | null; status?: string; format?: string | null; task_type?: string | null } | null;
+  existing?: { id: string; client_id: string; brief: Record<string, unknown> | null; status?: string; format?: string | null; task_type?: string | null; title?: string; due_date?: string | null; client_notes?: string | null } | null;
   existingError?: unknown;
   updateError?: unknown;
   attachments?: Array<Record<string, unknown>>;
   attachmentsError?: unknown;
   assignee?: { id: string; role: string } | null;
+  /** PROMPT LKT 22 (seção 5) -- alvo do vínculo tarefa→entregável, buscado por id. */
+  deliverableTarget?: { id: string; client_id: string; brief: Record<string, unknown> | null } | null;
+  clientProjectTasksError?: unknown;
 }) {
   const updateCalls: Record<string, unknown>[] = [];
+  const clientProjectTasksCalls: Record<string, unknown>[] = [];
   const db = {
     from: (table: string) => {
       if (table === "operational_attachments") {
@@ -38,11 +42,31 @@ function fakeDb(opts: {
       if (table === "profiles") {
         return { select: () => ({ eq: () => ({ is: () => ({ is: () => ({ maybeSingle: () => Promise.resolve({ data: opts.assignee ?? null, error: null }) }) }) }) }) };
       }
+      if (table === "client_project_tasks") {
+        return {
+          update: (payload: Record<string, unknown>) => {
+            clientProjectTasksCalls.push(payload);
+            return { eq: () => Promise.resolve({ error: opts.clientProjectTasksError ?? null }) };
+          },
+          upsert: (payload: Record<string, unknown>) => {
+            clientProjectTasksCalls.push(payload);
+            return Promise.resolve({ error: opts.clientProjectTasksError ?? null });
+          },
+        };
+      }
       assert.equal(table, "operational_tasks");
       return {
+        // Dois selects possíveis por "id": a própria tarefa (`taskId`) e,
+        // quando há vínculo de entregável, o alvo (`deliverableId`) --
+        // distinguidos pelo valor buscado, nunca pela ordem das chamadas.
         select: () => ({
-          eq: () => ({
-            maybeSingle: () => Promise.resolve({ data: opts.existing ?? null, error: opts.existingError ?? null }),
+          eq: (_col: string, val: string) => ({
+            maybeSingle: () => {
+              if (opts.existing && val === opts.existing.id) return Promise.resolve({ data: opts.existing, error: opts.existingError ?? null });
+              if (opts.deliverableTarget && val === opts.deliverableTarget.id) return Promise.resolve({ data: opts.deliverableTarget, error: null });
+              if (opts.existingError && !opts.existing) return Promise.resolve({ data: null, error: opts.existingError });
+              return Promise.resolve({ data: null, error: null });
+            },
           }),
         }),
         update: (payload: Record<string, unknown>) => {
@@ -53,7 +77,7 @@ function fakeDb(opts: {
     },
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return { db: db as any, updateCalls };
+  return { db: db as any, updateCalls, clientProjectTasksCalls };
 }
 
 test("updateOperationalTask: título vazio -- validation_error, nunca busca nem atualiza", async () => {
@@ -187,4 +211,142 @@ test("updateOperationalTask: mudar pra um status que não é revisao_interna nun
   const result = await updateOperationalTask(db, "task-1", "client-1", { status: "briefing" });
   assert.equal(result.ok, true);
   assert.equal(updateCalls[0].status, "briefing");
+});
+
+// ── PROMPT LKT 22 (seção 5/6) -- vínculo tarefa → entregável ───
+
+test("updateOperationalTask: vincula tarefa a entregável real do mesmo cliente/projeto", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: { projectId: "proj-1" }, status: "backlog" },
+    deliverableTarget: { id: "deliv-1", client_id: "client-1", brief: { isDeliverable: true, projectId: "proj-1" } },
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { deliverableId: "deliv-1" });
+  assert.equal(result.ok, true);
+  assert.deepEqual(updateCalls[0].brief, { projectId: "proj-1", deliverableId: "deliv-1" });
+});
+
+test("updateOperationalTask: recusa vínculo com entregável de OUTRO cliente -- validation_error, nunca atualiza", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: { projectId: "proj-1" } },
+    deliverableTarget: { id: "deliv-1", client_id: "client-outro", brief: { isDeliverable: true, projectId: "proj-1" } },
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { deliverableId: "deliv-1" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "validation_error");
+  assert.equal(updateCalls.length, 0);
+});
+
+test("updateOperationalTask: recusa vínculo com entregável de OUTRO projeto -- validation_error", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: { projectId: "proj-1" } },
+    deliverableTarget: { id: "deliv-1", client_id: "client-1", brief: { isDeliverable: true, projectId: "proj-OUTRO" } },
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { deliverableId: "deliv-1" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "validation_error");
+  assert.equal(updateCalls.length, 0);
+});
+
+test("updateOperationalTask: recusa vínculo com item que NÃO é entregável -- validation_error", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: { projectId: "proj-1" } },
+    deliverableTarget: { id: "task-2", client_id: "client-1", brief: { projectId: "proj-1" } },
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { deliverableId: "task-2" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "validation_error");
+  assert.equal(updateCalls.length, 0);
+});
+
+test("updateOperationalTask: recusa autorreferência (tarefa vinculada a ela mesma) -- validation_error", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: { projectId: "proj-1" } },
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { deliverableId: "task-1" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "validation_error");
+  assert.equal(updateCalls.length, 0);
+});
+
+test("updateOperationalTask: um entregável nunca pode ser vinculado a outro entregável (impede ciclo/cadeia) -- validation_error", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "deliv-A", client_id: "client-1", brief: { isDeliverable: true, projectId: "proj-1" } },
+  });
+  const result = await updateOperationalTask(db, "deliv-A", "client-1", { deliverableId: "deliv-B" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "validation_error");
+  assert.equal(updateCalls.length, 0);
+});
+
+test("updateOperationalTask: desvincular (deliverableId: null) remove a chave sem apagar a tarefa", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: { projectId: "proj-1", deliverableId: "deliv-1" } },
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { deliverableId: null });
+  assert.equal(result.ok, true);
+  assert.deepEqual(updateCalls[0].brief, { projectId: "proj-1" });
+});
+
+// ── PROMPT LKT 22 (seção 7) -- compartilhamento interno/cliente ──
+
+test("updateOperationalTask: só um entregável pode ser compartilhado -- tarefa comum recusada", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: null },
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { sharedWithClient: true });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "validation_error");
+  assert.equal(updateCalls.length, 0);
+});
+
+test("updateOperationalTask: entregável sem projeto não pode ser compartilhado -- validation_error (seção 7)", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "deliv-1", client_id: "client-1", brief: { isDeliverable: true } },
+  });
+  const result = await updateOperationalTask(db, "deliv-1", "client-1", { sharedWithClient: true });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "validation_error");
+  assert.equal(updateCalls.length, 0);
+});
+
+test("updateOperationalTask: compartilhar entregável válido grava brief E espelha em client_project_tasks (visible_to_client)", async () => {
+  const { db, updateCalls, clientProjectTasksCalls } = fakeDb({
+    existing: { id: "deliv-1", client_id: "client-1", title: "Site institucional", due_date: "2026-12-01", client_notes: null, brief: { isDeliverable: true, projectId: "proj-1", materialUrl: "https://x.com/site" } },
+  });
+  const result = await updateOperationalTask(db, "deliv-1", "client-1", { sharedWithClient: true });
+  assert.equal(result.ok, true);
+  assert.equal((updateCalls[0].brief as Record<string, unknown>).sharedWithClient, true);
+  assert.equal(clientProjectTasksCalls.length, 1);
+  assert.equal(clientProjectTasksCalls[0].project_id, "proj-1");
+  assert.equal(clientProjectTasksCalls[0].visible_to_client, true);
+});
+
+test("updateOperationalTask: retirar compartilhamento esconde o espelho (visible_to_client: false), nunca apaga a linha", async () => {
+  const { db, clientProjectTasksCalls } = fakeDb({
+    existing: { id: "deliv-1", client_id: "client-1", title: "Site", due_date: null, client_notes: null, brief: { isDeliverable: true, projectId: "proj-1", sharedWithClient: true } },
+  });
+  const result = await updateOperationalTask(db, "deliv-1", "client-1", { sharedWithClient: false });
+  assert.equal(result.ok, true);
+  assert.equal(clientProjectTasksCalls[0].visible_to_client, false);
+});
+
+test("updateOperationalTask: falha ao espelhar no portal nunca desfaz o update principal -- ok:true com syncWarning", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "deliv-1", client_id: "client-1", title: "Site", due_date: null, client_notes: null, brief: { isDeliverable: true, projectId: "proj-1", sharedWithClient: true } },
+    clientProjectTasksError: { message: "connection reset" },
+  });
+  const result = await updateOperationalTask(db, "deliv-1", "client-1", { status: "em_producao" });
+  assert.equal(result.ok, true);
+  assert.equal(updateCalls.length, 1); // o update principal ACONTECEU
+  if (result.ok) assert.match(result.syncWarning ?? "", /connection reset/);
+});
+
+test("updateOperationalTask: notas pro cliente vão pra client_notes (coluna real), nunca pro brief/description interno", async () => {
+  const { db, updateCalls } = fakeDb({
+    existing: { id: "task-1", client_id: "client-1", brief: null },
+  });
+  const result = await updateOperationalTask(db, "task-1", "client-1", { clientNotes: "Já enviamos a primeira versão." });
+  assert.equal(result.ok, true);
+  assert.equal(updateCalls[0].client_notes, "Já enviamos a primeira versão.");
+  assert.equal("brief" in updateCalls[0], false);
 });

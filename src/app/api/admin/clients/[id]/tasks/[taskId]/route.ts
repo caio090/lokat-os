@@ -40,6 +40,9 @@ export const PATCH = withMutationProtection(async function PATCH(
     materialUrl: typeof body.materialUrl === "string" ? body.materialUrl : (body.materialUrl === null ? null : undefined),
     isDeliverable: typeof body.isDeliverable === "boolean" ? body.isDeliverable : undefined,
     status: typeof body.status === "string" ? body.status : undefined,
+    deliverableId: typeof body.deliverableId === "string" ? body.deliverableId : (body.deliverableId === null ? null : undefined),
+    sharedWithClient: typeof body.sharedWithClient === "boolean" ? body.sharedWithClient : undefined,
+    clientNotes: typeof body.clientNotes === "string" ? body.clientNotes : (body.clientNotes === null ? null : undefined),
   });
 
   if (!result.ok) {
@@ -48,5 +51,5 @@ export const PATCH = withMutationProtection(async function PATCH(
       : 500;
     return NextResponse.json({ error: result.message ?? "Não foi possível atualizar a tarefa agora.", reason: result.reason }, { status });
   }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, syncWarning: result.syncWarning ?? null });
 });

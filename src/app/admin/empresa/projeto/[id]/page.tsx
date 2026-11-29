@@ -83,7 +83,7 @@ export default async function ProjetoClienteDetailPage({
   // query SQL tratando um campo jsonb como coluna (mesma nota do GET da rota).
   const { data: taskRows, error: tasksError } = await adminDb
     .from("operational_tasks")
-    .select("id, title, status, priority, due_date, assigned_to, brief")
+    .select("id, title, status, priority, due_date, assigned_to, approval_id, client_notes, brief")
     .eq("client_id", context.companyId)
     .order("created_at", { ascending: false })
     .limit(300);
@@ -92,6 +92,22 @@ export default async function ProjetoClienteDetailPage({
   const allTasks = tasksError ? null : ((taskRows ?? []) as TaskRow[]);
   const projectTasks = allTasks?.filter((t) => t.brief?.isDeliverable !== true && (t.brief as Record<string, unknown> | null)?.projectId === project.id) ?? [];
   const deliverables = allTasks?.filter((t) => t.brief?.isDeliverable === true && (t.brief as Record<string, unknown> | null)?.projectId === project.id) ?? [];
+
+  // PROMPT LKT 22 (seção 9) -- status real da aprovação de cada
+  // entregável, lido direto de `approvals` (nunca o indicador
+  // brief.needsApproval). Só busca os ids que existem, nunca uma query
+  // sem filtro.
+  const approvalIds = deliverables.map((d) => d.approval_id).filter((x): x is string => !!x);
+  let approvalsByTaskApprovalId: Record<string, { status: string; client_comment: string | null; approved_by: string | null; approved_at: string | null }> = {};
+  if (approvalIds.length > 0) {
+    const { data: approvalRows } = await adminDb
+      .from("approvals")
+      .select("id, status, client_comment, approved_by, approved_at")
+      .in("id", approvalIds);
+    approvalsByTaskApprovalId = Object.fromEntries(
+      (approvalRows ?? []).map((a) => [a.id as string, a as { status: string; client_comment: string | null; approved_by: string | null; approved_at: string | null }]),
+    );
+  }
 
   return (
     <>
@@ -131,6 +147,7 @@ export default async function ProjetoClienteDetailPage({
           projectId={project.id}
           initialDeliverables={deliverables}
           initialTasks={projectTasks}
+          approvalsByTaskApprovalId={approvalsByTaskApprovalId}
         />
       )}
     </>

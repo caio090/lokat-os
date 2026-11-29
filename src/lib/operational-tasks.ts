@@ -11,6 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DbOperationalTask } from "@/lib/supabase/types";
 import { ROLE_DEPARTMENT_FILTER, formatRoleDisplay } from "@/lib/access-control";
 import { canSendToReview, type TaskAttachment } from "@/lib/op-flow-rules";
+import { syncDeliverableToClientPortal } from "@/lib/client-project-tasks-sync";
 
 // ── User context ──────────────────────────────────────────────
 
@@ -214,6 +215,14 @@ export interface CreateOperationalTaskInput {
   isDeliverable?: boolean;
   needsApproval?: boolean;
   materialUrl?: string | null;
+  /**
+   * PROMPT LKT 22 (seção 5) — vínculo tarefa → entregável. Mesma decisão
+   * de LKT19 (sem coluna/FK nova): o id do entregável-pai vai em
+   * `brief.deliverableId`, validado no servidor (ver assertValidDeliverableLink).
+   * Nunca uma FK real -- a integridade é garantida só pelas validações
+   * abaixo, documentada como limitação (ver nota na função).
+   */
+  deliverableId?: string | null;
 }
 
 export type CreateOperationalTaskResult =
@@ -245,6 +254,46 @@ async function assertEligibleAssignee(
   return { ok: true };
 }
 
+/**
+ * PROMPT LKT 22 (seção 5/6) — valida o vínculo tarefa → entregável antes
+ * de gravar em `brief.deliverableId`. Nunca uma FK real (brief é jsonb):
+ * a integridade fica inteiramente a cargo destas checagens, repetidas em
+ * toda escrita (create/update) -- não há constraint de banco cobrindo
+ * isso, limitação documentada no relatório.
+ *
+ * Garante: o entregável existe, pertence ao MESMO cliente, pertence ao
+ * MESMO projeto (quando a tarefa já tem um) e é de fato um entregável
+ * (`brief.isDeliverable === true`). Ciclo é impedido estruturalmente: só
+ * uma tarefa SEM `isDeliverable` pode receber `deliverableId` (checado
+ * pelo chamador antes de chegar aqui) -- um entregável nunca aponta pra
+ * outro, então a cadeia tem no máximo 2 níveis e nunca fecha em ciclo.
+ */
+async function assertValidDeliverableLink(
+  supabase: SupabaseClient,
+  opts: { deliverableId: string; clientId: string; projectId: string | null; selfTaskId?: string },
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (opts.selfTaskId && opts.deliverableId === opts.selfTaskId) {
+    return { ok: false, message: "Uma tarefa não pode estar vinculada a ela mesma." };
+  }
+  const { data, error } = await supabase
+    .from("operational_tasks")
+    .select("id, client_id, brief")
+    .eq("id", opts.deliverableId)
+    .maybeSingle();
+  if (error) return { ok: false, message: error.message };
+  if (!data || data.client_id !== opts.clientId) {
+    return { ok: false, message: "Entregável não encontrado para este cliente." };
+  }
+  const targetBrief = (data.brief as Record<string, unknown> | null) ?? null;
+  if (targetBrief?.isDeliverable !== true) {
+    return { ok: false, message: "O item escolhido não é um entregável." };
+  }
+  if (opts.projectId && targetBrief?.projectId !== opts.projectId) {
+    return { ok: false, message: "O entregável pertence a outro projeto." };
+  }
+  return { ok: true };
+}
+
 export async function createOperationalTask(
   supabase: SupabaseClient,
   input: CreateOperationalTaskInput,
@@ -263,6 +312,17 @@ export async function createOperationalTask(
     const check = await assertEligibleAssignee(supabase, input.assignedTo);
     if (!check.ok) return { ok: false, reason: "validation_error", message: check.message };
   }
+  if (input.deliverableId) {
+    if (input.isDeliverable) {
+      return { ok: false, reason: "validation_error", message: "Um entregável não pode estar vinculado a outro entregável." };
+    }
+    const check = await assertValidDeliverableLink(supabase, {
+      deliverableId: input.deliverableId,
+      clientId: input.clientId,
+      projectId: input.projectId ?? null,
+    });
+    if (!check.ok) return { ok: false, reason: "validation_error", message: check.message };
+  }
 
   const brief: Record<string, unknown> = {};
   if (input.origin) brief.origin = input.origin;
@@ -271,6 +331,7 @@ export async function createOperationalTask(
   if (input.isDeliverable) brief.isDeliverable = true;
   if (input.needsApproval) brief.needsApproval = true;
   if (input.materialUrl?.trim()) brief.materialUrl = input.materialUrl.trim();
+  if (input.deliverableId) brief.deliverableId = input.deliverableId;
 
   const { data, error } = await supabase
     .from("operational_tasks")
@@ -331,10 +392,25 @@ export interface UpdateOperationalTaskInput {
   materialUrl?: string | null;
   isDeliverable?: boolean;
   status?: string;
+  /** PROMPT LKT 22 (seção 5) — null desvincula sem apagar a tarefa. */
+  deliverableId?: string | null;
+  /**
+   * PROMPT LKT 22 (seção 7) — só um entregável (`isDeliverable === true`,
+   * já salvo ou sendo setado nesta mesma chamada) pode ser compartilhado.
+   * Confirmado por padrão conservador (seção 7): nasce `false`/ausente.
+   */
+  sharedWithClient?: boolean;
+  /**
+   * Texto visível ao cliente -- coluna REAL `client_notes` (já existia
+   * no schema, nunca usada pelo código até aqui; confirmado por consulta
+   * direta ao banco). Nunca confundir com `description`/`internal_notes`,
+   * que são só da equipe.
+   */
+  clientNotes?: string | null;
 }
 
 export type UpdateOperationalTaskResult =
-  | { ok: true }
+  | { ok: true; syncWarning?: string }
   | { ok: false; reason: "validation_error" | "not_found" | "db_error" | "transition_blocked"; message?: string };
 
 /**
@@ -365,13 +441,37 @@ export async function updateOperationalTask(
 
   const { data: existing, error: fetchError } = await supabase
     .from("operational_tasks")
-    .select("id, client_id, brief, status, format, task_type")
+    .select("id, client_id, brief, status, format, task_type, title, due_date, client_notes")
     .eq("id", taskId)
     .maybeSingle();
 
   if (fetchError) return { ok: false, reason: "db_error", message: fetchError.message };
   if (!existing || existing.client_id !== expectedClientId) {
     return { ok: false, reason: "not_found", message: "Tarefa não encontrada para este cliente." };
+  }
+
+  const existingBrief = (existing.brief as Record<string, unknown> | null) ?? {};
+  const effectiveIsDeliverable = input.isDeliverable !== undefined ? input.isDeliverable : existingBrief.isDeliverable === true;
+
+  if (input.deliverableId) {
+    if (effectiveIsDeliverable) {
+      return { ok: false, reason: "validation_error", message: "Um entregável não pode estar vinculado a outro entregável." };
+    }
+    const check = await assertValidDeliverableLink(supabase, {
+      deliverableId: input.deliverableId,
+      clientId: expectedClientId,
+      projectId: (existingBrief.projectId as string | undefined) ?? null,
+      selfTaskId: taskId,
+    });
+    if (!check.ok) return { ok: false, reason: "validation_error", message: check.message };
+  }
+  if (input.sharedWithClient !== undefined) {
+    if (input.sharedWithClient && !effectiveIsDeliverable) {
+      return { ok: false, reason: "validation_error", message: "Só um entregável pode ser compartilhado com o cliente." };
+    }
+    if (input.sharedWithClient && !existingBrief.projectId) {
+      return { ok: false, reason: "validation_error", message: "Entregável precisa estar vinculado a um projeto para ser compartilhado." };
+    }
   }
 
   // Única regra de transição replicada do kanban (seção 6) -- ver nota
@@ -399,12 +499,16 @@ export async function updateOperationalTask(
   if (input.dueDate !== undefined) payload.due_date = input.dueDate;
   if (input.assignedTo !== undefined) payload.assigned_to = input.assignedTo;
   if (input.status !== undefined) payload.status = input.status;
+  if (input.clientNotes !== undefined) payload.client_notes = input.clientNotes?.trim() || null;
 
   // Nunca descarta origin/projectId/projectTitle já salvos -- merge, não
   // substituição (a mesma tarefa pode ser editada várias vezes).
-  if (input.needsApproval !== undefined || input.materialUrl !== undefined || input.isDeliverable !== undefined) {
-    const currentBrief = (existing.brief as Record<string, unknown> | null) ?? {};
-    const nextBrief = { ...currentBrief };
+  let nextBrief = existingBrief;
+  if (
+    input.needsApproval !== undefined || input.materialUrl !== undefined || input.isDeliverable !== undefined ||
+    input.deliverableId !== undefined || input.sharedWithClient !== undefined
+  ) {
+    nextBrief = { ...existingBrief };
     if (input.needsApproval !== undefined) {
       if (input.needsApproval) nextBrief.needsApproval = true; else delete nextBrief.needsApproval;
     }
@@ -414,6 +518,12 @@ export async function updateOperationalTask(
     if (input.isDeliverable !== undefined) {
       if (input.isDeliverable) nextBrief.isDeliverable = true; else delete nextBrief.isDeliverable;
     }
+    if (input.deliverableId !== undefined) {
+      if (input.deliverableId) nextBrief.deliverableId = input.deliverableId; else delete nextBrief.deliverableId;
+    }
+    if (input.sharedWithClient !== undefined) {
+      if (input.sharedWithClient) nextBrief.sharedWithClient = true; else delete nextBrief.sharedWithClient;
+    }
     payload.brief = Object.keys(nextBrief).length > 0 ? nextBrief : null;
   }
 
@@ -421,6 +531,185 @@ export async function updateOperationalTask(
 
   const { error } = await supabase.from("operational_tasks").update(payload).eq("id", taskId);
   if (error) return { ok: false, reason: "db_error", message: error.message };
+
+  // PROMPT LKT 22 (seção 7/8) — espelha pro portal do cliente quando o
+  // entregável está (ou deixou de estar) compartilhado. Só roda pra
+  // entregáveis (nunca pra tarefa comum -- evita um update supérfluo em
+  // client_project_tasks em toda edição de tarefa interna). Best-effort:
+  // uma falha aqui nunca desfaz o update principal (já persistido) --
+  // fica registrada em `syncWarning`, nunca escondida nem finge sucesso
+  // total. Ver nota em syncDeliverableToClientPortal sobre a limitação
+  // de consistência eventual (dois `update`s, não uma transação).
+  const wasOrIsDeliverable = existingBrief.isDeliverable === true || nextBrief.isDeliverable === true;
+  if (wasOrIsDeliverable) {
+    const syncResult = await syncDeliverableToClientPortal(supabase, {
+      id: taskId,
+      client_id: expectedClientId,
+      title: (payload.title as string | undefined) ?? existing.title,
+      due_date: input.dueDate !== undefined ? input.dueDate : existing.due_date,
+      status: (payload.status as string | undefined) ?? existing.status,
+      client_notes: input.clientNotes !== undefined ? (payload.client_notes as string | null) : existing.client_notes,
+      brief: nextBrief,
+    });
+    if (!syncResult.ok) return { ok: true, syncWarning: syncResult.message };
+  }
+  return { ok: true };
+}
+
+// ── Aprovação real do entregável (PROMPT LKT 22, seção 9) ──────
+//
+// `brief.needsApproval` (LKT19) sempre foi um indicador, nunca uma
+// aprovação registrada -- confirmado relendo o próprio comentário que o
+// introduziu. A tabela `approvals` já existe e já tem `content_id`
+// NULLABLE (confirmado por consulta direta ao schema -- não é uma FK
+// obrigatória, mesmo todo o código de content_items sempre preenchê-la).
+// `operational_tasks.approval_id` também já existe como FK real pra
+// `approvals.id` (confirmado da mesma forma) e nunca era usado pelo
+// código até aqui. Decisão: entregável genérico usa a MESMA tabela
+// `approvals`, com `content_id = null` e o vínculo de volta pelo FK
+// real `operational_tasks.approval_id` -- nenhuma tabela nova.
+
+export type SendForApprovalResult =
+  | { ok: true; approvalId: string }
+  | { ok: false; reason: "validation_error" | "not_found" | "db_error"; message?: string };
+
+export async function sendDeliverableForApproval(
+  supabase: SupabaseClient,
+  taskId: string,
+  expectedClientId: string,
+): Promise<SendForApprovalResult> {
+  const { data: existing, error: fetchError } = await supabase
+    .from("operational_tasks")
+    .select("id, client_id, brief, title, approval_id")
+    .eq("id", taskId)
+    .maybeSingle();
+  if (fetchError) return { ok: false, reason: "db_error", message: fetchError.message };
+  if (!existing || existing.client_id !== expectedClientId) {
+    return { ok: false, reason: "not_found", message: "Entregável não encontrado para este cliente." };
+  }
+  const brief = (existing.brief as Record<string, unknown> | null) ?? {};
+  if (brief.isDeliverable !== true) {
+    return { ok: false, reason: "validation_error", message: "Só um entregável pode ser enviado para aprovação." };
+  }
+  if (brief.sharedWithClient !== true) {
+    return { ok: false, reason: "validation_error", message: "Compartilhe o entregável com o cliente antes de enviar para aprovação." };
+  }
+  const materialUrl = (brief.materialUrl as string | undefined)?.trim();
+  if (!materialUrl) {
+    return { ok: false, reason: "validation_error", message: "Defina o link do material antes de enviar para aprovação." };
+  }
+
+  if (existing.approval_id) {
+    const { data: priorApproval, error: priorError } = await supabase
+      .from("approvals")
+      .select("id, status")
+      .eq("id", existing.approval_id)
+      .maybeSingle();
+    if (priorError) return { ok: false, reason: "db_error", message: priorError.message };
+    if (priorApproval?.status === "aguardando") {
+      return { ok: false, reason: "validation_error", message: "Já existe uma aprovação pendente para este entregável." };
+    }
+  }
+
+  const { data: approval, error: insertError } = await supabase
+    .from("approvals")
+    .insert({
+      content_id: null,
+      client_id: expectedClientId,
+      status: "aguardando",
+      approval_sent_at: new Date().toISOString(),
+      metadata: { operationalTaskId: taskId, title: existing.title, materialUrl },
+    })
+    .select("id")
+    .single();
+  if (insertError || !approval) {
+    return { ok: false, reason: "db_error", message: insertError?.message ?? "Não foi possível criar a aprovação agora." };
+  }
+
+  const { error: updateError } = await supabase
+    .from("operational_tasks")
+    .update({ approval_id: approval.id, status: "aguardando_cliente" })
+    .eq("id", taskId);
+  if (updateError) return { ok: false, reason: "db_error", message: updateError.message };
+
+  await syncDeliverableToClientPortal(supabase, {
+    id: taskId,
+    client_id: expectedClientId,
+    title: existing.title,
+    due_date: null,
+    status: "aguardando_cliente",
+    client_notes: null,
+    brief,
+  });
+
+  return { ok: true, approvalId: approval.id as string };
+}
+
+/**
+ * Chamada pela rota client-facing (nunca pelo admin) -- `clientId` vem
+ * SEMPRE de `resolveCurrentClient()` (contexto autenticado real), nunca
+ * do corpo da requisição. Isolamento: só decide uma aprovação cujo
+ * `client_id` já é o do próprio cliente autenticado.
+ */
+export type RecordApprovalDecisionResult =
+  | { ok: true }
+  | { ok: false; reason: "validation_error" | "not_found" | "already_decided" | "db_error"; message?: string };
+
+export async function recordClientApprovalDecision(
+  supabase: SupabaseClient,
+  opts: { approvalId: string; clientId: string; decision: "aprovado" | "alteracao_solicitada"; comment?: string | null; decidedByLabel: string },
+): Promise<RecordApprovalDecisionResult> {
+  if (opts.decision === "alteracao_solicitada" && !opts.comment?.trim()) {
+    return { ok: false, reason: "validation_error", message: "Descreva o ajuste solicitado." };
+  }
+
+  const { data: approval, error: fetchError } = await supabase
+    .from("approvals")
+    .select("id, client_id, status, content_id")
+    .eq("id", opts.approvalId)
+    .maybeSingle();
+  if (fetchError) return { ok: false, reason: "db_error", message: fetchError.message };
+  if (!approval || approval.client_id !== opts.clientId) {
+    return { ok: false, reason: "not_found", message: "Aprovação não encontrada." };
+  }
+  if (approval.status !== "aguardando") {
+    return { ok: false, reason: "already_decided", message: `Esta aprovação já foi decidida (status atual: ${approval.status}).` };
+  }
+
+  const { error: updateError } = await supabase
+    .from("approvals")
+    .update({
+      status: opts.decision,
+      client_comment: opts.comment?.trim() || null,
+      approved_by: opts.decidedByLabel,
+      approved_at: new Date().toISOString(),
+    })
+    .eq("id", opts.approvalId);
+  if (updateError) return { ok: false, reason: "db_error", message: updateError.message };
+
+  if (approval.content_id) {
+    await supabase.from("content_items").update({ status: opts.decision }).eq("id", approval.content_id);
+    return { ok: true };
+  }
+
+  const { data: linkedTask } = await supabase
+    .from("operational_tasks")
+    .select("id, client_id, brief, title, due_date, client_notes")
+    .eq("approval_id", opts.approvalId)
+    .maybeSingle();
+  if (linkedTask) {
+    const newStatus = opts.decision === "aprovado" ? "aprovado" : "ajuste";
+    await supabase.from("operational_tasks").update({ status: newStatus }).eq("id", linkedTask.id);
+    await syncDeliverableToClientPortal(supabase, {
+      id: linkedTask.id,
+      client_id: linkedTask.client_id,
+      title: linkedTask.title,
+      due_date: linkedTask.due_date,
+      status: newStatus,
+      client_notes: linkedTask.client_notes,
+      brief: (linkedTask.brief as Record<string, unknown> | null) ?? {},
+    });
+  }
   return { ok: true };
 }
 

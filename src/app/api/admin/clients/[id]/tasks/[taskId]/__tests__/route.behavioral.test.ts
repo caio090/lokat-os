@@ -45,6 +45,12 @@ async function loadRouteWith(t: TestContext, opts: {
           if (table === "operational_attachments") {
             return { select: () => ({ eq: () => Promise.resolve({ data: opts.attachments ?? [], error: null }) }) };
           }
+          if (table === "client_project_tasks") {
+            return {
+              update: () => ({ eq: () => Promise.resolve({ error: null }) }),
+              upsert: (payload: Record<string, unknown>) => { updateCalls.push({ __table: "client_project_tasks", ...payload }); return Promise.resolve({ error: null }); },
+            };
+          }
           return {
             select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: opts.existing ?? null, error: null }) }) }),
             update: (payload: Record<string, unknown>) => {
@@ -110,6 +116,35 @@ test("tasks/[taskId] PATCH: status (seção 6 LKT 21) -- entregável genérico e
   const res = await PATCH(req({ status: "revisao_interna" }), { params: Promise.resolve({ id: "client-real", taskId: "task-1" }) });
   assert.equal(res.status, 200);
   assert.equal(updateCalls[0].status, "revisao_interna");
+});
+
+test("tasks/[taskId] PATCH: compartilhar entregável com o cliente e salvar notas do cliente (seção 7 LKT 22)", async (t) => {
+  const { PATCH, updateCalls } = await loadRouteWith(t, {
+    auth: { ok: true, companyId: "client-real", userId: "user-1" },
+    existing: { id: "deliv-1", client_id: "client-real", brief: { isDeliverable: true, projectId: "proj-1", materialUrl: "https://x" } },
+  });
+  const res = await PATCH(req({ sharedWithClient: true, clientNotes: "Primeira versão enviada." }), { params: Promise.resolve({ id: "client-real", taskId: "deliv-1" }) });
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.ok, true);
+  assert.equal(updateCalls[0].client_notes, "Primeira versão enviada.");
+  assert.equal((updateCalls[0].brief as Record<string, unknown>).sharedWithClient, true);
+  const mirrorCall = updateCalls.find((c) => (c as Record<string, unknown>).__table === "client_project_tasks");
+  assert.ok(mirrorCall, "deveria ter espelhado em client_project_tasks");
+  assert.equal(mirrorCall!.visible_to_client, true);
+});
+
+test("tasks/[taskId] PATCH: vincular tarefa a um entregável de outro projeto -- 400, nunca atualiza", async (t) => {
+  const { PATCH, updateCalls } = await loadRouteWith(t, {
+    auth: { ok: true, companyId: "client-real", userId: "user-1" },
+    existing: { id: "task-1", client_id: "client-real", brief: { projectId: "proj-1" } },
+  });
+  const res = await PATCH(req({ deliverableId: "deliv-outro-projeto" }), { params: Promise.resolve({ id: "client-real", taskId: "task-1" }) });
+  // Sem `deliverableTarget` no mock, a busca do alvo devolve o mesmo
+  // `opts.existing` genérico (não é entregável) -- prova que a validação
+  // de "é entregável" roda antes de qualquer update.
+  assert.equal(res.status, 400);
+  assert.equal(updateCalls.length, 0);
 });
 
 test("tasks/[taskId] PATCH: transição bloqueada (tarefa de conteúdo sem anexo) -- 400 transition_blocked, nunca 500 genérico", async (t) => {

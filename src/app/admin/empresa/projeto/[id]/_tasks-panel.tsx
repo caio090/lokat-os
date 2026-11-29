@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, FileCheck2, ListTodo, Link2, Pencil, Loader2, AlertCircle, UserCircle2 } from "lucide-react";
+import { Plus, FileCheck2, ListTodo, Link2, Pencil, Loader2, AlertCircle, UserCircle2, Share2, Send, CornerDownRight } from "lucide-react";
 import { STATUS_LABELS, TASK_PRIORITIES, TASK_STATUSES, isTaskOverdue } from "@/lib/operational-tasks";
 
 export type TaskRow = {
@@ -12,10 +12,19 @@ export type TaskRow = {
   priority: string | null;
   due_date: string | null;
   assigned_to: string | null;
-  brief: { isDeliverable?: boolean; needsApproval?: boolean; materialUrl?: string } | null;
+  approval_id?: string | null;
+  client_notes?: string | null;
+  brief: {
+    isDeliverable?: boolean;
+    needsApproval?: boolean;
+    materialUrl?: string;
+    deliverableId?: string;
+    sharedWithClient?: boolean;
+  } | null;
 };
 
 type TeamMember = { id: string; name: string | null; role: string };
+type ApprovalInfo = { status: string; client_comment: string | null; approved_by: string | null; approved_at: string | null };
 
 /**
  * PROMPT LKT 20 (seção 5/7) — até esta rodada, uma tarefa/entregável só
@@ -24,23 +33,27 @@ type TeamMember = { id: string; name: string | null; role: string };
  * novo (/api/admin/clients/[id]/tasks/[taskId]) e atualiza a lista local
  * sem precisar recarregar a página -- a mudança sobrevive a um reload
  * de verdade porque já foi persistida no servidor antes de atualizar a UI.
+ *
+ * PROMPT LKT 22 (seção 5/7/9) — agrupa tarefas por entregável
+ * (`brief.deliverableId`, nunca uma FK real -- ver nota em
+ * assertValidDeliverableLink), permite compartilhar um entregável com o
+ * cliente e enviar para aprovação real.
  */
 export function ProjectTasksPanel({
-  companyId, projectId, initialDeliverables, initialTasks,
+  companyId, projectId, initialDeliverables, initialTasks, approvalsByTaskApprovalId,
 }: {
   companyId: string;
   projectId: string;
   initialDeliverables: TaskRow[];
   initialTasks: TaskRow[];
+  approvalsByTaskApprovalId: Record<string, ApprovalInfo>;
 }) {
   const [deliverables, setDeliverables] = useState(initialDeliverables);
   const [tasks, setTasks] = useState(initialTasks);
+  const [approvals, setApprovals] = useState(approvalsByTaskApprovalId);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [members, setMembers] = useState<TeamMember[]>([]);
 
-  // PROMPT LKT 21 (seção 7) -- lista real de responsáveis elegíveis
-  // (nunca cliente, nunca arquivado/excluído). Carregada uma vez pro
-  // projeto inteiro, não por card, pra não repetir a mesma consulta.
   useEffect(() => {
     fetch(`/api/admin/clients/${encodeURIComponent(companyId)}/team`)
       .then((r) => r.json())
@@ -61,8 +74,22 @@ export function ProjectTasksPanel({
     setEditingId(null);
   }
 
+  function applyApproval(taskId: string, approvalId: string) {
+    setDeliverables((prev) => prev.map((d) => d.id === taskId ? { ...d, approval_id: approvalId, status: "aguardando_cliente" } : d));
+    setApprovals((prev) => ({ ...prev, [approvalId]: { status: "aguardando", client_comment: null, approved_by: null, approved_at: null } }));
+  }
+
   const newHref = (isDeliverable: boolean) =>
     `/admin/operacional/tarefas/nova?client=${companyId}&project=${projectId}&origin=projeto${isDeliverable ? "&isDeliverable=1" : ""}`;
+
+  // Independentes: tarefas do projeto sem entregável-pai.
+  const independentTasks = tasks.filter((t) => !t.brief?.deliverableId);
+  const tasksByDeliverable = new Map<string, TaskRow[]>();
+  for (const t of tasks) {
+    const dId = t.brief?.deliverableId;
+    if (!dId) continue;
+    tasksByDeliverable.set(dId, [...(tasksByDeliverable.get(dId) ?? []), t]);
+  }
 
   return (
     <>
@@ -78,10 +105,27 @@ export function ProjectTasksPanel({
         {deliverables.length === 0 ? (
           <p className="text-xs text-gray-400 py-4 text-center">Nenhum entregável registrado para este projeto ainda.</p>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {deliverables.map((d) => (
-              <TaskCard key={d.id} task={d} companyId={companyId} members={members} editing={editingId === d.id}
-                onEdit={() => setEditingId(d.id)} onCancel={() => setEditingId(null)} onSaved={applyUpdate} isDeliverableSection />
+              <div key={d.id}>
+                <TaskCard
+                  task={d} companyId={companyId} members={members} editing={editingId === d.id}
+                  onEdit={() => setEditingId(d.id)} onCancel={() => setEditingId(null)} onSaved={applyUpdate}
+                  isDeliverableSection approval={d.approval_id ? approvals[d.approval_id] : undefined}
+                  onSentForApproval={(approvalId) => applyApproval(d.id, approvalId)}
+                />
+                {(tasksByDeliverable.get(d.id) ?? []).length > 0 && (
+                  <div className="ml-5 mt-1.5 space-y-1.5 border-l-2 border-gray-100 pl-3">
+                    {(tasksByDeliverable.get(d.id) ?? []).map((t) => (
+                      <TaskCard
+                        key={t.id} task={t} companyId={companyId} members={members} editing={editingId === t.id}
+                        onEdit={() => setEditingId(t.id)} onCancel={() => setEditingId(null)} onSaved={applyUpdate}
+                        isDeliverableSection={false} deliverables={deliverables} compact
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         )}
@@ -90,19 +134,20 @@ export function ProjectTasksPanel({
       <section className="bg-white rounded-2xl border border-gray-100 p-4">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-xs font-black uppercase tracking-wide text-gray-500 flex items-center gap-1.5">
-            <ListTodo className="w-3.5 h-3.5" /> Tarefas
+            <ListTodo className="w-3.5 h-3.5" /> Tarefas independentes
           </h2>
           <Link href={newHref(false)} className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600">
             <Plus className="w-3 h-3" /> Nova tarefa
           </Link>
         </div>
-        {tasks.length === 0 ? (
-          <p className="text-xs text-gray-400 py-4 text-center">Nenhuma tarefa ligada a este projeto ainda.</p>
+        {independentTasks.length === 0 ? (
+          <p className="text-xs text-gray-400 py-4 text-center">Nenhuma tarefa independente ligada a este projeto ainda.</p>
         ) : (
           <div className="space-y-1.5">
-            {tasks.map((t) => (
+            {independentTasks.map((t) => (
               <TaskCard key={t.id} task={t} companyId={companyId} members={members} editing={editingId === t.id}
-                onEdit={() => setEditingId(t.id)} onCancel={() => setEditingId(null)} onSaved={applyUpdate} isDeliverableSection={false} />
+                onEdit={() => setEditingId(t.id)} onCancel={() => setEditingId(null)} onSaved={applyUpdate}
+                isDeliverableSection={false} deliverables={deliverables} />
             ))}
           </div>
         )}
@@ -112,10 +157,12 @@ export function ProjectTasksPanel({
 }
 
 function TaskCard({
-  task, companyId, members, editing, onEdit, onCancel, onSaved, isDeliverableSection,
+  task, companyId, members, editing, onEdit, onCancel, onSaved, isDeliverableSection, deliverables, compact, approval, onSentForApproval,
 }: {
   task: TaskRow; companyId: string; members: TeamMember[]; editing: boolean;
   onEdit: () => void; onCancel: () => void; onSaved: (t: TaskRow) => void; isDeliverableSection: boolean;
+  deliverables?: TaskRow[]; compact?: boolean; approval?: ApprovalInfo;
+  onSentForApproval?: (approvalId: string) => void;
 }) {
   const [title, setTitle] = useState(task.title);
   const [status, setStatus] = useState(task.status);
@@ -125,7 +172,11 @@ function TaskCard({
   const [needsApproval, setNeedsApproval] = useState(task.brief?.needsApproval === true);
   const [materialUrl, setMaterialUrl] = useState(task.brief?.materialUrl ?? "");
   const [isDeliverable, setIsDeliverable] = useState(isDeliverableSection);
+  const [deliverableId, setDeliverableId] = useState(task.brief?.deliverableId ?? "");
+  const [sharedWithClient, setSharedWithClient] = useState(task.brief?.sharedWithClient === true);
+  const [clientNotes, setClientNotes] = useState(task.client_notes ?? "");
   const [saving, setSaving] = useState(false);
+  const [sendingApproval, setSendingApproval] = useState(false);
   const [error, setError] = useState("");
 
   async function save() {
@@ -145,13 +196,22 @@ function TaskCard({
           needsApproval: isDeliverable ? needsApproval : false,
           materialUrl: materialUrl.trim() || null,
           isDeliverable,
+          deliverableId: isDeliverable ? null : (deliverableId || null),
+          sharedWithClient: isDeliverable ? sharedWithClient : false,
+          clientNotes: clientNotes.trim() || null,
         }),
       });
       const data = await res.json() as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) { setError(data.error ?? "Não foi possível salvar agora."); return; }
       onSaved({
         ...task, title: title.trim(), status, priority, due_date: dueDate || null, assigned_to: assignedTo || null,
-        brief: { ...task.brief, isDeliverable, needsApproval: isDeliverable ? needsApproval : undefined, materialUrl: materialUrl.trim() || undefined },
+        client_notes: clientNotes.trim() || null,
+        brief: {
+          ...task.brief, isDeliverable, needsApproval: isDeliverable ? needsApproval : undefined,
+          materialUrl: materialUrl.trim() || undefined,
+          deliverableId: isDeliverable ? undefined : (deliverableId || undefined),
+          sharedWithClient: isDeliverable ? (sharedWithClient || undefined) : undefined,
+        },
       });
     } catch {
       setError("Erro de rede. Tente novamente.");
@@ -159,6 +219,25 @@ function TaskCard({
       setSaving(false);
     }
   }
+
+  async function sendForApproval() {
+    setSendingApproval(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/admin/clients/${encodeURIComponent(companyId)}/tasks/${encodeURIComponent(task.id)}/send-approval`, {
+        method: "POST",
+      });
+      const data = await res.json() as { ok?: boolean; error?: string; approvalId?: string };
+      if (!res.ok || !data.ok || !data.approvalId) { setError(data.error ?? "Não foi possível enviar agora."); return; }
+      onSentForApproval?.(data.approvalId);
+    } catch {
+      setError("Erro de rede. Tente novamente.");
+    } finally {
+      setSendingApproval(false);
+    }
+  }
+
+  const otherDeliverables = (deliverables ?? []).filter((d) => d.id !== task.id);
 
   if (editing) {
     return (
@@ -182,14 +261,28 @@ function TaskCard({
           <input type="checkbox" checked={isDeliverable} onChange={(e) => setIsDeliverable(e.target.checked)} />
           É um entregável do projeto contratado
         </label>
-        {isDeliverable && (
+        {isDeliverable ? (
           <>
             <label className="flex items-center gap-2 text-xs text-gray-700">
               <input type="checkbox" checked={needsApproval} onChange={(e) => setNeedsApproval(e.target.checked)} />
               Precisa de aprovação do cliente
             </label>
             <input value={materialUrl} onChange={(e) => setMaterialUrl(e.target.value)} placeholder="Link do material" className="w-full text-xs border border-gray-200 rounded-lg px-2.5 py-1.5" />
+            <label className="flex items-center gap-2 text-xs text-gray-700">
+              <input type="checkbox" checked={sharedWithClient} onChange={(e) => setSharedWithClient(e.target.checked)} />
+              Compartilhar com o cliente (aparece no portal)
+            </label>
+            <textarea
+              value={clientNotes} onChange={(e) => setClientNotes(e.target.value)} rows={2}
+              placeholder="Notas visíveis ao cliente (nunca inclua informação interna)"
+              className="w-full text-xs border border-gray-200 rounded-lg px-2.5 py-1.5"
+            />
           </>
+        ) : (
+          <select value={deliverableId} onChange={(e) => setDeliverableId(e.target.value)} className="w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white">
+            <option value="">Tarefa independente (sem entregável-pai)</option>
+            {otherDeliverables.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
+          </select>
         )}
         <div className="flex gap-2 pt-1">
           <button onClick={() => void save()} disabled={saving} className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg font-bold flex items-center gap-1.5 disabled:opacity-50">
@@ -201,10 +294,15 @@ function TaskCard({
     );
   }
 
+  const canSendForApproval = isDeliverableSection && task.brief?.sharedWithClient === true && !!task.brief?.materialUrl && approval?.status !== "aguardando";
+
   return (
-    <div className="border border-gray-100 rounded-xl p-3 text-xs">
+    <div className={`border border-gray-100 rounded-xl p-3 text-xs ${compact ? "bg-gray-50/60" : ""}`}>
       <div className="flex items-center justify-between gap-2">
-        <p className="font-medium text-gray-800">{task.title}</p>
+        <p className="font-medium text-gray-800 flex items-center gap-1">
+          {compact && <CornerDownRight className="w-3 h-3 text-gray-300" />}
+          {task.title}
+        </p>
         <div className="flex items-center gap-2 flex-shrink-0">
           <span className="text-[10px] font-bold text-gray-500">{STATUS_LABELS[task.status] ?? task.status}</span>
           <button onClick={onEdit} className="text-gray-400 hover:text-indigo-600" title="Editar">
@@ -229,7 +327,32 @@ function TaskCard({
             <Link2 className="w-3 h-3" /> Material
           </a>
         )}
+        {isDeliverableSection && (
+          <span className={`flex items-center gap-1 ${task.brief?.sharedWithClient ? "text-emerald-600" : "text-gray-400"}`}>
+            <Share2 className="w-3 h-3" /> {task.brief?.sharedWithClient ? "Compartilhado com o cliente" : "Interno (não visível ao cliente)"}
+          </span>
+        )}
       </div>
+      {isDeliverableSection && approval && (
+        <div className={`mt-2 text-[11px] rounded-lg px-2.5 py-1.5 ${
+          approval.status === "aguardando" ? "bg-amber-50 text-amber-700" :
+          approval.status === "aprovado" ? "bg-emerald-50 text-emerald-700" :
+          "bg-red-50 text-red-700"
+        }`}>
+          {approval.status === "aguardando" && "Aguardando decisão do cliente."}
+          {approval.status === "aprovado" && `Aprovado pelo cliente${approval.approved_by ? ` (${approval.approved_by})` : ""}.`}
+          {approval.status === "alteracao_solicitada" && `Ajuste solicitado pelo cliente${approval.client_comment ? `: "${approval.client_comment}"` : "."}`}
+          {approval.status === "reprovado" && "Reprovado pelo cliente."}
+        </div>
+      )}
+      {isDeliverableSection && canSendForApproval && (
+        <button onClick={() => void sendForApproval()} disabled={sendingApproval}
+          className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-600 disabled:opacity-50">
+          {sendingApproval ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+          Enviar para aprovação do cliente
+        </button>
+      )}
+      {error && <p className="flex items-center gap-1.5 text-red-600 mt-1.5"><AlertCircle className="w-3 h-3" /> {error}</p>}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 import { useState, useCallback } from "react";
 import { ApprovalCard } from "@/components/approval-card";
 import { PageHeader } from "@/components/page-header";
-import { isSupabaseConfigured, createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { CheckCircle, FileCheck } from "lucide-react";
 
 export interface UiApproval {
@@ -12,7 +12,7 @@ export interface UiApproval {
   platform: string;
   preview: string;
   deadline: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "change_requested";
   token?: string;
 }
 
@@ -30,57 +30,60 @@ export function ClientAprovacoesContent({ initialApprovals, isDemo }: Props) {
     setTimeout(() => setToast(null), 4000);
   }
 
-  const handleAction = useCallback(async (
+  /**
+   * PROMPT LKT 22 (seção 9/18) — corrige um segundo bug real encontrado
+   * nesta rodada: a escrita de decisão acontecia direto do browser contra
+   * `approvals`/`content_items` via RLS (`current_client_id()`), função
+   * que depende de `clients.owner_id` -- confirmado por consulta direta
+   * que nenhum cliente real tem esse vínculo. A UPDATE "funcionava" sem
+   * erro (RLS silenciosamente afeta 0 linhas), então o toast de sucesso
+   * mentia: nada era de fato gravado. Agora a decisão passa por uma rota
+   * do servidor que resolve o cliente pela sessão real (nunca por
+   * client_id do browser) e grava com service role.
+   */
+  const postDecision = useCallback(async (
     approvalId: string,
-    contentId: string | undefined,
-    action: "approved" | "rejected"
-  ) => {
-    // Optimistic UI update first
-    setApprovals((prev) =>
-      prev.map((a) => a.id === approvalId ? { ...a, status: action } : a)
-    );
-
-    if (!isSupabaseConfigured) {
-      showToast("Resposta enviada para a equipe.");
-      return;
-    }
-
+    decision: "aprovado" | "alteracao_solicitada",
+    comment?: string,
+  ): Promise<boolean> => {
+    if (!isSupabaseConfigured) return true; // modo demo -- nada pra persistir
     try {
-      const supabase    = createClient();
-      const dbStatus    = action === "approved" ? "aprovado" : "reprovado";
-
-      await supabase
-        .from("approvals")
-        .update({
-          status:      dbStatus,
-          approved_at: action === "approved" ? new Date().toISOString() : null,
-        })
-        .eq("id", approvalId);
-
-      if (contentId) {
-        await supabase
-          .from("content_items")
-          .update({ status: dbStatus })
-          .eq("id", contentId);
-      }
-
-      // Non-critical activity log — fire and forget
-      void supabase.from("activity_logs").insert({
-        action:      `approval_${action}`,
-        entity_type: "approvals",
-        entity_id:   approvalId,
-        metadata:    { action },
+      const res = await fetch(`/api/client/approvals/${encodeURIComponent(approvalId)}/decision`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision, comment }),
       });
-
-      showToast("Resposta enviada para a equipe.");
+      return res.ok;
     } catch {
-      // Revert optimistic update on error
-      setApprovals((prev) =>
-        prev.map((a) => a.id === approvalId ? { ...a, status: "pending" } : a)
-      );
-      showToast("Erro ao enviar. Tente novamente.");
+      return false;
     }
   }, []);
+
+  const handleAction = useCallback(async (
+    approvalId: string,
+    _contentId: string | undefined,
+    action: "approved" | "rejected"
+  ) => {
+    setApprovals((prev) => prev.map((a) => a.id === approvalId ? { ...a, status: action } : a));
+    const ok = await postDecision(approvalId, action === "approved" ? "aprovado" : "alteracao_solicitada");
+    if (ok) {
+      showToast("Resposta enviada para a equipe.");
+    } else {
+      setApprovals((prev) => prev.map((a) => a.id === approvalId ? { ...a, status: "pending" } : a));
+      showToast("Erro ao enviar. Tente novamente.");
+    }
+  }, [postDecision]);
+
+  const handleRequestChanges = useCallback(async (approvalId: string, comment: string) => {
+    setApprovals((prev) => prev.map((a) => a.id === approvalId ? { ...a, status: "change_requested" } : a));
+    const ok = await postDecision(approvalId, "alteracao_solicitada", comment);
+    if (ok) {
+      showToast("Ajuste enviado para a equipe.");
+    } else {
+      setApprovals((prev) => prev.map((a) => a.id === approvalId ? { ...a, status: "pending" } : a));
+      showToast("Erro ao enviar. Tente novamente.");
+    }
+  }, [postDecision]);
 
   const pending = approvals.filter((a) => a.status === "pending");
   const done    = approvals.filter((a) => a.status !== "pending");
@@ -125,7 +128,7 @@ export function ClientAprovacoesContent({ initialApprovals, isDemo }: Props) {
                 key={a.id}
                 {...a}
                 onApprove={() => handleAction(a.id, a.contentId, "approved")}
-                onReject={() => handleAction(a.id, a.contentId, "rejected")}
+                onRequestChanges={(comment) => handleRequestChanges(a.id, comment)}
               />
             ))}
           </div>

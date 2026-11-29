@@ -23,19 +23,23 @@ export const GET = async function GET(req: Request, { params }: { params: Promis
 
   const { data, error } = await db
     .from("operational_tasks")
-    .select("id, title, description, status, priority, department, task_type, due_date, assigned_to, brief, created_at")
+    .select("id, title, description, status, priority, department, task_type, due_date, assigned_to, approval_id, client_notes, brief, created_at")
     .eq("client_id", auth.companyId)
     .order("created_at", { ascending: false })
     .limit(200);
 
   if (error) return NextResponse.json({ error: "Não foi possível listar as tarefas agora." }, { status: 500 });
 
-  // PROMPT LKT 19 -- filtro opcional por projeto; brief.projectId nunca é
-  // uma FK real (ver nota em createOperationalTask), então o filtro é em
-  // memória, nunca uma query SQL sobre um campo jsonb como se fosse coluna.
-  const projectId = new URL(req.url).searchParams.get("project");
+  // PROMPT LKT 19/22 -- filtros opcionais por projeto e por entregável;
+  // brief.projectId/brief.deliverableId nunca são FK reais (ver nota em
+  // createOperationalTask/assertValidDeliverableLink), então o filtro é
+  // em memória, nunca uma query SQL sobre um campo jsonb como se fosse coluna.
+  const url = new URL(req.url);
+  const projectId = url.searchParams.get("project");
+  const deliverableId = url.searchParams.get("deliverable");
   const rows = (data ?? []) as Array<{ brief: Record<string, unknown> | null }>;
-  const filtered = projectId ? rows.filter((r) => r.brief?.projectId === projectId) : rows;
+  let filtered = projectId ? rows.filter((r) => r.brief?.projectId === projectId) : rows;
+  if (deliverableId) filtered = filtered.filter((r) => r.brief?.deliverableId === deliverableId);
 
   return NextResponse.json({ ok: true, tasks: filtered });
 };
@@ -74,6 +78,7 @@ export const POST = withMutationProtection(async function POST(req: Request, { p
     isDeliverable: body.isDeliverable === true,
     needsApproval: body.needsApproval === true,
     materialUrl: typeof body.materialUrl === "string" ? body.materialUrl : null,
+    deliverableId: typeof body.deliverableId === "string" ? body.deliverableId : null,
   });
 
   if (!result.ok) {
