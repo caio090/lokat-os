@@ -30,6 +30,20 @@ interface AvailableAdAccount {
   accountId: string;
   name:      string | null;
   currency:  string | null;
+  accountStatus?: number | null;
+}
+
+/**
+ * PROMPT LKT 26 (seção 15) — a auditoria encontrou mais de uma conta de
+ * anúncio com nome parecido com "Duh"; nome sozinho não identifica com
+ * segurança qual vincular. Só traduz os dois códigos documentados pela
+ * Meta de que temos certeza (1=ACTIVE, 2=DISABLED) -- qualquer outro
+ * código aparece como o próprio número, nunca um significado inventado.
+ */
+const AD_ACCOUNT_STATUS_LABEL: Record<number, string> = { 1: "Ativa", 2: "Desativada" };
+function adAccountStatusLabel(status?: number | null): string | null {
+  if (status === null || status === undefined) return null;
+  return AD_ACCOUNT_STATUS_LABEL[status] ?? `status ${status}`;
 }
 
 interface Connection {
@@ -731,11 +745,14 @@ export function MetaClientAssetsModal({
                           className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white outline-none focus:border-indigo-400"
                         >
                           <option value="">Selecione a conta de anúncio…</option>
-                          {adAccounts.map((a) => (
-                            <option key={a.accountId} value={a.accountId}>
-                              {a.name ?? a.accountId} ({a.currency ?? "—"})
-                            </option>
-                          ))}
+                          {adAccounts.map((a) => {
+                            const statusLabel = adAccountStatusLabel(a.accountStatus);
+                            return (
+                              <option key={a.accountId} value={a.accountId}>
+                                {a.name ?? "Sem nome"} · ID {a.accountId} · {a.currency ?? "moeda não informada"}{statusLabel ? ` · ${statusLabel}` : ""}
+                              </option>
+                            );
+                          })}
                         </select>
                         <button
                           onClick={() => void linkAdAccount()}

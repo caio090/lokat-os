@@ -17,7 +17,7 @@ import {
   LogOut, KanbanSquare, ClipboardList, CalendarDays, UserCheck,
   ScrollText, Palette, Video, MousePointerClick, Link2, SlidersHorizontal,
   Shield, Clapperboard, UsersRound, Briefcase, Building2, FolderKanban,
-  NotebookPen,
+  NotebookPen, ChevronDown,
 } from "lucide-react";
 import { RecDropIcon } from "@/components/icons/RecDropIcon";
 
@@ -228,6 +228,36 @@ export function AppSidebar({
   const activeCompanyId = readCompanyContextParam(useSearchParams());
   const config   = configs[variant];
 
+  const activeGroup = config.nav.find(
+    ({ href }) => pathname === href || pathname.startsWith(href + "/"),
+  )?.group;
+
+  // PROMPT LKT 26 (seção 9) — grupos recolhíveis: a auditoria pós-LKT25
+  // encontrou muitas entradas abertas ao mesmo tempo mesmo depois do
+  // agrupamento. Estado por grupo, persistido em localStorage (nunca em
+  // banco -- é só uma preferência de exibição, não dado de negócio).
+  // Nunca remove nem escondemos uma rota: só recolhemos o grupo por
+  // padrão, com um clique no cabeçalho pra abrir de novo. O grupo da
+  // página atual nunca nasce recolhido, mesmo que o usuário tenha
+  // recolhido esse grupo numa visita anterior a outra página.
+  const storageKey = `lkt-sidebar-collapsed-groups:${variant}`;
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => {
+    if (typeof window === "undefined") return new Set();
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+    } catch { return new Set(); }
+  });
+
+  function toggleGroup(group: string) {
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(group)) next.delete(group); else next.add(group);
+      try { window.localStorage.setItem(storageKey, JSON.stringify([...next])); } catch { /* preferência só, nunca bloqueia a navegação */ }
+      return next;
+    });
+  }
+
   const [expanded,      setExpanded]      = useState(false);
   const expandTimer  = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const collapseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -305,16 +335,30 @@ export function AppSidebar({
           // sidebar está aberta (no modo ícone-só não há espaço pra texto
           // de grupo, e o agrupamento visual já vem só do espaçamento).
           const showGroupHeader = !!group && group !== visibleNav[index - 1]?.group;
+          // O grupo da página atual nunca fica recolhido, mesmo que o
+          // usuário tenha recolhido esse grupo numa visita anterior.
+          const groupCollapsed = !!group && group !== activeGroup && collapsedGroups.has(group);
+          if (groupCollapsed && !showGroupHeader) return null;
           return (
             <div key={href}>
-              {showGroupHeader && expanded && (
-                <p className="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap overflow-hidden">
+              {showGroupHeader && expanded && !!group && (
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group)}
+                  aria-expanded={!groupCollapsed}
+                  className={cn(
+                    "w-full flex items-center justify-between gap-1 px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap overflow-hidden",
+                    group === activeGroup ? "text-indigo-300" : "text-slate-500 hover:text-slate-300",
+                  )}
+                >
                   {group}
-                </p>
+                  <ChevronDown className={cn("w-3 h-3 transition-transform flex-shrink-0", groupCollapsed ? "-rotate-90" : "")} />
+                </button>
               )}
               {showGroupHeader && !expanded && index > 0 && (
                 <div className="mx-3 my-1.5 border-t border-slate-800" />
               )}
+              {groupCollapsed ? null : (
             <Link
               href={resolvedHref}
               aria-label={label}
@@ -362,6 +406,7 @@ export function AppSidebar({
                 <span className="absolute left-0 top-2 bottom-2 w-[3px] bg-indigo-400 rounded-r-full" />
               )}
             </Link>
+              )}
             </div>
           );
         })}

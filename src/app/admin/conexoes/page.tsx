@@ -1560,6 +1560,17 @@ function ConexoesContent() {
                   </button>
                 </div>
 
+                {/* PROMPT LKT 26 (seção 18) — configuração/diagnóstico continua
+                    aqui; o uso diário (campanhas + insights + interpretação)
+                    tem um caminho próprio e claro desde o LKT25. */}
+                {campaignsClientId && (
+                  <a
+                    href={`/admin/marketing/meta?client=${encodeURIComponent(campaignsClientId)}`}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 mb-2"
+                  >
+                    Ir para a área de trabalho Meta deste cliente →
+                  </a>
+                )}
                 {!campaignsClientId ? (
                   <p className="text-xs text-gray-400">Selecione um cliente para consultar as campanhas da conta de anúncio vinculada a ele.</p>
                 ) : !campaignsAdAccountTested ? (

@@ -46,5 +46,28 @@ assert(client.includes("não é IA") || client.includes("sem LLM") || client.inc
 console.log("[test] 6 — isolamento: o workspace só mostra o que já está vinculado a ESTE client_id (via companyId prop), nunca um fetch sem client_id");
 assert(client.includes("client_id=${encodeURIComponent(companyId)}") || client.includes("client_id=${encodeURIComponent(companyId)"), "toda chamada Meta leva o companyId resolvido pelo servidor");
 
+console.log("[test] 7 — métricas aparecem em português, nunca o nome técnico do campo direto na tela (PROMPT LKT 26, seção 14)");
+for (const [key, label] of [
+  ["reach", "Alcance"], ["views", "Visualizações"], ["profile_views", "Visitas ao perfil"],
+  ["website_clicks", "Cliques no site"], ["followers_count", "Seguidores"],
+]) {
+  assert(client.includes(`${key}: "${label}"`), `METRIC_LABEL traduz '${key}' -> '${label}'`);
+}
+assert(client.includes("metricLabel(key)") && !client.includes("{key}</p>"), "a tela usa a tradução, nunca o nome técnico cru como rótulo visível");
+assert(client.includes("unavailableMetrics"), "métrica ausente aparece como 'Indisponível', nunca omitida silenciosamente nem como zero");
+
+console.log("[test] 8 — contexto obrigatório (fonte, ativo, período) junto de todo dado Meta exibido");
+assert(client.includes("Fonte: Meta Graph API"), "deixa explícita a fonte real do dado (nunca um número sem origem)");
+assert(/Período:/.test(client), "mostra o período consultado junto da métrica");
+
+console.log("[test] 9 — Central de Conexões aponta pra área de trabalho Meta (caminho de ida e volta, PROMPT LKT 26 seção 18)");
+const conexoesPage = read("src/app/admin/conexoes/page.tsx");
+assert(conexoesPage.includes("/admin/marketing/meta?client="), "Integrações linka pra área de trabalho Meta do cliente selecionado");
+
+console.log("[test] 10 — Central da Empresa aponta pra área de trabalho Meta (não mais pra busca de campanhas dentro de Integrações)");
+const empresaMetaPanel = read("src/app/admin/empresa/_empresa-meta-panel.tsx");
+assert(empresaMetaPanel.includes("/admin/marketing/meta?client="), "painel Meta da Central da Empresa linka pro workspace dedicado");
+assert(!empresaMetaPanel.includes("provider=campanhas"), "não linka mais pra busca de campanhas dentro de Integrações");
+
 console.log(`\n[result] ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

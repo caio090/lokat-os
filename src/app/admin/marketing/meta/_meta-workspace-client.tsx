@@ -48,8 +48,38 @@ interface CampaignsResult {
 interface InsightsResult {
   ok: boolean; reason?: string; message?: string; safeMessage?: string;
   assetType?: string; username?: string; assetName?: string;
+  period?: string; since?: number; until?: number;
   metrics?: Record<string, number | null>;
   availableMetrics?: string[];
+  unavailableMetrics?: Array<{ metric: string; reason: string }>;
+}
+
+/**
+ * PROMPT LKT 26 (seção 14) — a auditoria pós-LKT25 encontrou os rótulos de
+ * métrica em inglês técnico (`reach`, `views`, `profile_views`,
+ * `website_clicks`) direto do campo retornado pela API. Traduzido aqui, na
+ * borda de apresentação, nunca na API (que continua devolvendo o nome real
+ * do campo Meta, correto pra quem for depurar). Só traduz o que está
+ * confirmado pela própria rota /api/meta/insights -- nunca inventa
+ * significado pra uma métrica nova que a Meta passe a devolver.
+ */
+const METRIC_LABEL: Record<string, string> = {
+  reach: "Alcance",
+  views: "Visualizações",
+  profile_views: "Visitas ao perfil",
+  website_clicks: "Cliques no site",
+  followers_count: "Seguidores",
+  page_impressions: "Impressões da página",
+  page_reach: "Alcance da página",
+};
+
+function metricLabel(key: string): string {
+  return METRIC_LABEL[key] ?? key;
+}
+
+function fmtDateBr(unixSeconds?: number): string | null {
+  if (!unixSeconds) return null;
+  return new Date(unixSeconds * 1000).toLocaleDateString("pt-BR");
 }
 
 const PERIOD_OPTIONS: Array<{ value: "7d" | "15d" | "30d"; label: string }> = [
@@ -206,9 +236,13 @@ export function MetaWorkspaceClient({ companyId }: { companyId: string }) {
         ) : !campaigns?.ok ? (
           <p className="text-xs text-red-600">{reasonMessage(campaigns?.reason, campaigns?.safeMessage ?? campaigns?.message)}</p>
         ) : (campaigns.campaigns ?? []).length === 0 ? (
-          <p className="text-xs text-gray-400">Nenhuma campanha encontrada nesta conta de anúncio.</p>
+          <p className="text-xs text-gray-400">Nenhuma campanha encontrada nesta conta de anúncio no período selecionado.</p>
         ) : (
           <div className="space-y-1.5">
+            <p className="text-[10px] text-gray-400">
+              Fonte: Meta Graph API · Conta: {campaigns.account?.name ?? adAccount?.name ?? "—"}
+              {campaigns.period && ` · Período: ${new Date(campaigns.period.since + "T00:00:00").toLocaleDateString("pt-BR")} a ${new Date(campaigns.period.until + "T00:00:00").toLocaleDateString("pt-BR")}`}
+            </p>
             {campaigns.campaigns!.map((c) => (
               <div key={c.id} className="flex items-center gap-3 border border-gray-100 rounded-xl p-2.5 text-xs">
                 <div className="min-w-0 flex-1">
@@ -217,7 +251,7 @@ export function MetaWorkspaceClient({ companyId }: { companyId: string }) {
                 </div>
                 {c.hasData && c.metrics ? (
                   <div className="flex gap-3 text-[11px] text-gray-600 flex-shrink-0">
-                    <span>Gasto: {campaigns.account?.currency ?? ""} {c.metrics.spend.toLocaleString("pt-BR")}</span>
+                    <span>Gasto: {campaigns.account?.currency ? `${campaigns.account.currency} ` : ""}{c.metrics.spend.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     <span>Alcance: {c.metrics.reach.toLocaleString("pt-BR")}</span>
                     <span>Cliques: {c.metrics.clicks.toLocaleString("pt-BR")}</span>
                   </div>
@@ -239,16 +273,29 @@ export function MetaWorkspaceClient({ companyId }: { companyId: string }) {
           <p className="text-xs text-amber-600">{reasonMessage(insights?.reason, insights?.safeMessage ?? insights?.message)}</p>
         ) : (
           <>
-            <div className="flex flex-wrap gap-3 mb-3">
+            <div className="flex flex-wrap gap-3 mb-2">
               {Object.entries(insights.metrics ?? {}).map(([key, value]) => (
                 value !== null && value !== undefined ? (
                   <div key={key} className="bg-gray-50 rounded-xl px-3 py-2 text-xs">
-                    <p className="text-gray-400 text-[10px] uppercase">{key}</p>
+                    <p className="text-gray-400 text-[10px]">{metricLabel(key)}</p>
                     <p className="font-bold text-gray-800">{value.toLocaleString("pt-BR")}</p>
                   </div>
                 ) : null
               ))}
+              {(insights.unavailableMetrics ?? []).map((m) => (
+                <div key={m.metric} className="bg-gray-50 rounded-xl px-3 py-2 text-xs border border-dashed border-gray-200">
+                  <p className="text-gray-400 text-[10px]">{metricLabel(m.metric)}</p>
+                  <p className="font-medium text-gray-400">Indisponível</p>
+                </div>
+              ))}
             </div>
+            {/* PROMPT LKT 26 (seção 14) — contexto obrigatório: período,
+                ativo consultado e fonte -- nunca um número solto sem dizer
+                de onde veio nem quando. */}
+            <p className="text-[10px] text-gray-400 mb-3">
+              Fonte: Meta Graph API · Ativo: {insights.username ? `@${insights.username}` : (insights.assetName ?? "—")}
+              {fmtDateBr(insights.since) && fmtDateBr(insights.until) && ` · Período: ${fmtDateBr(insights.since)} a ${fmtDateBr(insights.until)}`}
+            </p>
             {/* PROMPT LKT 25 (seção 15) — interpretação determinística real
                 (regras sobre as métricas acima, generateInterpretation,
                 sem LLM nenhuma) -- rotulada como cálculo do sistema, nunca

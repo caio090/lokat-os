@@ -82,9 +82,14 @@ export function EmpresaMetaPanel({ companyId }: { companyId: string }) {
         <Link href={`/admin/conexoes?provider=meta&client=${companyId}`} className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:underline">
           <Link2 className="w-3.5 h-3.5" /> Gerenciar vínculos
         </Link>
-        {assets?.adAccount && (
-          <Link href={`/admin/conexoes?provider=campanhas&client=${companyId}`} className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:underline">
-            Ver campanhas e resultados <ArrowRight className="w-3.5 h-3.5" />
+        {/* PROMPT LKT 26 (seção 11/18) — leva pra área de trabalho Meta
+            dedicada (/admin/marketing/meta), não mais pra busca de
+            campanhas dentro de Integrações. Aparece com qualquer ativo
+            vinculado (Instagram/Página já mostram resultados mesmo sem
+            conta de anúncio), não só com conta de anúncio. */}
+        {hasAnyAsset && (
+          <Link href={`/admin/marketing/meta?client=${companyId}`} className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:underline">
+            Ir para a área de trabalho Meta <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         )}
       </div>
