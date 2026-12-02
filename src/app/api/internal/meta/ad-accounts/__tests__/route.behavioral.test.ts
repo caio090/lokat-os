@@ -40,6 +40,16 @@ async function loadRoute(t: TestContext) {
   (t.mock.module as any)("@/lib/supabase/server", {
     exports: { createRequiredSupabaseAdminClient: () => db.client },
   });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (t.mock.module as any)("@/lib/meta/marketing-api", {
+    exports: {
+      MetaApiError: class MetaApiError extends Error {},
+      listAdAccounts: async () => [{
+        accountId: "123", name: "Conta A", currency: "BRL",
+        timezoneName: "America/Fortaleza", accountStatus: 1,
+      }],
+    },
+  });
   const route = await import(`../route.ts?test=${Date.now()}-${Math.random()}`);
   return { GET: route.GET, db };
 }
@@ -66,5 +76,8 @@ test("internal ad accounts: lista somente vínculos ativos com escopo de leitura
     ad_account_label: "Conta A",
   });
   assert.equal(raw.includes("access_token"), false);
+  assert.equal(body.authorized_accounts.length, 1);
+  assert.deepEqual(body.authorized_accounts[0].linked_client_ids, ["client-a"]);
+  assert.equal(body.diagnostics.exclusion_counts.expired, 1);
   assert.equal(db.fromCalls.some((call) => call.table === "meta_connections"), true);
 });

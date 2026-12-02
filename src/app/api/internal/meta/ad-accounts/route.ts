@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { evaluateInternalBearer } from "@/lib/internal-api/bearer-auth";
+import { listAdAccounts, MetaApiError } from "@/lib/meta/marketing-api";
 import { createRequiredSupabaseAdminClient } from "@/lib/supabase/server";
 
 const READ_SCOPES = new Set(["ads_read", "ads_management"]);
@@ -12,9 +13,11 @@ function noStoreJson(body: unknown, status = 200) {
 }
 
 /**
- * Inventário service-to-service das contas de anúncio explicitamente
- * vinculadas. Retorna somente identificadores e rótulos necessários para o
- * n8n chamar /api/internal/meta/campaigns; nunca seleciona access_token.
+ * Inventário service-to-service das contas de anúncio. `accounts` contém
+ * somente vínculos explicitamente elegíveis para /api/internal/meta/campaigns.
+ * `authorized_accounts` diagnostica contas que o token já consegue ler, mas
+ * não concede acesso a campanhas nem cria vínculos automaticamente.
+ * O access_token é usado apenas no servidor e nunca integra a resposta.
  */
 export async function GET(request: NextRequest) {
   const auth = evaluateInternalBearer(
@@ -47,34 +50,29 @@ export async function GET(request: NextRequest) {
     return noStoreJson({ ok: false, reason: "database_unavailable" }, 503);
   }
 
-  const connectionIds = [...new Set(
-    (assets ?? [])
-      .map((row) => row.meta_connection_id)
-      .filter((id): id is string => Boolean(id)),
-  )];
-  if (connectionIds.length === 0) {
-    return noStoreJson({ ok: true, accounts: [], total: 0 });
-  }
-
-  // Deliberadamente não seleciona access_token.
   const { data: connections, error: connectionsError } = await db
     .from("meta_connections")
-    .select("id, status, token_expires_at, scopes")
-    .in("id", connectionIds);
+    .select("id, access_token, status, token_expires_at, scopes")
+    .order("created_at", { ascending: false });
   if (connectionsError) {
     return noStoreJson({ ok: false, reason: "database_unavailable" }, 503);
   }
 
   const now = Date.now();
+  const connectionState = new Map<string, "readable" | "inactive" | "expired" | "missing_ads_read">();
+  for (const connection of connections ?? []) {
+    const scopes = new Set(String(connection.scopes ?? "").split(",").map((scope) => scope.trim()));
+    const state = connection.status !== "active"
+      ? "inactive"
+      : connection.token_expires_at && new Date(connection.token_expires_at).getTime() <= now
+        ? "expired"
+        : [...READ_SCOPES].some((scope) => scopes.has(scope))
+          ? "readable"
+          : "missing_ads_read";
+    connectionState.set(connection.id, state);
+  }
   const readableConnections = new Set(
-    (connections ?? [])
-      .filter((connection) => {
-        if (connection.status !== "active") return false;
-        if (connection.token_expires_at && new Date(connection.token_expires_at).getTime() <= now) return false;
-        const scopes = new Set(String(connection.scopes ?? "").split(",").map((scope) => scope.trim()));
-        return [...READ_SCOPES].some((scope) => scopes.has(scope));
-      })
-      .map((connection) => connection.id),
+    [...connectionState.entries()].filter(([, state]) => state === "readable").map(([id]) => id),
   );
 
   const accounts = (assets ?? [])
@@ -90,5 +88,70 @@ export async function GET(request: NextRequest) {
       };
     });
 
-  return noStoreJson({ ok: true, accounts, total: accounts.length });
+  const assetsByConnection = new Map<string, typeof assets>();
+  for (const asset of assets ?? []) {
+    if (!asset.meta_connection_id) continue;
+    const rows = assetsByConnection.get(asset.meta_connection_id) ?? [];
+    rows.push(asset);
+    assetsByConnection.set(asset.meta_connection_id, rows);
+  }
+
+  const authorizedAccounts: Array<{
+    connection_id: string;
+    ad_account_id: string;
+    ad_account_label: string | null;
+    currency: string | null;
+    timezone_name: string | null;
+    account_status: number | null;
+    linked_client_ids: string[];
+  }> = [];
+  const graphErrors: Array<{ connection_id: string; reason: string; code: number | null }> = [];
+
+  await Promise.all((connections ?? []).filter((connection) => readableConnections.has(connection.id)).map(async (connection) => {
+    try {
+      const discovered = await listAdAccounts(connection.access_token);
+      const linkedAssets = assetsByConnection.get(connection.id) ?? [];
+      for (const account of discovered) {
+        const normalizedId = account.accountId.replace(/^act_/, "");
+        authorizedAccounts.push({
+          connection_id: connection.id,
+          ad_account_id: normalizedId,
+          ad_account_label: account.name,
+          currency: account.currency,
+          timezone_name: account.timezoneName,
+          account_status: account.accountStatus,
+          linked_client_ids: linkedAssets
+            .filter((asset) => String(asset.asset_id).replace(/^act_/, "") === normalizedId)
+            .map((asset) => asset.client_id),
+        });
+      }
+    } catch (error) {
+      graphErrors.push({
+        connection_id: connection.id,
+        reason: error instanceof MetaApiError ? error.kind : "fetch_error",
+        code: error instanceof MetaApiError ? error.code : null,
+      });
+    }
+  }));
+
+  const exclusionCounts = { inactive: 0, expired: 0, missing_ads_read: 0, unlinked: 0 };
+  for (const state of connectionState.values()) {
+    if (state !== "readable") exclusionCounts[state]++;
+  }
+  exclusionCounts.unlinked = authorizedAccounts.filter((account) => account.linked_client_ids.length === 0).length;
+
+  return noStoreJson({
+    ok: true,
+    accounts,
+    total: accounts.length,
+    authorized_accounts: authorizedAccounts,
+    diagnostics: {
+      connections_total: (connections ?? []).length,
+      readable_connections: readableConnections.size,
+      linked_ad_accounts: (assets ?? []).length,
+      authorized_accounts_total: authorizedAccounts.length,
+      exclusion_counts: exclusionCounts,
+      graph_errors: graphErrors,
+    },
+  });
 }
