@@ -44,8 +44,15 @@ const PUBLIC_PATH_PREFIXES = [
     "/api/integrations/telegram/webhook", // public webhook — auth via X-Telegram-Bot-Api-Secret-Token header (TELEGRAM_WEBHOOK_SECRET), fail-closed inside the route itself
   ];
 
+// Entradas service-to-service que precisam chegar ao próprio guard da rota,
+// mas não devem liberar subcaminhos vizinhos por prefixo.
+const PUBLIC_EXACT_PATHS = new Set([
+  "/api/internal/meta/campaigns", // Bearer LOKAT_META_READ_API_KEY, fail-closed dentro da rota
+]);
+
 function isPublic(pathname: string): boolean {
     if (pathname === "/") return true;
+    if (PUBLIC_EXACT_PATHS.has(pathname)) return true;
     return PUBLIC_PATH_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/") || pathname.startsWith(p));
 }
 
