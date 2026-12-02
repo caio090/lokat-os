@@ -22,6 +22,18 @@ não chama nenhuma operação de mutação da Marketing API.
 
 ## Contrato HTTP
 
+### Inventário de contas autorizadas
+
+`GET /api/internal/meta/ad-accounts`
+
+Usa o mesmo header `Authorization`. Retorna somente contas explicitamente
+vinculadas a clientes, com conexão ativa, não expirada e escopo `ads_read` ou
+`ads_management`. O parâmetro opcional `client_id` limita o inventário a um
+cliente. A resposta contém `client_id`, `client_name`, `ad_account_id` e
+`ad_account_label`; nunca contém token ou identificador interno da conexão.
+
+### Campanhas e métricas
+
 `GET /api/internal/meta/campaigns`
 
 Header obrigatório:

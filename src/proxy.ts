@@ -48,6 +48,7 @@ const PUBLIC_PATH_PREFIXES = [
 // mas não devem liberar subcaminhos vizinhos por prefixo.
 const PUBLIC_EXACT_PATHS = new Set([
   "/api/internal/meta/campaigns", // Bearer LOKAT_META_READ_API_KEY, fail-closed dentro da rota
+  "/api/internal/meta/ad-accounts", // mesmo Bearer; inventário somente leitura, sem tokens
 ]);
 
 function isPublic(pathname: string): boolean {
