@@ -68,9 +68,11 @@ Resposta:
 (diferente de `/api/leads/typebot`, que funciona sem segredo em
 dev/staging). Sem a variável configurada, a rota responde sempre 401 —
 nunca abre por omissão, porque grava direto no pipeline comercial real.
-A variável ainda não foi configurada em nenhum ambiente nesta missão
-(nenhuma escrita em `.env`/Vercel foi feita) — configurar é a próxima
-ação concreta antes de qualquer chamada real.
+Configurada em 2026-12-15 no Vercel (Production, tipo sensível) e no
+`~/.lokat-prospeccao/.env` do Mac do Caio (chmod 600). Rota no ar em
+`https://www.lokat.com.br/api/commercial-leads/ingest` desde o deploy do
+commit `d06881e` (smoke test: sem segredo 401, segredo errado 401,
+segredo certo + corpo vazio 400 `validation_error`, sem gravar nada).
 
 **O que esta rota NÃO faz hoje**: não dispara nenhuma ação (sem
 notificação, sem mensagem ao responsável, sem automação subsequente). É
@@ -160,8 +162,8 @@ Em ordem do que a missão pede, com o estado real de cada peça:
 
 Antes de qualquer execução real contra empresas de verdade:
 
-1. Configurar `LOKAT_PROSPECCAO_WEBHOOK_SECRET` (Vercel Production + uso
-   local) — ainda não feito.
+1. ~~Configurar `LOKAT_PROSPECCAO_WEBHOOK_SECRET` (Vercel Production + uso
+   local)~~ — feito em 2026-12-15 (ver seção 3).
 2. Decidir e implementar a política de consentimento/opt-out do OpenBot
    (item 5.4) — bloqueador real para qualquer contato automático.
 3. Só então conectar o scraper a este endpoint (manual primeiro, depois
@@ -337,8 +339,11 @@ implementa a seção 3 (segredo obrigatório, dedup por telefone/e-mail).
 Testes automatizados: 19/19 do adaptador; 9/9 do normalizador (2 novos
 para as chaves estendidas); 10/10 da rota de ingestão (inalterada).
 
-**O que ainda não foi feito**: nenhum envio ao CRM real (produção);
-`LOKAT_PROSPECCAO_WEBHOOK_SECRET` continua sem configuração em qualquer
-ambiente; nenhum agendamento (launchd/cron) foi instalado; nada foi
-alterado no OpenBot.
+**Produção (2026-12-15, commit `d06881e`)**: rota publicada em
+www.lokat.com.br e segredo configurado; smoke test sem gravação (401 /
+401 / 400). O proxy libera só o caminho exato da ingestão.
+
+**O que ainda não foi feito**: nenhum lead real gravado em produção pelo
+adaptador; nenhum agendamento (launchd/cron) instalado; nada alterado no
+OpenBot.
 
