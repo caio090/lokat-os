@@ -1,0 +1,268 @@
+#!/usr/bin/env node
+// Adaptador de prospecção: liga o Google Maps Scraper Kit (local) ao módulo
+// de Prospecção do LOKAT OS. Contrato: docs/integrations/PROSPECCAO.md §9.
+// Não faz parte do site: nada aqui é importado pelo app nem vai para o deploy.
+//
+//   node scripts/prospeccao/adaptador.mjs diagnostico
+//   node scripts/prospeccao/adaptador.mjs configurar            # cria o segredo local dos pedidos
+//   node scripts/prospeccao/adaptador.mjs assinar pedido.json [--entrada]
+//   node scripts/prospeccao/adaptador.mjs verificar envelope.json
+//   node scripts/prospeccao/adaptador.mjs executar envelope.json [--enviar]
+//   node scripts/prospeccao/adaptador.mjs processar-entrada [--enviar]
+//   node scripts/prospeccao/adaptador.mjs status <pedido_id>
+//
+// Regras: nunca abre porta de rede; fala com o motor só em 127.0.0.1; só
+// executa pedido assinado; só envia ao CRM se o pedido pedir E houver
+// --enviar; nunca contata nenhuma empresa.
+
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { assinar, validarPedido, LIMITES } from "./lib/pedido.mjs";
+import { argumentosScrape, desligarMotor, kitInfo, ligarMotor, motorNoAr, rodarScrape } from "./lib/kit.mjs";
+import { montarResultado } from "./lib/normalizar.mjs";
+import { enviarAoCrm } from "./lib/envio.mjs";
+import {
+  carregarEnv, gravarStatus, jaProcessado, lerStatus, moverParaProcessados, pastas,
+  pedidosNaEntrada, pedidosUltimas24h, registrar, travar,
+} from "./lib/estado.mjs";
+
+const SEGREDO_PEDIDO = "LOKAT_PROSPECCAO_PEDIDO_SECRET";
+const SEGREDO_CRM = "LOKAT_PROSPECCAO_WEBHOOK_SECRET";
+
+function lerJson(arq) {
+  return JSON.parse(readFileSync(resolve(arq), "utf8"));
+}
+
+/**
+ * Executa um envelope de pedido. Devolve { ok, estado, ... }. Nunca lança
+ * por erro esperado: tudo vira status "recusado" ou "falhou" com motivo.
+ */
+export async function executarPedido(envelope, opcoes = {}) {
+  const p = opcoes.pastas ?? pastas();
+  const env = opcoes.env ?? carregarEnv(p);
+  const kit = opcoes.kit ?? kitInfo(env.LOKAT_KIT_DIR || undefined);
+  const enviar = opcoes.enviar === true;
+  const rodar = opcoes.rodarScrape ?? rodarScrape;
+
+  const v = validarPedido(envelope, env[SEGREDO_PEDIDO], opcoes.agora);
+  if (!v.ok) {
+    registrar(p, { evento: "recusado", motivo: v.motivo });
+    return { ok: false, estado: "recusado", motivo: v.motivo };
+  }
+  const pedido = v.pedido;
+  const id = pedido.pedido_id;
+
+  const recusar = (motivo) => {
+    registrar(p, { evento: "recusado", pedido_id: id, motivo });
+    gravarStatus(p, id, { estado: "recusado", motivo });
+    return { ok: false, estado: "recusado", pedido_id: id, motivo };
+  };
+
+  if (jaProcessado(p, id)) return recusar("pedido_id já executado (reenvio ignorado)");
+  if (!kit.ok) return recusar(kit.motivo);
+  const limite = Number(env.LOKAT_PROSPECCAO_PEDIDOS_DIA) || LIMITES.pedidosPorDia;
+  if (pedidosUltimas24h(p) >= limite) return recusar(`limite de ${limite} buscas em 24 h atingido`);
+
+  const liberar = travar(p);
+  if (!liberar) return recusar("outra busca está em andamento nesta máquina");
+
+  const inicio = new Date().toISOString();
+  let liguei = false;
+  const status = (s) => gravarStatus(p, id, { autorizado_por: pedido.autorizado_por, origem: pedido.origem, iniciado_em: inicio, ...s });
+
+  try {
+    registrar(p, { evento: "iniciado", pedido_id: id, autorizado_por: pedido.autorizado_por, origem: pedido.origem, termos: pedido.busca.termos });
+    status({ estado: "executando", etapa: "preparando", percentual: 0, empresas: 0 });
+
+    if (!opcoes.rodarScrape && !(await motorNoAr(kit.porta))) {
+      status({ estado: "executando", etapa: "ligando o motor do kit", percentual: 0, empresas: 0 });
+      ligarMotor(kit);
+      liguei = true;
+      if (!(await motorNoAr(kit.porta))) throw new Error(`motor do kit não respondeu na porta ${kit.porta}`);
+    }
+
+    const saida = join(p.trabalho, `${id}.kit.json`);
+    const args = argumentosScrape(pedido.busca, saida);
+    let ultimo = 0;
+
+    const r = await rodar(kit, args, {
+      timeoutMs: (pedido.busca.tempo_max_segundos + 900) * 1000 * Math.max(1, pedido.busca.grade ** 2),
+      onProgresso: (pr) => {
+        const agora = Date.now();
+        if (agora - ultimo < 1000 && pr.percentual < 99) return; // no máximo 1 gravação por segundo
+        ultimo = agora;
+        status({ estado: "executando", ...pr });
+      },
+    });
+
+    if (r.codigo !== 0 || !existsSync(saida)) {
+      const motivo = `scrape.py terminou com código ${r.codigo ?? r.sinal}`;
+      registrar(p, { evento: "falhou", pedido_id: id, motivo });
+      status({ estado: "falhou", motivo, saida_final: r.saida.slice(-1500) });
+      return { ok: false, estado: "falhou", pedido_id: id, motivo };
+    }
+
+    const linhas = JSON.parse(readFileSync(saida, "utf8"));
+    const resultado = montarResultado({
+      pedido,
+      linhas: Array.isArray(linhas) ? linhas : [],
+      motor: { nome: "google-maps-scraper-kit", commit: kit.commit ?? null },
+      inicio,
+      fim: new Date().toISOString(),
+    });
+
+    if (enviar && pedido.destino.enviar_ao_crm && resultado.crm.payloads.length) {
+      status({ estado: "executando", etapa: "enviando ao CRM", percentual: 99, empresas: resultado.resumo.empresas });
+      resultado.crm.envio = await enviarAoCrm(resultado.crm.payloads, {
+        url: env.LOKAT_OS_URL,
+        segredo: env[SEGREDO_CRM],
+        fetchImpl: opcoes.fetchImpl,
+        pausaMs: opcoes.pausaMs,
+      });
+    } else {
+      resultado.crm.envio = {
+        enviado: false,
+        motivo: !pedido.destino.enviar_ao_crm ? "pedido não pediu envio ao CRM"
+          : !enviar ? "adaptador rodou sem --enviar" : "nenhuma empresa com telefone ou e-mail",
+      };
+    }
+
+    const arqResultado = join(p.resultados, `${id}.json`);
+    writeFileSync(arqResultado, JSON.stringify(resultado, null, 2), { mode: 0o600 });
+    registrar(p, { evento: "concluido", pedido_id: id, resumo: resultado.resumo, crm: resultado.crm.envio });
+    status({
+      estado: "concluido", etapa: "concluído", percentual: 100,
+      empresas: resultado.resumo.empresas, resumo: resultado.resumo, crm: resultado.crm.envio, resultado: arqResultado,
+    });
+    return { ok: true, estado: "concluido", pedido_id: id, resultado: arqResultado, resumo: resultado.resumo, crm: resultado.crm.envio };
+  } catch (e) {
+    const motivo = String(e?.message ?? e);
+    registrar(p, { evento: "falhou", pedido_id: id, motivo });
+    status({ estado: "falhou", motivo });
+    return { ok: false, estado: "falhou", pedido_id: id, motivo };
+  } finally {
+    if (liguei) desligarMotor(kit);
+    liberar();
+  }
+}
+
+// ── comandos ──────────────────────────────────────────────────────────────
+
+async function diagnostico() {
+  const p = pastas();
+  const env = carregarEnv(p);
+  const kit = kitInfo(env.LOKAT_KIT_DIR || undefined);
+  const linhas = [
+    ["Kit", kit.ok ? `${kit.dir} (commit ${kit.commit ?? "?"})` : kit.motivo],
+    ["Motor", kit.ok ? `porta ${kit.porta}, ${(await motorNoAr(kit.porta)) ? "no ar" : "desligado (o adaptador liga quando precisar)"}` : "-"],
+    ["Pasta de trabalho", p.base],
+    ["Segredo dos pedidos", env[SEGREDO_PEDIDO] ? "configurado" : "FALTA (rode: configurar)"],
+    ["Segredo do CRM", env[SEGREDO_CRM] ? "configurado" : "não configurado (envio ao CRM desligado)"],
+    ["LOKAT OS", env.LOKAT_OS_URL || "não configurado"],
+    ["Buscas nas últimas 24 h", `${pedidosUltimas24h(p)} de ${Number(env.LOKAT_PROSPECCAO_PEDIDOS_DIA) || LIMITES.pedidosPorDia}`],
+    ["Pedidos na entrada", String(pedidosNaEntrada(p).length)],
+  ];
+  for (const [k, v] of linhas) console.log(`${k.padEnd(24)} ${v}`);
+}
+
+function configurar() {
+  const p = pastas();
+  const env = carregarEnv(p);
+  if (env[SEGREDO_PEDIDO]) {
+    console.log(`Segredo dos pedidos já existe em ${p.env}. Nada mudou.`);
+    return;
+  }
+  const atual = existsSync(p.env) ? readFileSync(p.env, "utf8") : "";
+  const linha = `${SEGREDO_PEDIDO}=${randomBytes(32).toString("hex")}\n`;
+  writeFileSync(p.env, (atual && !atual.endsWith("\n") ? `${atual}\n` : atual) + linha, { mode: 0o600 });
+  console.log(`Segredo dos pedidos criado em ${p.env} (só leitura do seu usuário).`);
+  console.log("Quem pode criar pedidos (LOKAT OS, OpenBot) precisa do mesmo valor. O valor não foi exibido.");
+}
+
+function cmdAssinar(arq, args) {
+  const p = pastas();
+  const env = carregarEnv(p);
+  if (!env[SEGREDO_PEDIDO]) throw new Error("segredo dos pedidos não configurado: rode configurar");
+  const corpo = JSON.stringify(lerJson(arq));
+  const envelope = assinar(env[SEGREDO_PEDIDO], corpo);
+  const v = validarPedido(envelope, env[SEGREDO_PEDIDO]);
+  if (!v.ok) throw new Error(`pedido inválido: ${v.motivo}`);
+  if (args.includes("--entrada")) {
+    const destino = join(p.entrada, `${v.pedido.pedido_id}.json`);
+    writeFileSync(destino, JSON.stringify(envelope, null, 2), { mode: 0o600 });
+    console.log(`Pedido ${v.pedido.pedido_id} assinado e colocado em ${destino}`);
+  } else {
+    console.log(JSON.stringify(envelope, null, 2));
+  }
+}
+
+function cmdVerificar(arq) {
+  const p = pastas();
+  const v = validarPedido(lerJson(arq), carregarEnv(p)[SEGREDO_PEDIDO]);
+  console.log(v.ok ? `OK: ${JSON.stringify(v.pedido.busca)}` : `RECUSADO: ${v.motivo}`);
+  process.exitCode = v.ok ? 0 : 2;
+}
+
+async function cmdExecutar(arq, args) {
+  const r = await executarPedido(lerJson(arq), { enviar: args.includes("--enviar") });
+  console.log(JSON.stringify(r, null, 2));
+  process.exitCode = r.ok ? 0 : 2;
+}
+
+async function cmdProcessarEntrada(args) {
+  const p = pastas();
+  const arquivos = pedidosNaEntrada(p);
+  if (!arquivos.length) {
+    console.log("Nenhum pedido na entrada.");
+    return;
+  }
+  for (const arq of arquivos) {
+    let envelope;
+    try {
+      envelope = lerJson(arq);
+    } catch {
+      registrar(p, { evento: "recusado", motivo: `arquivo ilegível: ${arq}` });
+      moverParaProcessados(p, arq, "ilegivel");
+      continue;
+    }
+    const r = await executarPedido(envelope, { pastas: p, enviar: args.includes("--enviar") });
+    if (r.motivo === "outra busca está em andamento nesta máquina") {
+      console.log("Outra busca em andamento; o pedido fica na entrada para a próxima rodada.");
+      return;
+    }
+    moverParaProcessados(p, arq, r.estado);
+    console.log(`${r.pedido_id ?? arq}: ${r.estado}${r.motivo ? ` (${r.motivo})` : ""}`);
+  }
+}
+
+function cmdStatus(id) {
+  const s = lerStatus(pastas(), id);
+  console.log(s ? JSON.stringify(s, null, 2) : `Sem status para ${id}.`);
+}
+
+async function main() {
+  const [cmd, alvo, ...resto] = process.argv.slice(2);
+  const args = [alvo, ...resto].filter(Boolean);
+  switch (cmd) {
+    case "diagnostico": return diagnostico();
+    case "configurar": return configurar();
+    case "assinar": return cmdAssinar(alvo, args);
+    case "verificar": return cmdVerificar(alvo);
+    case "executar": return cmdExecutar(alvo, args);
+    case "processar-entrada": return cmdProcessarEntrada(args);
+    case "status": return cmdStatus(alvo);
+    default:
+      console.log("Comandos: diagnostico | configurar | assinar <pedido.json> [--entrada] | verificar <envelope.json> | executar <envelope.json> [--enviar] | processar-entrada [--enviar] | status <pedido_id>");
+      process.exitCode = cmd ? 1 : 0;
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main().catch((e) => {
+    console.error(`Erro: ${e.message}`);
+    process.exitCode = 1;
+  });
+}

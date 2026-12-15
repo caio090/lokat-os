@@ -50,6 +50,7 @@ const PUBLIC_EXACT_PATHS = new Set([
   "/criador-png",
   "/api/internal/meta/campaigns", // Bearer LOKAT_META_READ_API_KEY, fail-closed dentro da rota
   "/api/internal/meta/ad-accounts", // mesmo Bearer; inventário somente leitura, sem tokens
+  "/api/commercial-leads/ingest", // x-lokat-webhook-secret (LOKAT_PROSPECCAO_WEBHOOK_SECRET), fail-closed dentro da rota
 ]);
 
 function isPublic(pathname: string): boolean {
