@@ -19,12 +19,12 @@
 .hero p { max-width: 42ch; margin-inline: auto; color: var(--muted); text-wrap: pretty; }
 .cover { max-width: 840px; margin: 2rem auto 0; overflow: hidden; border-radius: 1.5rem; }
 .cover img { display: block; width: 100%; height: auto; }
-.gallery { padding: 2.5rem 0 3.5rem; text-align: center; }
+.gallery { padding: 2.5rem 0 clamp(2rem, 5vw, 3.5rem); text-align: center; }
 .gallery h2, .demo h2, .faq h2, .offer h2 { font-family: var(--display); font-size: clamp(2rem, 4.8vw, 3.75rem); line-height: 1.06; letter-spacing: -.01em; font-weight: 400; text-wrap: balance; }
 .gallery p { margin: .9rem 1rem 1.6rem; }
 .rail { overflow-x: auto; }
 .track, .strip { display: flex; width: max-content; }
-.strip { gap: 1rem; padding-inline: 1rem; }
+.strip { gap: clamp(1.25rem, 2.5vw, 2rem); padding: 1rem clamp(1rem, 2.5vw, 2rem) clamp(1rem, 2.5vw, 2.5rem); }
 .copy { display: none; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .rail { overflow-x: hidden; }
@@ -37,21 +37,27 @@
   .rail:focus-within .copy { display: none; }
 }
 @keyframes ribbon { to { transform: translateX(-50%); } }
-.preview { margin: 0; padding: .75rem; background: #fffdf9; border: 1px solid var(--rule); border-radius: .75rem; text-align: left; }
+.preview { margin: 0; text-align: left; }
 .strip { align-items: flex-start; }
-.preview img { display: block; width: auto; height: clamp(15rem, 26vw, 22rem); border-radius: .35rem; }
-.preview figcaption { margin-top: .5rem; font-size: .875rem; color: var(--muted); }
-.finalPiece { position: relative; display: grid; align-items: end; min-height: 20rem; isolation: isolate; overflow: hidden; border-radius: .85rem; }
-.finalPiece img { object-fit: cover; }
-.finalPiece figcaption { position: relative; display: grid; gap: .35rem; margin: 1rem; padding: 1rem; background: var(--paper); color: var(--ink); border-radius: .5rem; }
-.finalPiece strong { font-family: var(--display); font-style: italic; font-weight: 400; color: var(--accent); font-size: clamp(2.2rem, 5vw, 3.75rem); line-height: 1; letter-spacing: -.03em; }
+.preview img { display: block; width: auto; height: clamp(16rem, 27vw, 23rem); border-radius: .9rem; box-shadow: 0 1px 2px rgb(43 28 24 / .08), 0 22px 40px -22px rgb(43 28 24 / .45); transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .45s cubic-bezier(.2, .8, .2, 1); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .preview:hover img { transform: translateY(-6px); box-shadow: 0 1px 2px rgb(43 28 24 / .08), 0 30px 48px -22px rgb(43 28 24 / .5); }
+}
+.preview figcaption { margin-top: .9rem; font-size: .72rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .demo { padding: clamp(2.5rem, 7vw, 6rem) 1.25rem; background: #f2e7dd; border-block: 1px solid var(--rule); }
 .demo header p { max-width: 48ch; margin-block: .75rem 2rem; color: var(--muted); }
 .demoGrid { display: grid; gap: 1.5rem; align-items: stretch; }
-.conversation { display: grid; gap: .75rem; }
-.conversation li { padding: .9rem 1rem; background: #fffaf4; border: 1px solid var(--rule); border-radius: .75rem; }
-.conversation li:first-child, .conversation li:last-child { margin-left: 5%; border-inline-start: 3px solid var(--accent); }
-.conversation p { margin-top: .3rem; }
+/* Passos como conversa: você à direita (balão escuro), ChatGPT à esquerda (balão claro) */
+.conversation { display: grid; gap: 1rem; }
+.conversation li { position: relative; max-width: 88%; padding: .85rem 1.15rem 1rem; border-radius: 1.35rem; line-height: 1.5; }
+.conversation li[data-from="voce"] { justify-self: end; background: var(--ink); color: #fff6ec; border-bottom-right-radius: .35rem; }
+.conversation li[data-from="chatgpt"] { justify-self: start; background: #fffdf9; color: var(--ink); border: 1px solid var(--rule); border-bottom-left-radius: .35rem; box-shadow: 0 10px 24px -20px rgb(43 28 24 / .5); }
+.conversation li::after { content: ""; position: absolute; bottom: -1px; width: .85rem; height: .85rem; }
+.conversation li[data-from="voce"]::after { right: -.45rem; background: var(--ink); clip-path: polygon(0 0, 0 100%, 100% 100%); }
+.conversation li[data-from="chatgpt"]::after { left: -.45rem; background: #fffdf9; clip-path: polygon(100% 0, 0 100%, 100% 100%); }
+.sender { display: block; margin-bottom: .3rem; font-size: .66rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; opacity: .6; }
+.conversation b { font-size: .98rem; }
+.conversation p { margin-top: .2rem; }
 .rail:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 @media (min-width: 700px) { .demoGrid { grid-template-columns: 1.15fr 1fr; } }
 
@@ -92,16 +98,27 @@
 .footer { padding: 1.75rem 1.25rem; text-align: center; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--rule); }
 
 /* Demonstração: camada de imagem animável */
-.media { position: absolute; inset: 0; z-index: -1; will-change: transform, filter; }
-.finalPiece strong { display: inline-block; }
 
 /* Barra de compra fixa (celular) */
 .sticky { position: fixed; inset: auto .75rem calc(.75rem + env(safe-area-inset-bottom)) .75rem; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .7rem .7rem .7rem 1rem; background: var(--ink); color: var(--paper); border-radius: 999px; box-shadow: 0 10px 30px rgb(43 28 24 / .25); transform: translateY(calc(100% + 2rem)); transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
 .sticky[data-show="true"] { transform: translateY(0); }
 .sticky div { display: grid; line-height: 1.2; }
 .sticky strong { font-family: var(--display); font-weight: 400; font-size: 1.05rem; }
-.sticky span { font-size: .78rem; opacity: .75; }
-.sticky a { flex-shrink: 0; padding: .65rem 1.1rem; background: var(--accent); color: #fff; font-weight: 700; font-size: .9rem; border-radius: 999px; }
+.sticky span { font-size: .74rem; opacity: .75; white-space: nowrap; }
+.sticky a { flex-shrink: 0; padding: .65rem .95rem; background: var(--accent); color: #fff; font-weight: 700; font-size: .85rem; border-radius: 999px; white-space: nowrap; }
 .sticky a:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 @media (min-width: 900px) { .sticky { display: none; } }
 @media (prefers-reduced-motion: reduce) { .sticky { transition: none; } }
+
+/* Demonstração: peça final no padrão de story de lanchonete (fundo vermelho, foto em foco, nome e chamada) */
+.finalPiece { display: grid; place-items: center; margin: 0; }
+.poster { position: relative; isolation: isolate; width: min(100%, 25rem); aspect-ratio: 4 / 5; overflow: hidden; border-radius: 1.1rem; background: #1c1210; box-shadow: 0 2px 4px rgb(43 28 24 / .1), 0 30px 60px -28px rgb(43 28 24 / .55); }
+.posterBg { position: absolute; inset: 0; z-index: 0; background: radial-gradient(120% 75% at 50% 28%, #e3262f 0%, #b8101c 52%, #6f0911 100%); }
+.media { position: absolute; inset: 0 0 34% 0; z-index: 1; will-change: transform, filter; -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%); mask-image: linear-gradient(to bottom, #000 62%, transparent 100%); }
+.media img { object-fit: cover; object-position: 50% 40%; }
+.posterText { position: absolute; inset: auto 0 0 0; z-index: 2; display: grid; justify-items: start; gap: 1rem; padding: 1.4rem 1.5rem 1.6rem; background: linear-gradient(to top, rgb(70 6 12 / .55), transparent); }
+.posterText strong { display: grid; transform-origin: left bottom; font-weight: 400; line-height: .86; }
+.posterWord { font-family: var(--font-poster), Impact, sans-serif; font-size: clamp(3.4rem, 8vw, 5.2rem); letter-spacing: .01em; text-transform: uppercase; color: #fff3e0; text-shadow: 0 4px 18px rgb(60 0 6 / .35); }
+.posterScript { margin-top: -.15em; padding-left: .1em; font-family: var(--display); font-style: italic; font-size: clamp(2.1rem, 4.8vw, 3.1rem); letter-spacing: -.01em; color: #ffcf4a; }
+.posterCta { justify-self: center; display: inline-flex; align-items: center; gap: .55rem; margin-top: .25rem; font-size: .68rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: rgb(255 243 224 / .9); }
+.posterCta::after { content: "→"; letter-spacing: 0; font-size: .9rem; }

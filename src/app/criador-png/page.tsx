@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Space_Grotesk } from "next/font/google";
+import { Anton, Fraunces, Space_Grotesk } from "next/font/google";
 import Image from "next/image";
 import styles from "./landing.module.css";
 import { LandingMotion } from "./landing-motion";
@@ -8,6 +8,8 @@ import { StickyCta } from "./sticky-cta";
 // Títulos em serifa editorial; texto em Space Grotesk. Carregadas só nesta landing.
 const display = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-display", display: "swap" });
 const text = Space_Grotesk({ subsets: ["latin"], variable: "--font-text", display: "swap" });
+// Fonte condensada só para a peça demonstrativa (linguagem de arte de cardápio).
+const poster = Anton({ subsets: ["latin"], weight: "400", variable: "--font-poster", display: "swap" });
 
 const salesHost = process.env.CRIADOR_PNG_HOST?.trim().toLowerCase();
 
@@ -63,7 +65,7 @@ export default async function CriadorPngPage({
   }
 
   return (
-    <LandingMotion className={`${styles.landing} ${display.variable} ${text.variable}`}>
+    <LandingMotion className={`${styles.landing} ${display.variable} ${text.variable} ${poster.variable}`}>
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm font-black tracking-widest">O CRIADOR</span>
@@ -71,7 +73,7 @@ export default async function CriadorPngPage({
             <Image src="/criador-png/marca.png" alt="Criador PNG" fill sizes="128px" className="object-cover" />
           </div>
         </div>
-        <a href="#oferta" className="font-semibold text-red-700 underline underline-offset-4">Ver oferta</a>
+        <a href="#oferta" className="inline-flex min-h-11 items-center font-semibold text-red-700 underline underline-offset-4">Ver oferta</a>
       </header>
       <main>
         <section className={styles.hero} data-motion-hero>
@@ -82,7 +84,7 @@ export default async function CriadorPngPage({
             <p className="my-5 text-lg" data-motion="hero-fade">Um guia ilustrado, prompts e um checklist para você criar artes de divulgação no ChatGPT. Da oferta, do evento ou da ideia até a peça pronta para revisar e publicar.</p>
             <div className="flex flex-wrap items-center justify-center gap-5" data-motion="hero-fade">
               <a className={button} href="#oferta">Quero o Criador PNG · R$ 20,89</a>
-              <a className="font-semibold underline underline-offset-4" href="#demonstracao">Ver demonstração</a>
+              <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href="#demonstracao">Ver demonstração</a>
             </div>
           <figure className={styles.cover} data-motion="hero-cover">
             <Image src="/criador-png/capa.png" alt="Capa do Criador PNG com artes de alimentação, esporte e eventos ao redor de um notebook" width={1200} height={1000} sizes="(min-width: 900px) 840px, 95vw" preload />
@@ -106,20 +108,25 @@ export default async function CriadorPngPage({
             </header>
             <div className={styles.demoGrid}>
               <ol className={styles.conversation}>
-                <li data-motion="demo-step"><b>Seu briefing</b><p>Tenho um combo de hambúrguer e batata para divulgar hoje nos Stories.</p></li>
-                <li data-motion="demo-step"><b>Contexto organizado</b><p>Oferta de cardápio para celular. O objetivo é receber pedidos pelo WhatsApp.</p></li>
-                <li data-motion="demo-step"><b>Direção visual</b><p>Use a foto do combo como foco. No fundo vermelho, destaque o nome e a chamada para pedidos.</p></li>
-                <li data-motion="demo-step"><b>Refinamento</b><p>Aumente “Combo da casa” e dê mais espaço para a chamada de pedido.</p></li>
+                <li data-motion="demo-step" data-from="voce"><span className={styles.sender}>Você</span><b>Seu briefing</b><p>Tenho um combo de hambúrguer e batata para divulgar hoje nos Stories.</p></li>
+                <li data-motion="demo-step" data-from="chatgpt"><span className={styles.sender}>ChatGPT</span><b>Contexto organizado</b><p>Oferta de cardápio para celular. O objetivo é receber pedidos pelo WhatsApp.</p></li>
+                <li data-motion="demo-step" data-from="chatgpt"><span className={styles.sender}>ChatGPT</span><b>Direção visual</b><p>Use a foto do combo como foco. No fundo vermelho, destaque o nome e a chamada para pedidos.</p></li>
+                <li data-motion="demo-step" data-from="voce"><span className={styles.sender}>Você</span><b>Refinamento</b><p>Aumente “Combo da casa” e dê mais espaço para a chamada de pedido.</p></li>
               </ol>
-              <figure className={styles.finalPiece}>
-                <div className={styles.media} data-motion="demo-media">
-                  <Image src="/criador-png/combo.webp" alt="Hambúrguer com batatas fritas" fill sizes="(min-width: 700px) 45vw, 90vw" />
+              <figure className={styles.finalPiece} aria-label="Exemplo de peça: Combo da casa, peça pelo WhatsApp">
+                <div className={styles.poster}>
+                  <div className={styles.posterBg} data-motion="demo-bg" aria-hidden="true" />
+                  <div className={styles.media} data-motion="demo-media">
+                    <Image src="/criador-png/combo.webp" alt="Hambúrguer com batatas fritas" fill sizes="(min-width: 700px) 420px, 90vw" />
+                  </div>
+                  <figcaption className={styles.posterText} data-motion="demo-caption">
+                    <strong data-motion="demo-headline">
+                      <span className={styles.posterWord}>Combo</span>
+                      <span className={styles.posterScript}>da casa</span>
+                    </strong>
+                    <span className={styles.posterCta} data-motion="demo-cta">Peça pelo WhatsApp</span>
+                  </figcaption>
                 </div>
-                <figcaption data-motion="demo-caption">
-                  <span>Peça demonstrativa</span>
-                  <strong data-motion="demo-headline">Combo da casa</strong>
-                  <span>Peça pelo WhatsApp</span>
-                </figcaption>
               </figure>
             </div>
           </div>
