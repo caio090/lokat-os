@@ -47,6 +47,7 @@ const PUBLIC_PATH_PREFIXES = [
 // Entradas service-to-service que precisam chegar ao próprio guard da rota,
 // mas não devem liberar subcaminhos vizinhos por prefixo.
 const PUBLIC_EXACT_PATHS = new Set([
+  "/criador-png",
   "/api/internal/meta/campaigns", // Bearer LOKAT_META_READ_API_KEY, fail-closed dentro da rota
   "/api/internal/meta/ad-accounts", // mesmo Bearer; inventário somente leitura, sem tokens
 ]);
@@ -63,6 +64,20 @@ function redirectTo(url: string, request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
+    const salesHost = process.env.CRIADOR_PNG_HOST?.trim().toLowerCase();
+    const host = request.headers.get("host")?.split(":")[0].toLowerCase();
+
+    if (salesHost && host === salesHost) {
+        if (pathname === "/") {
+            const destination = request.nextUrl.clone();
+            destination.pathname = "/criador-png";
+            return NextResponse.rewrite(destination);
+        }
+        if (pathname === "/criador-png" || pathname.startsWith("/_next/")) {
+            return NextResponse.next();
+        }
+        return new NextResponse(null, { status: 404 });
+    }
 
   // Demo mode — no Supabase configured
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {

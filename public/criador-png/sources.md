@@ -1,0 +1,27 @@
+# Fotografias da landing Criador PNG
+
+As três fotografias foram baixadas do CDN do Pexels e recortadas para WebP de 1000 × 700. São imagens ilustrativas usadas em peças demonstrativas, sem endosso ou vínculo com clientes. A [licença do Pexels](https://www.pexels.com/license/) permite uso comercial e edição, com as restrições descritas na própria licença.
+
+| Arquivo | Origem | Crédito |
+| --- | --- | --- |
+| `combo.webp` | [Pexels, foto 1639557](https://www.pexels.com/photo/1639557/) · [arquivo de origem](https://images.pexels.com/photos/1639557/pexels-photo-1639557.jpeg) | Pexels |
+| `evento.webp` | [Pexels, foto 1763075](https://www.pexels.com/es-es/foto/gente-en-concierto-1763075/) · [arquivo de origem](https://images.pexels.com/photos/1763075/pexels-photo-1763075.jpeg) | Sebastian Ervi |
+| `cardapio.webp` | [Salada com quinoa, Pexels](https://www.pexels.com/photo/flat-lay-photography-of-vegetable-salad-on-plate-1640777/) | Ella Olsson |
+
+`capa.png` e `marca.png` são materiais de marca fornecidos pelo responsável pelo produto.
+
+`detalhe-campanha.webp`, `detalhe-caminhada.webp` e `detalhe-evento.webp` são recortes da capa enviada pelo usuário. A autoria individual das peças não foi informada. Os recortes são apresentados como detalhes do material fornecido, sem atribuição de resultados ou reivindicação de autoria.
+
+## Faixa de exemplos
+
+Peças de divulgação enviadas pelo responsável pelo produto, exibidas como referência visual. A autoria individual não foi informada. Preços, datas e ofertas impressos nas peças pertencem a elas, não ao Criador PNG. Originais fora do deploy, em `sistema-lkt/arquivos/entrada/criador-png/`.
+
+| Arquivo | Original | Versão web |
+| --- | --- | --- |
+| `04-dia-da-consciencia-negra.webp` | 1122 × 1402 | 720 × 900 |
+| `03-natacao-gracy.webp` | 1080 × 1920 | 506 × 900 |
+| `05-caminhada-conscientizacao.webp` | 1080 × 1920 | 506 × 900 |
+| `02-dia-de-jogo-athirson.webp` | 941 × 1672 | 507 × 900 |
+| `01-aniversario-duh.webp` | 1080 × 1920 | 506 × 900 |
+
+Os recortes `detalhe-*.webp` saíram da faixa (baixa resolução) e ficam na pasta só como histórico.
