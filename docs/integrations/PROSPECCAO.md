@@ -476,3 +476,18 @@ adaptador separada de `~/.lokat-prospeccao`.
 | Pedido criado pela rota real → `ponte --uma-vez` → kit real (`padaria`, Floriano, profundidade 1) | na fila → executando (preparando, coletando) → concluído em 14 s; 20 empresas, todas com endereço em Floriano; 13 com telefone; `envio: enviado false`; 0 inclusões. |
 
 Build de produção, TypeScript e lint dos arquivos alterados: sem erro.
+
+### 10.8 Produção (2026-12-16, commit `3ee24ce`)
+
+| Verificação em https://www.lokat.com.br | Resultado observado |
+|---|---|
+| Deploy | `3ee24ce` Ready, alias www.lokat.com.br. `LOKAT_PROSPECCAO_PEDIDO_SECRET` e `LOKAT_PROSPECCAO_PONTE_SECRET` no Vercel (Production, sensíveis) antes do build. |
+| `/operacional/comercial/prospeccao`, `/api/prospeccao/pedidos`, `/api/prospeccao/pedidos/x/crm` sem login | 307 para `/login`. |
+| Ponte sem assinatura / com segredo errado / assinada pelo Mac | 401 / 401 / `{ok: true, pedido: null}`. |
+| `publicar-resultado floriano-pi-sites-20261216-01` | Aceito, resumo 99 / 80 / 61 / 8 / 58 / 4. Bucket `lkt-prospeccao` criado **privado**, 0 políticas, 2 objetos; leitura pela URL pública recusada. `commercial_leads` com origem do scraper: 0. |
+
+**Não confirmado ainda**: a tela aberta por usuário autenticado no site
+oficial (não havia navegador com sessão disponível nesta sessão de
+trabalho), e uma busca criada pela tela de produção e executada pelo Mac.
+Para a fila andar, o Mac precisa estar com `adaptador.mjs ponte` rodando;
+nenhum agendamento (launchd) foi instalado.
