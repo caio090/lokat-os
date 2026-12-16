@@ -281,6 +281,20 @@ export default function HomeClient() {
   const closeModal = () => setModalOpen(false);
   const [openFaq, setOpenFaq]     = useState<number | null>(null);
 
+  // PROMPT LKT 28 (Etapa 6) — resposta discreta ao cursor na gota do hero.
+  // Só em ponteiro fino (mouse) e só sem prefers-reduced-motion; em touch
+  // ou com a preferência ativa, fica sempre em (0,0) e a transição CSS
+  // suaviza (nunca um loop de rAF).
+  const [dropTilt, setDropTilt] = useState({ x: 0, y: 0 });
+  const handleDropMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)").matches) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / rect.width - 0.5;
+    const relY = (e.clientY - rect.top) / rect.height - 0.5;
+    setDropTilt({ x: relX * 14, y: relY * 10 });
+  };
+  const handleDropMouseLeave = () => setDropTilt({ x: 0, y: 0 });
+
   const betaHref = LAUNCH_MODE.publicSignupMode === "waitlist" ? "/pre-acesso" : "/criar-conta";
   const betaLabel = LAUNCH_MODE.publicSignupMode === "waitlist" ? "Entrar na lista beta" : "Criar conta grátis";
 
@@ -302,9 +316,20 @@ export default function HomeClient() {
           </div>
         ))}
 
-        <div className="max-w-6xl mx-auto flex flex-col lg:flex-row items-center gap-12 w-full">
+        <div className="max-w-6xl mx-auto flex flex-col-reverse lg:flex-row items-center gap-8 lg:gap-12 w-full">
           {/* Text column */}
           <div className="flex-1 text-center lg:text-left">
+            {/* PROMPT LKT 28 (Etapa 5) — "para quem" explícito no hero, em
+                vez de só na seção "O que é" mais abaixo. Mesmo texto já
+                aprovado na FAQ ("Para quem serve a LOKAT OS?"), não é
+                claim nova. */}
+            <p
+              className="hero-fade-up justify-center lg:justify-start"
+              style={{ ...S.mono, display: "inline-flex", alignItems: "center", gap: ".5rem", fontSize: ".62rem", letterSpacing: ".16em", textTransform: "uppercase", color: S.accent, marginBottom: "1.1rem" }}
+            >
+              <span style={{ width: 5, height: 5, borderRadius: "50%", background: S.accent, flexShrink: 0 }} />
+              Para empresas, agências e equipes de marketing
+            </p>
             <h1
               className="hero-fade-up-d1"
               style={{ ...S.grotesk, fontSize: "clamp(2rem, 8vw, 6.2rem)", fontWeight: 700, lineHeight: 1.05, letterSpacing: "-.03em", color: S.text, marginBottom: "1.2rem", textWrap: "balance" } as React.CSSProperties}
@@ -346,22 +371,43 @@ export default function HomeClient() {
             </div>
           </div>
 
-          {/* Drop visual */}
-          <div className="relative hero-robot-in flex-shrink-0 w-full lg:w-[340px] h-[280px] lg:h-[480px] hidden lg:flex items-center justify-center">
+          {/* Drop visual — PROMPT LKT 28 (Etapa 5): antes ficava escondida
+              em telas menores que lg (hidden lg:flex); agora aparece em
+              todo tamanho, menor no celular, e vem primeiro visualmente
+              (flex-col-reverse acima) em vez de só depois do texto. */}
+          <div
+            className="relative hero-robot-in flex-shrink-0 w-full lg:w-[340px] h-[200px] sm:h-[260px] lg:h-[480px] flex items-center justify-center"
+            onMouseMove={handleDropMouseMove}
+            onMouseLeave={handleDropMouseLeave}
+            style={{ transition: "transform 0.3s ease-out" }}
+          >
             <div className="glow-pulse pointer-events-none" style={{ position: "absolute", left: "50%", top: "45%", width: "180%", height: "160%", transform: "translate(-50%, -50%)", background: "radial-gradient(ellipse at center, rgba(123,110,246,0.24) 0%, rgba(103,80,220,0.1) 38%, rgba(66,47,160,0.04) 62%, transparent 80%)", borderRadius: "999px", filter: "blur(12px)" }} />
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="absolute inset-0 hidden sm:flex items-center justify-center pointer-events-none">
               <svg width="370" height="220" viewBox="0 0 370 220" fill="none" className="orbit-slow" style={{ opacity: 0.2 }}>
                 <ellipse cx="185" cy="110" rx="170" ry="62" stroke="#7b6ef6" strokeWidth="1" strokeDasharray="5 9" />
                 <circle cx="355" cy="110" r="4" fill="#7b6ef6" className="orbit-signal" />
               </svg>
             </div>
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ transform: "rotate(58deg)" }}>
+            <div className="absolute inset-0 hidden sm:flex items-center justify-center pointer-events-none" style={{ transform: "rotate(58deg)" }}>
               <svg width="290" height="290" viewBox="0 0 290 290" fill="none" className="orbit-rev" style={{ opacity: 0.13 }}>
                 <ellipse cx="145" cy="145" rx="128" ry="46" stroke="#a855f7" strokeWidth="0.8" strokeDasharray="3 11" />
                 <circle cx="17" cy="145" r="3" fill="#a855f7" className="orbit-signal" />
               </svg>
             </div>
-            <div className="relative z-10 lk-drop-float" style={{ width: "120px", height: "158px" }}>
+            {/* Partículas leves — mesma técnica de "ponto que respira" das
+                órbitas acima (orbit-signal), só soltas perto da gota em
+                vez de presas numa elipse. */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
+              <svg width="100%" height="100%" viewBox="0 0 200 260" style={{ overflow: "visible" }}>
+                <circle cx="40"  cy="90"  r="2.2" fill="#c4baff" className="orbit-signal" style={{ animationDelay: "0.4s" }} />
+                <circle cx="165" cy="60"  r="1.6" fill="#a855f7" className="orbit-signal" style={{ animationDelay: "1.1s" }} />
+                <circle cx="150" cy="190" r="2"   fill="#7b6ef6" className="orbit-signal" style={{ animationDelay: "1.8s" }} />
+              </svg>
+            </div>
+            <div
+              className="relative z-10 lk-drop-float"
+              style={{ width: "100px", height: "132px", transform: `translate(${dropTilt.x}px, ${dropTilt.y}px)`, transition: "transform 0.3s ease-out" }}
+            >
               <svg viewBox="0 0 200 260" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: "100%", height: "100%", filter: "drop-shadow(0 0 28px rgba(123,110,246,0.55)) drop-shadow(0 0 60px rgba(123,110,246,0.2))" }}>
                 <defs>
                   <linearGradient id="dg" x1="0.3" y1="0" x2="0.7" y2="1">

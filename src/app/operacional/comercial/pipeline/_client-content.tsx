@@ -4,7 +4,6 @@ import { KanbanSquare, X, Phone, Mail, MessageCircle, CalendarDays, FileText, XC
 import { cn } from "@/lib/utils";
 import { isSupabaseConfigured, createClient } from "@/lib/supabase/client";
 import { convertLeadToClient } from "@/lib/commercial-leads/convert-to-client";
-import { ComercialSubNav } from "../_comercial-subnav";
 
 interface Lead {
   id: string;
@@ -305,7 +304,6 @@ export function PipelineContent({ leads: initial, isDemo }: { leads: Lead[]; isD
 
   return (
     <div>
-      <ComercialSubNav />
       <div className="mb-5">
         <h1 className="text-xl font-black text-gray-900 flex items-center gap-2">
           <KanbanSquare className="w-5 h-5 text-blue-600" />

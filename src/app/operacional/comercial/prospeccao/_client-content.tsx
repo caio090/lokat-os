@@ -5,7 +5,6 @@ import {
   SlidersHorizontal, UserPlus, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ComercialSubNav } from "../_comercial-subnav";
 
 // ── Tipos (espelham as rotas /api/prospeccao/*) ─────────────────────────
 
@@ -104,10 +103,10 @@ const ESTADO_ROTULO: Record<Estado, string> = {
 };
 const ESTADO_COR: Record<Estado, string> = {
   na_fila: "bg-gray-100 text-gray-700",
-  executando: "bg-blue-500/15 text-blue-300",
-  concluido: "bg-emerald-500/15 text-emerald-300",
-  falhou: "bg-red-500/15 text-red-300",
-  recusado: "bg-amber-500/15 text-amber-300",
+  executando: "bg-blue-100 text-blue-700",
+  concluido: "bg-emerald-100 text-emerald-700",
+  falhou: "bg-red-100 text-red-700",
+  recusado: "bg-amber-100 text-amber-700",
 };
 const ETAPA_PIPELINE: Record<string, string> = {
   novo_lead: "Novo lead", pre_qualificacao: "Pré-qualificação", contato_feito: "Contato feito",
@@ -195,7 +194,7 @@ function NovaBusca({ lista, onCriada, onFechar }: { lista: Lista; onCriada: (id:
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-gray-600 whitespace-nowrap bg-gray-100 px-2.5 py-1 rounded-full">{lista.limite.usadas_24h} de {lista.limite.maximo} buscas em 24 h</span>
-          <button type="button" onClick={onFechar} className="p-1.5 rounded-xl text-gray-500 hover:bg-white/10" aria-label="Fechar nova busca"><X className="w-4 h-4" /></button>
+          <button type="button" onClick={onFechar} className="p-1.5 rounded-xl text-gray-500 hover:bg-gray-100" aria-label="Fechar nova busca"><X className="w-4 h-4" /></button>
         </div>
       </div>
 
@@ -252,7 +251,7 @@ function NovaBusca({ lista, onCriada, onFechar }: { lista: Lista; onCriada: (id:
       </div>
 
       {(erro || bloqueio) && (
-        <p className={cn("text-sm font-medium", erro ? "text-red-400" : "text-amber-400")}>{erro || bloqueio}</p>
+        <p className={cn("text-sm font-medium", erro ? "text-red-600" : "text-amber-600")}>{erro || bloqueio}</p>
       )}
 
       <button
@@ -323,9 +322,9 @@ const DIAG_ROTULO: Record<EstadoDiag, string> = {
 };
 const DIAG_COR: Record<EstadoDiag, string> = {
   aguardando: "bg-gray-100 text-gray-700",
-  em_analise: "bg-blue-500/15 text-blue-300",
-  concluido: "bg-emerald-500/15 text-emerald-300",
-  falhou: "bg-red-500/15 text-red-300",
+  em_analise: "bg-blue-100 text-blue-700",
+  concluido: "bg-emerald-100 text-emerald-700",
+  falhou: "bg-red-100 text-red-700",
 };
 
 function SeloDiagnostico({ d }: { d: Diagnostico }) {
@@ -343,14 +342,14 @@ function LinhaDiagnostico({ leadId, acoes }: { leadId: string; acoes: AcoesDiagn
   return (
     <div className="pl-7 flex flex-wrap items-center gap-2 text-xs">
       {d ? <SeloDiagnostico d={d} /> : <span className="text-gray-500">Sem diagnóstico do OpenBot</span>}
-      {d?.estado === "falhou" && d.motivo && <span className="text-red-400 font-medium">{d.motivo}</span>}
+      {d?.estado === "falhou" && d.motivo && <span className="text-red-600 font-medium">{d.motivo}</span>}
       {!d && (
-        <button type="button" disabled={ocupado} onClick={() => void acoes.agir(leadId, "pedir")} className="inline-flex items-center gap-1 font-bold text-blue-400 hover:underline disabled:opacity-50">
+        <button type="button" disabled={ocupado} onClick={() => void acoes.agir(leadId, "pedir")} className="inline-flex items-center gap-1 font-bold text-blue-600 hover:underline disabled:opacity-50">
           {ocupado ? <Loader2 className="w-3 h-3 animate-spin" /> : <Bot className="w-3.5 h-3.5" />} Pedir diagnóstico
         </button>
       )}
       {d?.estado === "falhou" && (
-        <button type="button" disabled={ocupado} onClick={() => void acoes.agir(leadId, "tentar_novamente")} className="inline-flex items-center gap-1 font-bold text-blue-400 hover:underline disabled:opacity-50">
+        <button type="button" disabled={ocupado} onClick={() => void acoes.agir(leadId, "tentar_novamente")} className="inline-flex items-center gap-1 font-bold text-blue-600 hover:underline disabled:opacity-50">
           {ocupado ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />} Tentar de novo
         </button>
       )}
@@ -385,7 +384,7 @@ function PainelDiagnosticos({ lista, erro, acoes }: { lista: Diagnostico[] | nul
     <section className="bg-white border border-gray-200 rounded-2xl overflow-hidden" aria-label="Diagnósticos do OpenBot">
       <div className="px-4 pt-3 pb-2 border-b border-gray-100 space-y-2.5">
         <div>
-          <h2 className="text-sm font-black text-gray-900 flex items-center gap-1.5"><Bot className="w-4 h-4 text-blue-400" /> Diagnósticos do OpenBot</h2>
+          <h2 className="text-sm font-black text-gray-900 flex items-center gap-1.5"><Bot className="w-4 h-4 text-blue-600" /> Diagnósticos do OpenBot</h2>
           <p className="text-xs text-gray-600 mt-0.5">O agente Comercial analisa a empresa e grava um rascunho no lead do CRM. Nenhuma mensagem é enviada à empresa.</p>
         </div>
         <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="Situação dos diagnósticos">
@@ -398,7 +397,7 @@ function PainelDiagnosticos({ lista, erro, acoes }: { lista: Diagnostico[] | nul
               onClick={() => setGrupoEscolhido(g)}
               className={cn(
                 "flex flex-col items-center gap-0.5 px-1 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors",
-                grupo === g ? "bg-blue-600 text-white" : "text-gray-600 hover:text-gray-900 hover:bg-white/5",
+                grupo === g ? "bg-blue-600 text-white" : "text-gray-600 hover:text-gray-900 hover:bg-gray-50",
               )}
             >
               <span className="flex items-center gap-1"><span className={cn("w-2 h-2 rounded-full", ponto)} aria-hidden />{rotulo}</span>
@@ -407,7 +406,7 @@ function PainelDiagnosticos({ lista, erro, acoes }: { lista: Diagnostico[] | nul
           ))}
         </div>
       </div>
-      {erro && <p className="p-4 text-sm text-red-400 font-medium">{erro}</p>}
+      {erro && <p className="p-4 text-sm text-red-600 font-medium">{erro}</p>}
       {lista && lista.length === 0 && <p className="p-4 text-sm text-gray-600">Nenhum diagnóstico pedido ainda. Marque &quot;Já pedir diagnóstico&quot; ao adicionar ao CRM ou use &quot;Pedir diagnóstico&quot; numa empresa que já está no CRM.</p>}
       {lista && lista.length > 0 && doGrupo.length === 0 && (
         <p className="p-4 text-sm text-gray-600">
@@ -426,39 +425,39 @@ function PainelDiagnosticos({ lista, erro, acoes }: { lista: Diagnostico[] | nul
             {d.estado === "em_analise" && <p className="text-xs text-gray-600">{d.etapa ?? "em análise"} · atualizado {dataHora(d.atualizado_em)}</p>}
             {d.estado === "falhou" && (
               <div className="flex flex-wrap items-center gap-3">
-                <p className="text-sm text-red-400 font-medium">{d.motivo ?? "Sem motivo informado."}</p>
-                <button type="button" disabled={acoes.ocupado === d.lead_id} onClick={() => void acoes.agir(d.lead_id, "tentar_novamente")} className="inline-flex items-center gap-1 text-sm font-bold text-blue-400 hover:underline disabled:opacity-50">
+                <p className="text-sm text-red-600 font-medium">{d.motivo ?? "Sem motivo informado."}</p>
+                <button type="button" disabled={acoes.ocupado === d.lead_id} onClick={() => void acoes.agir(d.lead_id, "tentar_novamente")} className="inline-flex items-center gap-1 text-sm font-bold text-blue-600 hover:underline disabled:opacity-50">
                   <RotateCcw className="w-3.5 h-3.5" /> Tentar de novo
                 </button>
               </div>
             )}
             {d.estado === "concluido" && d.resultado && (
               <>
-                <button type="button" onClick={() => setAberto(aberto === d.diagnostico_id ? null : d.diagnostico_id)} className="text-sm font-bold text-blue-400 hover:underline inline-flex items-center gap-1">
+                <button type="button" onClick={() => setAberto(aberto === d.diagnostico_id ? null : d.diagnostico_id)} className="text-sm font-bold text-blue-600 hover:underline inline-flex items-center gap-1">
                   <ChevronDown className={cn("w-4 h-4 transition-transform", aberto === d.diagnostico_id && "rotate-180")} />
                   {aberto === d.diagnostico_id ? "Esconder diagnóstico" : "Ver diagnóstico"}
                 </button>
                 {aberto === d.diagnostico_id && (
                   <div className="grid gap-3 text-sm">
-                    <div className="border border-emerald-500/40 rounded-xl p-3 space-y-1.5">
-                      <p className="text-xs font-black uppercase tracking-wide text-emerald-400">Encontrado</p>
+                    <div className="border border-emerald-200 rounded-xl p-3 space-y-1.5">
+                      <p className="text-xs font-black uppercase tracking-wide text-emerald-600">Encontrado</p>
                       {d.resultado.encontrado.length === 0 && <p className="text-gray-500 text-xs">Nada verificado.</p>}
                       {d.resultado.encontrado.map((x, i) => (
                         <p key={i} className="text-gray-800">
                           {x.fato}{" "}
                           {/^https?:/.test(x.fonte)
-                            ? <a href={x.fonte} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline text-xs">fonte</a>
+                            ? <a href={x.fonte} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">fonte</a>
                             : <span className="text-gray-500 text-xs">({x.fonte})</span>}
                         </p>
                       ))}
                     </div>
                     <div className="border border-amber-500/40 rounded-xl p-3 space-y-1.5">
-                      <p className="text-xs font-black uppercase tracking-wide text-amber-400">Precisa confirmar</p>
+                      <p className="text-xs font-black uppercase tracking-wide text-amber-600">Precisa confirmar</p>
                       {d.resultado.a_confirmar.length === 0 && <p className="text-gray-500 text-xs">Nada pendente.</p>}
                       {d.resultado.a_confirmar.map((x, i) => <p key={i} className="text-gray-800">{x}</p>)}
                     </div>
                     <div className="border border-blue-500/40 rounded-xl p-3 space-y-1.5">
-                      <p className="text-xs font-black uppercase tracking-wide text-blue-400">Sugestão do agente</p>
+                      <p className="text-xs font-black uppercase tracking-wide text-blue-600">Sugestão do agente</p>
                       <p className="text-gray-800"><span className="font-bold">Diagnóstico:</span> {d.resultado.sugestao.diagnostico}</p>
                       <p className="text-gray-800"><span className="font-bold">Abordagem:</span> {d.resultado.sugestao.abordagem}</p>
                     </div>
@@ -501,7 +500,7 @@ function CartaoEmpresa({
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-black text-gray-900 text-sm">{e.nome}</p>
             {e.incluida ? (
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
                 {e.incluida.resultado === "criado" ? "Incluída no CRM" : "Já estava no CRM"}
               </span>
             ) : e.no_crm ? (
@@ -509,13 +508,13 @@ function CartaoEmpresa({
                 Já no CRM · {ETAPA_PIPELINE[e.no_crm.pipeline_stage ?? ""] ?? e.no_crm.pipeline_stage ?? "—"}
               </span>
             ) : (
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300">Fora do CRM</span>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Fora do CRM</span>
             )}
           </div>
           <p className="text-xs text-gray-600 mt-0.5">
-            {e.categoria ?? <span className="text-amber-400 font-medium">categoria pendente</span>}
+            {e.categoria ?? <span className="text-amber-600 font-medium">categoria pendente</span>}
             {" · "}
-            {e.endereco ?? <span className="text-amber-400 font-medium">endereço pendente</span>}
+            {e.endereco ?? <span className="text-amber-600 font-medium">endereço pendente</span>}
           </p>
         </div>
         <button
@@ -523,7 +522,7 @@ function CartaoEmpresa({
           onClick={onAlternarRevisao}
           aria-label={revisao ? `Desmarcar ${e.nome}` : `Marcar ${e.nome} para olhar depois`}
           title="Marcar para olhar depois (só você vê esta marca)"
-          className={cn("p-1.5 rounded-xl shrink-0", revisao ? "text-amber-400 bg-amber-500/15" : "text-gray-300 hover:text-gray-500 hover:bg-white/5")}
+          className={cn("p-1.5 rounded-xl shrink-0", revisao ? "text-amber-600 bg-amber-100" : "text-gray-400 hover:text-gray-500 hover:bg-gray-50")}
         >
           <Flag className="w-4 h-4" />
         </button>
@@ -531,9 +530,9 @@ function CartaoEmpresa({
 
       <div className="grid sm:grid-cols-2 gap-3 pl-7 text-sm">
         <div className="space-y-1">
-          <p className="text-gray-800">{e.telefone ?? <span className="text-amber-400 font-medium">telefone pendente</span>}</p>
+          <p className="text-gray-800">{e.telefone ?? <span className="text-amber-600 font-medium">telefone pendente</span>}</p>
           {e.whatsapp && (
-            <a href={e.whatsapp} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-400 hover:underline block" title="Abre o WhatsApp; nada é enviado automaticamente">
+            <a href={e.whatsapp} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-600 hover:underline block" title="Abre o WhatsApp; nada é enviado automaticamente">
               celular · WhatsApp não confirmado
             </a>
           )}
@@ -541,25 +540,25 @@ function CartaoEmpresa({
         </div>
         <div className="space-y-1">
           {e.site
-            ? <a href={e.site} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline inline-flex items-center gap-1 text-sm">{dominio(e.site)} <ExternalLink className="w-3.5 h-3.5" /></a>
+            ? <a href={e.site} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline inline-flex items-center gap-1 text-sm">{dominio(e.site)} <ExternalLink className="w-3.5 h-3.5" /></a>
             : <span className="text-gray-500 text-sm">site não encontrado</span>}
           {e.redes.instagram
-            ? <a href={e.redes.instagram} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline inline-flex items-center gap-1 text-xs">Instagram <ExternalLink className="w-3 h-3" /></a>
+            ? <a href={e.redes.instagram} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline inline-flex items-center gap-1 text-xs">Instagram <ExternalLink className="w-3 h-3" /></a>
             : <p className="text-xs text-gray-500">Instagram não encontrado</p>}
-          <p className={cn("text-xs", anuncia(e) ? "text-violet-400 font-bold" : e.sinais ? "text-gray-500" : "text-amber-400")}>
+          <p className={cn("text-xs", anuncia(e) ? "text-violet-600 font-bold" : e.sinais ? "text-gray-500" : "text-amber-600")}>
             {sinaisTexto(e.sinais)}
           </p>
           <p className="text-xs text-gray-500">
             {e.nota_google !== null ? `★ ${e.nota_google.toLocaleString("pt-BR")}` : "sem nota no Google"}{e.avaliacoes !== null ? ` · ${e.avaliacoes} avaliações` : ""}
             {e.google_maps && (
-              <> · <a href={e.google_maps} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline inline-flex items-center gap-0.5">Google Maps <ExternalLink className="w-3 h-3" /></a></>
+              <> · <a href={e.google_maps} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline inline-flex items-center gap-0.5">Google Maps <ExternalLink className="w-3 h-3" /></a></>
             )}
           </p>
         </div>
       </div>
 
       {e.pendencias.length > 0 && (
-        <ul className="text-xs text-amber-400 pl-7 space-y-0.5">
+        <ul className="text-xs text-amber-600 pl-7 space-y-0.5">
           {e.pendencias.map((p) => <li key={p}>• {p}</li>)}
         </ul>
       )}
@@ -688,18 +687,18 @@ function Resultado({ detalhe, onAtualizar, acoes }: { detalhe: Detalhe; onAtuali
       <p className="text-xs text-gray-500">
         * WhatsApp = número de celular encontrado. Não confirma que a empresa atende por WhatsApp.
         {" "}Sinal de anúncio = Pixel Meta ou Google Ads encontrado no site.
-        {divergente && <span className="text-amber-400"> O resumo informado pelo adaptador difere da contagem desta tela; vale a contagem da tela.</span>}
-        {!res.duplicados_verificados && <span className="text-amber-400"> Não foi possível checar duplicados no CRM agora.</span>}
+        {divergente && <span className="text-amber-600"> O resumo informado pelo adaptador difere da contagem desta tela; vale a contagem da tela.</span>}
+        {!res.duplicados_verificados && <span className="text-amber-600"> Não foi possível checar duplicados no CRM agora.</span>}
       </p>
 
       {retorno && (
-        <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 text-sm text-emerald-300 space-y-1">
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-sm text-emerald-600 space-y-1">
           <p className="font-bold flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Inclusão no CRM concluída</p>
           <p>{retorno.resumo.criados} criadas em Novo lead · {retorno.resumo.duplicados} já estavam no CRM · {retorno.resumo.falhas} falharam · {retorno.resumo.recusados} recusadas</p>
           {retorno.diagnosticos && retorno.diagnosticos.pedidos > 0 && <p>{retorno.diagnosticos.pedidos} {retorno.diagnosticos.pedidos === 1 ? "diagnóstico pedido" : "diagnósticos pedidos"} ao OpenBot. Acompanhe em &quot;Diagnósticos do OpenBot&quot;.</p>}
-          {retorno.diagnosticos && retorno.diagnosticos.falhas.length > 0 && <p className="text-red-400">Diagnóstico não pedido para: {retorno.diagnosticos.falhas.join(", ")}. Use &quot;Pedir diagnóstico&quot; no cartão.</p>}
+          {retorno.diagnosticos && retorno.diagnosticos.falhas.length > 0 && <p className="text-red-600">Diagnóstico não pedido para: {retorno.diagnosticos.falhas.join(", ")}. Use &quot;Pedir diagnóstico&quot; no cartão.</p>}
           {retorno.itens.filter((i) => i.resultado === "falhou" || i.resultado === "recusado").map((i) => (
-            <p key={i.nome} className="text-red-400">{i.nome}: {i.erro}</p>
+            <p key={i.nome} className="text-red-600">{i.nome}: {i.erro}</p>
           ))}
         </div>
       )}
@@ -739,11 +738,11 @@ function Resultado({ detalhe, onAtualizar, acoes }: { detalhe: Detalhe; onAtuali
               aria-expanded={maisFiltros}
             >
               <SlidersHorizontal className="w-4 h-4" /> Mais filtros
-              {filtrosDetalhadosAtivos > 0 && <span className="text-[11px] font-bold bg-blue-500/15 text-blue-300 rounded-full px-1.5 py-0.5">{filtrosDetalhadosAtivos}</span>}
+              {filtrosDetalhadosAtivos > 0 && <span className="text-[11px] font-bold bg-blue-100 text-blue-700 rounded-full px-1.5 py-0.5">{filtrosDetalhadosAtivos}</span>}
               <ChevronDown className={cn("w-4 h-4 transition-transform", maisFiltros && "rotate-180")} />
             </button>
             {totalFiltrosAtivos > 0 && (
-              <button type="button" onClick={limparFiltros} className="flex items-center gap-1 text-sm font-bold text-blue-400 hover:underline">
+              <button type="button" onClick={limparFiltros} className="flex items-center gap-1 text-sm font-bold text-blue-600 hover:underline">
                 <X className="w-3.5 h-3.5" /> Limpar filtros ({totalFiltrosAtivos})
               </button>
             )}
@@ -803,7 +802,7 @@ function Resultado({ detalhe, onAtualizar, acoes }: { detalhe: Detalhe; onAtuali
         {visiveis.length === 0 && (
           <div className="bg-white border border-dashed border-gray-300 rounded-2xl p-8 text-center text-sm text-gray-500">
             Nenhuma empresa com esses filtros.{" "}
-            {totalFiltrosAtivos > 0 && <button type="button" onClick={limparFiltros} className="text-blue-400 font-bold hover:underline">Limpar filtros</button>}
+            {totalFiltrosAtivos > 0 && <button type="button" onClick={limparFiltros} className="text-blue-600 font-bold hover:underline">Limpar filtros</button>}
           </div>
         )}
       </div>
@@ -812,7 +811,7 @@ function Resultado({ detalhe, onAtualizar, acoes }: { detalhe: Detalhe; onAtuali
         <div className="sticky bottom-3 z-10 bg-gray-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xl">
           <span className="text-sm font-semibold">{selecao.size} {selecao.size === 1 ? "empresa selecionada" : "empresas selecionadas"}</span>
           <div className="flex gap-2">
-            <button type="button" onClick={() => setSelecao(new Set())} className="text-sm font-bold px-3 py-2.5 rounded-xl hover:bg-white/10">Limpar</button>
+            <button type="button" onClick={() => setSelecao(new Set())} className="text-sm font-bold px-3 py-2.5 rounded-xl hover:bg-gray-100">Limpar</button>
             <button type="button" onClick={() => setConfirmando(true)} className={cn("flex items-center gap-1.5 text-sm font-bold px-4 py-2.5 rounded-xl", btnPrimarioCls)}>
               <UserPlus className="w-4 h-4" /> Adicionar ao CRM
             </button>
@@ -825,7 +824,7 @@ function Resultado({ detalhe, onAtualizar, acoes }: { detalhe: Detalhe; onAtuali
           <div role="dialog" aria-modal="true" className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[85vh] overflow-y-auto" onClick={(ev) => ev.stopPropagation()}>
             <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-gray-100">
               <h2 className="text-base font-black text-gray-900">Adicionar {selecionadas.length} ao CRM?</h2>
-              <button onClick={() => setConfirmando(false)} disabled={gravando} className="p-1.5 rounded-xl hover:bg-white/10"><X className="w-4 h-4" /></button>
+              <button onClick={() => setConfirmando(false)} disabled={gravando} className="p-1.5 rounded-xl hover:bg-gray-100"><X className="w-4 h-4" /></button>
             </div>
             <div className="p-5 space-y-3 text-sm text-gray-700">
               <p>Cada empresa entra em <b>Novo lead</b> no pipeline comercial. Se o telefone ou o e-mail já estiver no CRM, nada é duplicado.</p>
@@ -840,9 +839,9 @@ function Resultado({ detalhe, onAtualizar, acoes }: { detalhe: Detalhe; onAtuali
                   <span className="text-gray-500">Ninguém é contatado: o OpenBot só prepara um diagnóstico e uma sugestão de abordagem para o time revisar.</span>
                 </span>
               </label>
-              {erro && <p className="text-red-400 font-medium">{erro}</p>}
+              {erro && <p className="text-red-600 font-medium">{erro}</p>}
               <div className="flex gap-2 pt-1">
-                <button type="button" onClick={() => setConfirmando(false)} disabled={gravando} className="flex-1 text-sm font-bold py-2.5 border border-gray-200 rounded-xl text-gray-700 hover:bg-white/5">Cancelar</button>
+                <button type="button" onClick={() => setConfirmando(false)} disabled={gravando} className="flex-1 text-sm font-bold py-2.5 border border-gray-200 rounded-xl text-gray-700 hover:bg-gray-50">Cancelar</button>
                 <button type="button" onClick={incluir} disabled={gravando} className={cn("flex-1 flex items-center justify-center gap-1.5 text-sm font-bold py-2.5 rounded-xl disabled:opacity-60", btnPrimarioCls)}>
                   {gravando ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />} Confirmar inclusão
                 </button>
@@ -954,17 +953,16 @@ export function ProspeccaoContent() {
   const numeros: { rotulo: string; valor: number | string; destaque?: string; dica: string }[] = lista ? [
     { rotulo: "Buscas em andamento", valor: lista.pedidos.filter((x) => x.estado === "na_fila" || x.estado === "executando").length, dica: "na fila ou rodando no Mac" },
     { rotulo: "Empresas na última busca", valor: ultimaConcluida?.resumo?.empresas ?? "—", dica: ultimaConcluida ? `${ultimaConcluida.resumo?.prontas_para_crm ?? 0} com telefone ou e-mail` : "nenhuma concluída" },
-    { rotulo: "Diagnósticos em andamento", valor: diagEm(["aguardando", "em_analise"]), destaque: "text-blue-300", dica: "o OpenBot está analisando" },
-    { rotulo: "Para revisar", valor: diagEm(["concluido"]), destaque: "text-emerald-300", dica: "diagnóstico pronto no lead" },
-    { rotulo: "Falharam", valor: diagEm(["falhou"]), destaque: "text-red-300", dica: "precisam de nova tentativa" },
+    { rotulo: "Diagnósticos em andamento", valor: diagEm(["aguardando", "em_analise"]), destaque: "text-blue-600", dica: "o OpenBot está analisando" },
+    { rotulo: "Para revisar", valor: diagEm(["concluido"]), destaque: "text-emerald-600", dica: "diagnóstico pronto no lead" },
+    { rotulo: "Falharam", valor: diagEm(["falhou"]), destaque: "text-red-600", dica: "precisam de nova tentativa" },
   ] : [];
 
   return (
     <div className="space-y-5 max-w-7xl text-gray-900">
-      <ComercialSubNav />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-black text-gray-900 flex items-center gap-2"><MapPinned className="w-5 h-5 text-blue-400" /> Prospecção</h1>
+          <h1 className="text-xl font-black text-gray-900 flex items-center gap-2"><MapPinned className="w-5 h-5 text-blue-600" /> Prospecção</h1>
           <p className="text-sm text-gray-600 mt-0.5">Encontre empresas por cidade e termo, revise e escolha quem entra no pipeline comercial.</p>
         </div>
         <div className="flex items-center gap-2">
@@ -973,13 +971,13 @@ export function ProspeccaoContent() {
               <Plus className="w-4 h-4" /> Nova busca
             </button>
           )}
-          <button type="button" onClick={() => { void carregarLista(); void carregarDiagnosticos(); if (selecionado) void carregarDetalhe(selecionado); }} className="p-2.5 rounded-xl hover:bg-white/10 text-gray-500" aria-label="Atualizar">
+          <button type="button" onClick={() => { void carregarLista(); void carregarDiagnosticos(); if (selecionado) void carregarDetalhe(selecionado); }} className="p-2.5 rounded-xl hover:bg-gray-100 text-gray-500" aria-label="Atualizar">
             <RefreshCw className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {erroLista && <p className="text-sm text-red-400 font-medium flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {erroLista}</p>}
+      {erroLista && <p className="text-sm text-red-600 font-medium flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {erroLista}</p>}
       {!lista && !erroLista && <p className="text-sm text-gray-500 flex items-center gap-1.5"><Loader2 className="w-4 h-4 animate-spin" /> Carregando…</p>}
 
       {lista && mostrarNova && (
@@ -1015,8 +1013,8 @@ export function ProspeccaoContent() {
                       onClick={() => setSelecionado(x.pedido_id)}
                       aria-current={selecionado === x.pedido_id ? "true" : undefined}
                       className={cn(
-                        "w-full text-left px-4 py-3 space-y-1 hover:bg-white/5 border-l-2 border-transparent",
-                        selecionado === x.pedido_id && "bg-blue-500/15 border-blue-400",
+                        "w-full text-left px-4 py-3 space-y-1 hover:bg-gray-50 border-l-2 border-transparent",
+                        selecionado === x.pedido_id && "bg-blue-50 border-blue-300",
                       )}
                     >
                       <span className="flex items-center gap-2">
@@ -1039,7 +1037,7 @@ export function ProspeccaoContent() {
           </aside>
 
           <div className="min-w-0 space-y-4">
-            {erroDetalhe && <p className="text-sm text-red-400 font-medium">{erroDetalhe}</p>}
+            {erroDetalhe && <p className="text-sm text-red-600 font-medium">{erroDetalhe}</p>}
             {!p && !erroDetalhe && lista.pedidos.length > 0 && (
               <p className="text-sm text-gray-600 flex items-center gap-1.5"><Loader2 className="w-4 h-4 animate-spin" /> Abrindo a busca…</p>
             )}
@@ -1068,11 +1066,11 @@ export function ProspeccaoContent() {
                       </p>
                     </div>
                   )}
-                  {(p.estado === "falhou" || p.estado === "recusado") && <p className="text-sm text-red-400 font-medium">{p.motivo ?? "Sem motivo informado."}</p>}
+                  {(p.estado === "falhou" || p.estado === "recusado") && <p className="text-sm text-red-600 font-medium">{p.motivo ?? "Sem motivo informado."}</p>}
                 </div>
 
                 {p.estado === "concluido" && detalhe?.resultado && <Resultado key={p.pedido_id} detalhe={detalhe} acoes={acoesDiag} onAtualizar={() => { if (selecionado) void carregarDetalhe(selecionado); void carregarDiagnosticos(); }} />}
-                {p.estado === "concluido" && !detalhe?.resultado && !carregandoDetalhe && <p className="text-sm text-amber-400 font-medium">Busca concluída, mas o resultado ainda não está disponível.</p>}
+                {p.estado === "concluido" && !detalhe?.resultado && !carregandoDetalhe && <p className="text-sm text-amber-600 font-medium">Busca concluída, mas o resultado ainda não está disponível.</p>}
               </section>
             )}
           </div>

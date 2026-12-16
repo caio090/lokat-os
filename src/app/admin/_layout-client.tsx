@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bell, ArrowLeft, CheckSquare,
-  UserRoundPlus, X, UsersRound, Activity, Target,
+  UserRoundPlus, X, UsersRound, Activity, Target, Sun, Moon,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -22,6 +22,7 @@ import { ACTIVE_CLIENT_KEY, ACTIVE_CLIENT_NAME_KEY } from "@/lib/active-client";
 import { cn } from "@/lib/utils";
 import { V1_PROGRESS, getDaysRemainingV1, PROJECT_DEADLINE_V1 } from "@/lib/project-status";
 import { ShellPageTransition } from "@/components/shell-page-transition";
+import { useThemePreference } from "@/lib/theme/use-theme-preference";
 // getDaysRemainingV1 uses Date.now() — must not be called during SSR to avoid React #418
 
 // ── Admin notification helpers ────────────────────────────────
@@ -84,6 +85,7 @@ interface Props {
 }
 
 export function AdminLayoutShell({ children, previewContext, initialUserRole, initialAccountType = null }: Props) {
+  const { theme, toggleTheme } = useThemePreference();
   const [userName,         setUserName]         = useState("Admin");
   const [initials,         setInitials]         = useState("A");
   // No setter: role comes exclusively from the server-resolved prop and
@@ -347,7 +349,7 @@ export function AdminLayoutShell({ children, previewContext, initialUserRole, in
   const badges = pendingTeamCount > 0 ? { "/admin/equipe": pendingTeamCount } : undefined;
 
   return (
-    <div ref={spotlightRef} className={cn("lk-dark flex h-screen overflow-hidden bg-gray-50 relative", isInicioPage && "lk-spotlight")}>
+    <div ref={spotlightRef} className={cn("flex h-screen overflow-hidden bg-gray-50 relative", theme === "dark" && "lk-dark", isInicioPage && "lk-spotlight")}>
       {isInicioPage && (
         <div
           className="pointer-events-none fixed inset-0 z-40 transition-opacity duration-300"
@@ -386,6 +388,22 @@ export function AdminLayoutShell({ children, previewContext, initialUserRole, in
           </div>
 
           <div className="flex items-center gap-2 md:gap-3">
+            {/* Tema claro/noturno */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className={cn(
+                "p-2 rounded-xl transition-colors",
+                isInicioPage ? "hover:bg-white/10" : "hover:bg-gray-50"
+              )}
+              aria-label={theme === "dark" ? "Mudar para tema claro" : "Mudar para tema noturno"}
+              title={theme === "dark" ? "Tema noturno — clique para claro" : "Tema claro — clique para noturno"}
+            >
+              {theme === "dark"
+                ? <Moon className={cn("w-4 h-4", isInicioPage ? "text-white/70" : "text-gray-500")} />
+                : <Sun className={cn("w-4 h-4", isInicioPage ? "text-white/70" : "text-gray-500")} />}
+            </button>
+
             {/* Admin notification bell — matches client pattern */}
             <div ref={bellRef} className="relative">
               <button

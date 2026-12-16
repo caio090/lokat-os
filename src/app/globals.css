@@ -62,7 +62,6 @@ body {
 .safe-area-pb { padding-bottom: env(safe-area-inset-bottom, 0px); }
 .safe-area-pt { padding-top: env(safe-area-inset-top, 0px); }
 
-/* prefers-reduced-motion: not applied — all animations run regardless of OS setting */
 
 /* ── Antes/Depois hover glow ────────────────────────────────── */
 .lk-antes-card {
@@ -309,6 +308,10 @@ body {
   .orbit-slow { animation-duration: 120s; }
   .orbit-rev  { animation-duration: 180s; }
   .orbit-signal { animation: none; }
+  /* PROMPT LKT 28 (Etapa 6) — achado real: a gota do hero continuava
+     subindo/descendo infinitamente mesmo com reduced-motion ativo; as
+     outras animações do hero já paravam, esta tinha ficado de fora. */
+  .lk-drop-float { animation: none; }
   .lk-ticker-track,
   .lk-scroll-track {
     animation: none;
@@ -501,6 +504,17 @@ body {
 .lk-dark .divide-gray-50  > * { border-color: #1a1a24 !important; }
 .lk-dark .divide-gray-100 > * { border-color: var(--lk-border) !important; }
 .lk-dark .divide-y > * { border-color: var(--lk-border) !important; }
+
+/* PROMPT LKT 28 (Etapa 4) — achado real: hover:bg-gray-50/100/200 aparece
+   mais de 140 vezes em /admin e /operacional, mas o override acima nunca
+   cobriu variante de pseudo-classe (só .bg-gray-100, não
+   .hover\:bg-gray-100:hover) — passar o mouse em qualquer linha de tabela,
+   item de lista ou botão secundário acendia um flash quase branco sobre o
+   fundo escuro. Vale tanto pro tema noturno de sempre quanto pro novo
+   toggle de tema claro. */
+.lk-dark .hover\:bg-gray-50:hover  { background-color: #0f0f18 !important; }
+.lk-dark .hover\:bg-gray-100:hover { background-color: #1a1a26 !important; }
+.lk-dark .hover\:bg-gray-200:hover { background-color: #252535 !important; }
 
 /* PROMPT LKT 26 (Etapa 6/7) — achado real: badges, cartões de aviso e links
    coloridos em /admin e /operacional usam classes de modo claro (bg-X-50/100,

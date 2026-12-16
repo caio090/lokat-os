@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState, useRef, useCallback } from "react";
-import { Bell, Search, ClipboardList, X, Clock3, ChevronRight } from "lucide-react";
+import { Bell, Search, ClipboardList, X, Clock3, ChevronRight, ArrowLeft, Sun, Moon } from "lucide-react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { MobileBottomNav } from "@/components/mobile-nav";
 import { isSupabaseConfigured, createClient } from "@/lib/supabase/client";
 import { performSignOut } from "@/lib/sign-out";
-import { formatRoleDisplay, ROLE_DEPARTMENT_FILTER } from "@/lib/access-control";
+import { formatRoleDisplay, ROLE_DEPARTMENT_FILTER, getRoleHome } from "@/lib/access-control";
+import { useThemePreference } from "@/lib/theme/use-theme-preference";
 import { normalizeStatus, STATUS_LABELS, isTaskOverdue, fmtTaskDate, ACTIVE_STATUS_EXCLUDE } from "@/lib/operational-tasks";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -44,6 +45,7 @@ interface Props {
 }
 
 export function OperacionalLayoutShell({ children }: Props) {
+  const { theme, toggleTheme } = useThemePreference();
   const [userName,    setUserName]    = useState("Equipe");
   const [initials,    setInitials]    = useState("EQ");
   const [roleDisplay, setRoleDisplay] = useState("Operacional");
@@ -167,6 +169,16 @@ export function OperacionalLayoutShell({ children }: Props) {
     });
   };
 
+  // PROMPT LKT 28 (Etapa 2) — quem chega aqui pelo link "Prospecção" do
+  // menu admin (ou qualquer outro atalho) é teleportado pro shell
+  // operacional, que tem logo/menu próprios. O logo deste shell já leva
+  // a /operacional/dashboard (home real de quem trabalha só aqui) — mas
+  // para admin/super_admin isso não é "o painel principal da LOKAT" que
+  // a pessoa esperava. Mostra esse link extra só quando a home real do
+  // papel fica fora do operacional.
+  const roleHome = getRoleHome(primaryRole);
+  const panelPrincipalHref = roleHome.startsWith("/operacional") ? null : roleHome;
+
   const COMERCIAL_ROLES = new Set(["comercial", "sdr", "closer"]);
   const hasComercial = COMERCIAL_ROLES.has(primaryRole);
 
@@ -179,7 +191,7 @@ export function OperacionalLayoutShell({ children }: Props) {
   ];
 
   return (
-    <div className="lk-dark flex h-screen overflow-hidden bg-gray-50">
+    <div className={cn("flex h-screen overflow-hidden bg-gray-50", theme === "dark" && "lk-dark")}>
       <div className="hidden md:flex">
         <AppSidebar
           variant="operacional"
@@ -192,17 +204,40 @@ export function OperacionalLayoutShell({ children }: Props) {
 
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         {/* Header */}
-        <header className="h-14 bg-white border-b border-gray-100 flex items-center justify-between px-4 md:px-6 flex-shrink-0">
-          {/* Search */}
-          <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 w-48 md:w-64">
-            <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
-            <input
-              placeholder="Buscar..."
-              className="text-sm bg-transparent outline-none text-gray-600 placeholder-gray-400 w-full"
-            />
+        <header className="h-14 bg-white border-b border-gray-100 flex items-center justify-between px-4 md:px-6 flex-shrink-0 gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            {panelPrincipalHref && (
+              <Link
+                href={panelPrincipalHref}
+                className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900 flex-shrink-0 border border-gray-200 rounded-xl px-3 py-2 hover:bg-gray-50 transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Painel principal</span>
+              </Link>
+            )}
+
+            {/* Search */}
+            <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 w-40 md:w-64 min-w-0">
+              <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
+              <input
+                placeholder="Buscar..."
+                className="text-sm bg-transparent outline-none text-gray-600 placeholder-gray-400 w-full min-w-0"
+              />
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Tema claro/noturno */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 rounded-xl hover:bg-gray-50 transition-colors"
+              aria-label={theme === "dark" ? "Mudar para tema claro" : "Mudar para tema noturno"}
+              title={theme === "dark" ? "Tema noturno — clique para claro" : "Tema claro — clique para noturno"}
+            >
+              {theme === "dark" ? <Moon className="w-4 h-4 text-gray-400" /> : <Sun className="w-4 h-4 text-gray-400" />}
+            </button>
+
             {/* Bell notification */}
             <div ref={bellRef} className="relative">
               <button

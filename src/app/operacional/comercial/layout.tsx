@@ -4,14 +4,19 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { LayoutDashboard, Users, KanbanSquare, CalendarDays, FileText, Clock, MapPinned } from "lucide-react";
 
+// PROMPT LKT 28 (Etapa 3) — esta é a ÚNICA navegação do módulo Comercial.
+// Existiu uma segunda barra (ComercialSubNav) criada numa sessão anterior
+// sem perceber que este layout.tsx já envolve as 7 telas — foi removida.
+// Ordem pedida pela missão: Visão geral → Prospecção → Leads → Pipeline →
+// Reuniões → Propostas → Follow-ups.
 const NAV = [
-  { href: "/operacional/comercial",              label: "Dashboard",  icon: LayoutDashboard, exact: true },
-  { href: "/operacional/comercial/leads",        label: "Leads",      icon: Users },
-  { href: "/operacional/comercial/pipeline",     label: "Pipeline",   icon: KanbanSquare },
-  { href: "/operacional/comercial/reunioes",     label: "Reuniões",   icon: CalendarDays },
-  { href: "/operacional/comercial/propostas",    label: "Propostas",  icon: FileText },
-  { href: "/operacional/comercial/follow-ups",   label: "Follow-ups", icon: Clock },
-  { href: "/operacional/comercial/prospeccao",   label: "Prospecção", icon: MapPinned },
+  { href: "/operacional/comercial",              label: "Visão geral", icon: LayoutDashboard, exact: true },
+  { href: "/operacional/comercial/prospeccao",   label: "Prospecção",  icon: MapPinned },
+  { href: "/operacional/comercial/leads",        label: "Leads",       icon: Users },
+  { href: "/operacional/comercial/pipeline",     label: "Pipeline",    icon: KanbanSquare },
+  { href: "/operacional/comercial/reunioes",     label: "Reuniões",    icon: CalendarDays },
+  { href: "/operacional/comercial/propostas",    label: "Propostas",   icon: FileText },
+  { href: "/operacional/comercial/follow-ups",   label: "Follow-ups",  icon: Clock },
 ];
 
 export default function ComercialLayout({ children }: { children: React.ReactNode }) {

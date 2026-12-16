@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { TrendingUp, Users, CalendarDays, Clock, ArrowRight, Target } from "lucide-react";
-import { ComercialSubNav } from "./_comercial-subnav";
 
 interface Lead {
   id: string;
@@ -67,7 +66,6 @@ export function ComercialDashboardContent({ leads, meetings, isDemo }: Props) {
 
   return (
     <div className="max-w-4xl">
-      <ComercialSubNav />
       <div className="mb-6">
         <h1 className="text-xl font-black text-gray-900 flex items-center gap-2">
           <TrendingUp className="w-5 h-5 text-blue-600" />

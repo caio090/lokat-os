@@ -2,7 +2,6 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { redirect } from "next/navigation";
 import { CalendarDays, ExternalLink } from "lucide-react";
-import { ComercialSubNav } from "../_comercial-subnav";
 
 interface Meeting {
   id: string;
@@ -52,7 +51,6 @@ export default async function ReunioesPage() {
 
   return (
     <div className="max-w-3xl">
-      <ComercialSubNav />
       <div className="mb-6">
         <h1 className="text-xl font-black text-gray-900 flex items-center gap-2">
           <CalendarDays className="w-5 h-5 text-violet-600" />
