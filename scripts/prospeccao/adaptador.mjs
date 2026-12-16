@@ -278,6 +278,7 @@ async function cmdPonte(args) {
   const log = (m) => console.log(`[${new Date().toISOString()}] ${m}`);
   let parar = false;
   process.on("SIGINT", () => { parar = true; log("encerrando depois da rodada atual…"); });
+  process.on("SIGTERM", () => { parar = true; });
   log(`ponte ligada${umaVez ? " (uma rodada)" : `, consultando a cada ${intervaloMs / 1000} s`}`);
   do {
     const env = carregarEnv(p);

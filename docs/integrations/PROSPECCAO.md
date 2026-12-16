@@ -699,3 +699,35 @@ versionados de outra sessão, não alterados aqui):
   que valide o JWT e devolva esse formato: mudança de workflow, fora deste
   repositório e sem acesso ao n8n nesta sessão. Por isso nada foi ligado e
   nenhum envio foi testado.
+
+## 13. Coleta parada na fila e tela reorganizada (2026-12-16, 4ª rodada)
+
+**Busca de alimentação parada em "Na fila".** Causa: no Mac só rodava o
+serviço `com.lokat.prospeccao-diagnosticos` (`adaptador.mjs diagnosticos`).
+Ninguém rodava `adaptador.mjs ponte`, que é o processo que busca as coletas.
+A fila e o pedido estavam corretos. Rodando `ponte --uma-vez`, o pedido
+`lokat-floriano-pi-20261216-2d5a22` (hamburgueria, pizzaria, padaria,
+lanchonete, sorveteria) terminou em 76 s com 192 empresas (127 com telefone),
+e o resultado foi gravado no bucket às 20:55 UTC. Nada foi gravado no CRM.
+
+- Para a coleta funcionar sozinha, o Mac precisa de um serviço igual ao de
+  diagnósticos rodando `adaptador.mjs ponte` (`com.lokat.prospeccao-ponte`,
+  KeepAlive, log em `~/Library/Logs/lokat/`). Ele ainda não está instalado:
+  sem ele, cada busca nova fica na fila até alguém rodar `ponte`.
+- `ponte` agora encerra limpo com SIGTERM (launchd), como `diagnosticos`.
+
+**CRM de produção vazio.** Em 16/12, `commercial_leads` e
+`commercial_activities` tinham 0 linhas. O teste real de diagnóstico precisa
+de um lead no CRM: incluir uma empresa pela tela, com "Já pedir diagnóstico".
+
+**Tela.** Tem os números do momento no topo (buscas em andamento, empresas na
+última busca, diagnósticos em andamento, para revisar, falharam). Embaixo, uma
+coluna lateral com as buscas e os diagnósticos, e a busca aberta ao lado. Os
+diagnósticos são separados em abas (Para revisar, Em andamento, Falharam), e a
+tela abre na aba que mais precisa de atenção. "Nova busca" fica recolhida
+(abre sozinha só quando ainda não há nenhuma busca) e as opções avançadas
+(profundidade, leitura de sites, sinais de anúncio) também. A aba de
+empresas marcadas com a bandeira passou a se chamar "Marcadas", para não
+confundir com "Para revisar" dos diagnósticos. Em `globals.css`, o divisor
+de lista do tema escuro agora vale para a borda de baixo do Tailwind v4 (antes
+aparecia uma linha quase branca entre itens).

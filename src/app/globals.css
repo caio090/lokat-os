@@ -498,9 +498,9 @@ body {
 .lk-dark table { color: #d0d0dc; }
 .lk-dark thead { background: #0f0f18 !important; }
 .lk-dark tbody tr:hover { background: #161624 !important; }
-.lk-dark .divide-gray-50  > * + * { border-color: #1a1a24 !important; }
-.lk-dark .divide-gray-100 > * + * { border-color: var(--lk-border) !important; }
-.lk-dark .divide-y > * + * { border-color: var(--lk-border) !important; }
+.lk-dark .divide-gray-50  > * { border-color: #1a1a24 !important; }
+.lk-dark .divide-gray-100 > * { border-color: var(--lk-border) !important; }
+.lk-dark .divide-y > * { border-color: var(--lk-border) !important; }
 
 /* Meu Negocio command center: scoped dark design system. */
 .mn-dashboard-theme {

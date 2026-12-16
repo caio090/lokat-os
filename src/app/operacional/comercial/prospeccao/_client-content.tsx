@@ -150,7 +150,8 @@ const chaveRevisao = (id: string) => `lokat-prospeccao-revisao:${id}`;
 
 // ── Nova busca ──────────────────────────────────────────────────────────
 
-function NovaBusca({ lista, onCriada }: { lista: Lista; onCriada: (id: string) => void }) {
+function NovaBusca({ lista, onCriada, onFechar }: { lista: Lista; onCriada: (id: string) => void; onFechar: () => void }) {
+  const [avancado, setAvancado] = useState(false);
   const [localId, setLocalId] = useState(lista.locais[0]?.id ?? "");
   const [termos, setTermos] = useState(["", "", "", "", ""]);
   const [profundidade, setProfundidade] = useState(1);
@@ -191,10 +192,13 @@ function NovaBusca({ lista, onCriada }: { lista: Lista; onCriada: (id: string) =
           <h2 className="text-base font-black text-gray-900">Nova busca</h2>
           <p className="text-sm text-gray-600 mt-0.5">A coleta roda no Mac da Lokat. O resultado volta aqui para revisão; nada entra no CRM sem você escolher.</p>
         </div>
-        <span className="text-xs font-semibold text-gray-500 whitespace-nowrap bg-gray-50 px-2.5 py-1 rounded-full">{lista.limite.usadas_24h} de {lista.limite.maximo} buscas em 24 h</span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-gray-600 whitespace-nowrap bg-gray-100 px-2.5 py-1 rounded-full">{lista.limite.usadas_24h} de {lista.limite.maximo} buscas em 24 h</span>
+          <button type="button" onClick={onFechar} className="p-1.5 rounded-xl text-gray-500 hover:bg-white/10" aria-label="Fechar nova busca"><X className="w-4 h-4" /></button>
+        </div>
       </div>
 
-      <div className="grid sm:grid-cols-3 gap-4">
+      <div className="grid sm:grid-cols-[minmax(0,16rem)_1fr] gap-4">
         <div>
           <label className="block text-sm font-bold text-gray-800 mb-1.5">Área</label>
           <select value={localId} onChange={(e) => setLocalId(e.target.value)} className={inputCls}>
@@ -203,36 +207,47 @@ function NovaBusca({ lista, onCriada }: { lista: Lista; onCriada: (id: string) =
           <p className="text-xs text-gray-500 mt-1">Outras cidades só com autorização.</p>
         </div>
         <div>
-          <label className="block text-sm font-bold text-gray-800 mb-1.5">Profundidade</label>
-          <select value={profundidade} onChange={(e) => setProfundidade(Number(e.target.value))} className={inputCls}>
-            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? "página" : "páginas"} (~{n * 20} por termo)</option>)}
-          </select>
-        </div>
-        <div className="space-y-2.5 sm:pt-7">
-          <label className="flex items-center gap-2 text-sm text-gray-800">
-            <input type="checkbox" checked={analisarSites} onChange={(e) => setAnalisarSites(e.target.checked)} className="w-4 h-4" /> Ler sites (e-mail e redes)
-          </label>
-          <label className="flex items-center gap-2 text-sm text-gray-800">
-            <input type="checkbox" checked={detectarPixel} onChange={(e) => setDetectarPixel(e.target.checked)} className="w-4 h-4" /> Detectar sinais de anúncio
-          </label>
+          <label className="block text-sm font-bold text-gray-800 mb-1.5">Termos de busca (1 a 5)</label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            {termos.map((t, i) => (
+              <input
+                key={i}
+                value={t}
+                maxLength={120}
+                onChange={(e) => setTermos((xs) => xs.map((x, j) => (j === i ? e.target.value : x)))}
+                placeholder={["Ex.: clínica", "academia", "restaurante", "", ""][i]}
+                aria-label={`Termo ${i + 1}`}
+                className={inputCls}
+              />
+            ))}
+          </div>
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-bold text-gray-800 mb-1.5">Termos de busca (1 a 5)</label>
-        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
-          {termos.map((t, i) => (
-            <input
-              key={i}
-              value={t}
-              maxLength={120}
-              onChange={(e) => setTermos((xs) => xs.map((x, j) => (j === i ? e.target.value : x)))}
-              placeholder={["Ex.: clínica", "academia", "restaurante", "", ""][i]}
-              aria-label={`Termo ${i + 1}`}
-              className={inputCls}
-            />
-          ))}
-        </div>
+        <button type="button" onClick={() => setAvancado((v) => !v)} aria-expanded={avancado} className="flex items-center gap-1.5 text-sm font-bold text-gray-700 hover:text-gray-900">
+          <SlidersHorizontal className="w-4 h-4" /> Opções avançadas
+          <span className="text-xs font-medium text-gray-500">({profundidade} {profundidade === 1 ? "página" : "páginas"}{analisarSites ? ", lê sites" : ""}{detectarPixel ? ", sinais de anúncio" : ""})</span>
+          <ChevronDown className={cn("w-4 h-4 transition-transform", avancado && "rotate-180")} />
+        </button>
+        {avancado && (
+          <div className="grid sm:grid-cols-2 gap-4 mt-3 pt-3 border-t border-gray-100">
+            <div>
+              <label className="block text-sm font-bold text-gray-800 mb-1.5">Profundidade</label>
+              <select value={profundidade} onChange={(e) => setProfundidade(Number(e.target.value))} className={inputCls}>
+                {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? "página" : "páginas"} (~{n * 20} por termo)</option>)}
+              </select>
+            </div>
+            <div className="space-y-2.5 sm:pt-7">
+              <label className="flex items-center gap-2 text-sm text-gray-800">
+                <input type="checkbox" checked={analisarSites} onChange={(e) => setAnalisarSites(e.target.checked)} className="w-4 h-4" /> Ler sites (e-mail e redes)
+              </label>
+              <label className="flex items-center gap-2 text-sm text-gray-800">
+                <input type="checkbox" checked={detectarPixel} onChange={(e) => setDetectarPixel(e.target.checked)} className="w-4 h-4" /> Detectar sinais de anúncio
+              </label>
+            </div>
+          </div>
+        )}
       </div>
 
       {(erro || bloqueio) && (
@@ -286,7 +301,7 @@ function FiltroSegmentado({ rotulo, valor, onChange, opcoes }: { rotulo: string;
             onClick={() => onChange(v)}
             className={cn(
               "flex-1 px-2 py-1.5 rounded-md text-xs font-bold whitespace-nowrap transition-colors",
-              valor === v ? "bg-blue-500 text-white" : "text-gray-600 hover:text-gray-900",
+              valor === v ? "bg-blue-600 text-white" : "text-gray-600 hover:text-gray-900",
             )}
           >
             {t}
@@ -342,19 +357,64 @@ function LinhaDiagnostico({ leadId, acoes }: { leadId: string; acoes: AcoesDiagn
   );
 }
 
+type GrupoDiag = "revisar" | "andamento" | "falhou";
+
+function grupoDiag(d: Diagnostico): GrupoDiag {
+  return d.estado === "concluido" ? "revisar" : d.estado === "falhou" ? "falhou" : "andamento";
+}
+
 function PainelDiagnosticos({ lista, erro, acoes }: { lista: Diagnostico[] | null; erro: string; acoes: AcoesDiagnostico }) {
   const [aberto, setAberto] = useState<string | null>(null);
+  const [grupoEscolhido, setGrupoEscolhido] = useState<GrupoDiag | null>(null);
+  const contagem = useMemo(() => {
+    const c: Record<GrupoDiag, number> = { revisar: 0, andamento: 0, falhou: 0 };
+    for (const d of lista ?? []) c[grupoDiag(d)] += 1;
+    return c;
+  }, [lista]);
   if (!lista && !erro) return null;
+  // Sem escolha do usuário, abre no que mais precisa de atenção: falha > revisão > andamento.
+  const grupo: GrupoDiag = grupoEscolhido ?? (contagem.falhou ? "falhou" : contagem.revisar ? "revisar" : "andamento");
+  const doGrupo = (lista ?? []).filter((d) => grupoDiag(d) === grupo);
+  const abas: [GrupoDiag, string, string][] = [
+    ["revisar", "Para revisar", "bg-emerald-400"],
+    ["andamento", "Em andamento", "bg-blue-400"],
+    ["falhou", "Falharam", "bg-red-400"],
+  ];
   return (
     <section className="bg-white border border-gray-200 rounded-2xl overflow-hidden" aria-label="Diagnósticos do OpenBot">
-      <div className="px-4 py-3 border-b border-gray-100">
-        <p className="text-sm font-bold text-gray-800 flex items-center gap-1.5"><Bot className="w-4 h-4 text-blue-500" /> Diagnósticos do OpenBot</p>
-        <p className="text-xs text-gray-600 mt-0.5">O agente Comercial analisa a empresa e devolve um rascunho para o lead no CRM. Nenhuma mensagem é enviada à empresa.</p>
+      <div className="px-4 pt-3 pb-2 border-b border-gray-100 space-y-2.5">
+        <div>
+          <h2 className="text-sm font-black text-gray-900 flex items-center gap-1.5"><Bot className="w-4 h-4 text-blue-400" /> Diagnósticos do OpenBot</h2>
+          <p className="text-xs text-gray-600 mt-0.5">O agente Comercial analisa a empresa e grava um rascunho no lead do CRM. Nenhuma mensagem é enviada à empresa.</p>
+        </div>
+        <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="Situação dos diagnósticos">
+          {abas.map(([g, rotulo, ponto]) => (
+            <button
+              key={g}
+              type="button"
+              role="tab"
+              aria-selected={grupo === g}
+              onClick={() => setGrupoEscolhido(g)}
+              className={cn(
+                "flex flex-col items-center gap-0.5 px-1 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors",
+                grupo === g ? "bg-blue-600 text-white" : "text-gray-600 hover:text-gray-900 hover:bg-white/5",
+              )}
+            >
+              <span className="flex items-center gap-1"><span className={cn("w-2 h-2 rounded-full", ponto)} aria-hidden />{rotulo}</span>
+              <span className={cn("text-base font-black leading-none", grupo === g ? "text-white" : "text-gray-900")}>{contagem[g]}</span>
+            </button>
+          ))}
+        </div>
       </div>
       {erro && <p className="p-4 text-sm text-red-400 font-medium">{erro}</p>}
-      {lista && lista.length === 0 && <p className="p-4 text-sm text-gray-500">Nenhum diagnóstico pedido ainda. Marque &quot;Já pedir diagnóstico&quot; ao adicionar ao CRM ou use &quot;Pedir diagnóstico&quot; numa empresa que já está no CRM.</p>}
+      {lista && lista.length === 0 && <p className="p-4 text-sm text-gray-600">Nenhum diagnóstico pedido ainda. Marque &quot;Já pedir diagnóstico&quot; ao adicionar ao CRM ou use &quot;Pedir diagnóstico&quot; numa empresa que já está no CRM.</p>}
+      {lista && lista.length > 0 && doGrupo.length === 0 && (
+        <p className="p-4 text-sm text-gray-600">
+          {grupo === "revisar" ? "Nenhum diagnóstico esperando revisão." : grupo === "falhou" ? "Nenhuma falha." : "Nada em andamento agora."}
+        </p>
+      )}
       <ul className="divide-y divide-gray-100 max-h-[32rem] overflow-y-auto">
-        {(lista ?? []).map((d) => (
+        {doGrupo.map((d) => (
           <li key={d.diagnostico_id} className="px-4 py-3 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <SeloDiagnostico d={d} />
@@ -378,7 +438,7 @@ function PainelDiagnosticos({ lista, erro, acoes }: { lista: Diagnostico[] | nul
                   {aberto === d.diagnostico_id ? "Esconder diagnóstico" : "Ver diagnóstico"}
                 </button>
                 {aberto === d.diagnostico_id && (
-                  <div className="grid lg:grid-cols-3 gap-3 text-sm">
+                  <div className="grid gap-3 text-sm">
                     <div className="border border-emerald-500/40 rounded-xl p-3 space-y-1.5">
                       <p className="text-xs font-black uppercase tracking-wide text-emerald-400">Encontrado</p>
                       {d.resultado.encontrado.length === 0 && <p className="text-gray-500 text-xs">Nada verificado.</p>}
@@ -401,7 +461,7 @@ function PainelDiagnosticos({ lista, erro, acoes }: { lista: Diagnostico[] | nul
                       <p className="text-gray-800"><span className="font-bold">Diagnóstico:</span> {d.resultado.sugestao.diagnostico}</p>
                       <p className="text-gray-800"><span className="font-bold">Abordagem:</span> {d.resultado.sugestao.abordagem}</p>
                     </div>
-                    <p className="lg:col-span-3 text-xs text-gray-500">
+                    <p className="text-xs text-gray-500">
                       Gravado no lead do CRM em {dataHora(d.crm?.gravado_em ?? null)}{d.resultado.agente ? ` · ${d.resultado.agente}` : ""}{d.resultado.modelo ? ` (${d.resultado.modelo})` : ""}. Sugestão é rascunho: ninguém foi contatado.
                     </p>
                   </div>
@@ -460,8 +520,8 @@ function CartaoEmpresa({
         <button
           type="button"
           onClick={onAlternarRevisao}
-          aria-label={revisao ? `Desmarcar revisão de ${e.nome}` : `Marcar ${e.nome} para revisão`}
-          title="Marcar para revisar depois (só você vê esta marca)"
+          aria-label={revisao ? `Desmarcar ${e.nome}` : `Marcar ${e.nome} para olhar depois`}
+          title="Marcar para olhar depois (só você vê esta marca)"
           className={cn("p-1.5 rounded-xl shrink-0", revisao ? "text-amber-400 bg-amber-500/15" : "text-gray-300 hover:text-gray-500 hover:bg-white/5")}
         >
           <Flag className="w-4 h-4" />
@@ -616,7 +676,7 @@ function Resultado({ detalhe, onAtualizar, acoes }: { detalhe: Detalhe; onAtuali
   return (
     <div className="space-y-5">
       {/* Resumo numérico */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
         {cards.map(([rotulo, n]) => (
           <div key={rotulo} className="bg-white border border-gray-200 rounded-2xl p-3.5">
             <p className="text-xl font-black text-gray-900">{n}</p>
@@ -651,7 +711,7 @@ function Resultado({ detalhe, onAtualizar, acoes }: { detalhe: Detalhe; onAtuali
             <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar por nome, endereço ou categoria…" className={cn(inputCls, "pl-10")} aria-label="Buscar empresa" />
           </span>
           <div className="flex gap-1.5 bg-gray-100 rounded-xl p-1 shrink-0" role="tablist" aria-label="Filtrar empresas">
-            {([["todas", `Todas (${res.empresas.length})`], ["revisao", `Para revisar (${revisaoCount})`], ["no_crm", `Já no CRM (${noCrmCount})`]] as [Aba, string][]).map(([v, rotulo]) => (
+            {([["todas", `Todas (${res.empresas.length})`], ["revisao", `Marcadas (${revisaoCount})`], ["no_crm", `Já no CRM (${noCrmCount})`]] as [Aba, string][]).map(([v, rotulo]) => (
               <button
                 key={v}
                 type="button"
@@ -660,7 +720,7 @@ function Resultado({ detalhe, onAtualizar, acoes }: { detalhe: Detalhe; onAtuali
                 onClick={() => setAba(v)}
                 className={cn(
                   "px-3 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition-colors",
-                  aba === v ? "bg-blue-500 text-white shadow-sm" : "text-gray-600 hover:text-gray-900",
+                  aba === v ? "bg-blue-600 text-white shadow-sm" : "text-gray-600 hover:text-gray-900",
                 )}
               >
                 {rotulo}
@@ -703,7 +763,7 @@ function Resultado({ detalhe, onAtualizar, acoes }: { detalhe: Detalhe; onAtuali
         )}
 
         <p className="text-xs text-gray-500 border-t border-gray-100 pt-3">
-          <b className="text-gray-700">Para revisar</b> marca interesse na empresa (fica só no seu navegador, não é uma lista compartilhada com o time).{" "}
+          <b className="text-gray-700">Marcadas</b> (bandeira no cartão) guarda as empresas que você quer olhar de novo (fica só no seu navegador, não é uma lista compartilhada com o time).{" "}
           <b className="text-gray-700">Adicionar ao CRM</b> cadastra o lead no pipeline comercial.{" "}
           Nenhuma dessas ações envia mensagem a ninguém.
         </p>
@@ -806,6 +866,8 @@ export function ProspeccaoContent() {
   const [diagnosticos, setDiagnosticos] = useState<Diagnostico[] | null>(null);
   const [erroDiag, setErroDiag] = useState("");
   const [ocupadoDiag, setOcupadoDiag] = useState<string | null>(null);
+  // null = automático (aberto só quando ainda não há nenhuma busca).
+  const [novaAberta, setNovaAberta] = useState<boolean | null>(null);
 
   const carregarDiagnosticos = useCallback(async () => {
     try {
@@ -885,87 +947,134 @@ export function ProspeccaoContent() {
   }, [haAtivo, selecionado, carregarLista, carregarDetalhe]);
 
   const p = detalhe?.pedido;
+  const mostrarNova = novaAberta ?? (lista ? lista.pedidos.length === 0 : false);
+  const diagEm = (estados: EstadoDiag[]) => (diagnosticos ?? []).filter((d) => estados.includes(d.estado)).length;
+  const ultimaConcluida = lista?.pedidos.find((x) => x.estado === "concluido" && x.resumo);
+  const numeros: { rotulo: string; valor: number | string; destaque?: string; dica: string }[] = lista ? [
+    { rotulo: "Buscas em andamento", valor: lista.pedidos.filter((x) => x.estado === "na_fila" || x.estado === "executando").length, dica: "na fila ou rodando no Mac" },
+    { rotulo: "Empresas na última busca", valor: ultimaConcluida?.resumo?.empresas ?? "—", dica: ultimaConcluida ? `${ultimaConcluida.resumo?.prontas_para_crm ?? 0} com telefone ou e-mail` : "nenhuma concluída" },
+    { rotulo: "Diagnósticos em andamento", valor: diagEm(["aguardando", "em_analise"]), destaque: "text-blue-300", dica: "o OpenBot está analisando" },
+    { rotulo: "Para revisar", valor: diagEm(["concluido"]), destaque: "text-emerald-300", dica: "diagnóstico pronto no lead" },
+    { rotulo: "Falharam", valor: diagEm(["falhou"]), destaque: "text-red-300", dica: "precisam de nova tentativa" },
+  ] : [];
 
   return (
     <div className="space-y-5 max-w-7xl text-gray-900">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-black text-gray-900 flex items-center gap-2"><MapPinned className="w-5 h-5 text-blue-400" /> Prospecção</h1>
           <p className="text-sm text-gray-600 mt-0.5">Encontre empresas por cidade e termo, revise e escolha quem entra no pipeline comercial.</p>
         </div>
-        <button type="button" onClick={() => { void carregarLista(); void carregarDiagnosticos(); if (selecionado) void carregarDetalhe(selecionado); }} className="p-2.5 rounded-xl hover:bg-white/10 text-gray-500" aria-label="Atualizar">
-          <RefreshCw className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          {lista && !mostrarNova && (
+            <button type="button" onClick={() => setNovaAberta(true)} className={cn("flex items-center gap-1.5 text-sm font-bold px-4 py-2.5 rounded-xl", btnPrimarioCls)}>
+              <Plus className="w-4 h-4" /> Nova busca
+            </button>
+          )}
+          <button type="button" onClick={() => { void carregarLista(); void carregarDiagnosticos(); if (selecionado) void carregarDetalhe(selecionado); }} className="p-2.5 rounded-xl hover:bg-white/10 text-gray-500" aria-label="Atualizar">
+            <RefreshCw className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {erroLista && <p className="text-sm text-red-400 font-medium flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {erroLista}</p>}
       {!lista && !erroLista && <p className="text-sm text-gray-500 flex items-center gap-1.5"><Loader2 className="w-4 h-4 animate-spin" /> Carregando…</p>}
 
-      {lista && (
-        <>
-          <NovaBusca lista={lista} onCriada={(id) => { setSelecionado(id); void carregarLista(); }} />
-
-          <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-100 text-sm font-bold text-gray-800">Buscas</div>
-            {lista.pedidos.length === 0 && <p className="p-4 text-sm text-gray-500">Nenhuma busca ainda.</p>}
-            <ul className="divide-y divide-gray-100 max-h-72 overflow-y-auto">
-              {lista.pedidos.map((x) => (
-                <li key={x.pedido_id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelecionado(x.pedido_id)}
-                    aria-current={selecionado === x.pedido_id ? "true" : undefined}
-                    className={cn("w-full text-left px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 hover:bg-white/5", selecionado === x.pedido_id && "bg-blue-500/15 ring-1 ring-inset ring-blue-500/60")}
-                  >
-                    <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full", ESTADO_COR[x.estado])}>
-                      {ESTADO_ROTULO[x.estado]}{x.estado === "executando" && x.progresso?.percentual != null ? ` ${x.progresso.percentual}%` : ""}
-                    </span>
-                    <span className="text-sm font-bold text-gray-900">{(x.busca.termos ?? []).join(", ") || x.pedido_id}</span>
-                    <span className="text-xs text-gray-600">{x.busca.local ?? ""}</span>
-                    <span className="text-xs text-gray-600 ml-auto">
-                      {dataHora(x.criado_em)} · {x.origem === "manual" ? `terminal (${x.criado_por.nome ?? "?"})` : x.criado_por.email ?? "—"}
-                      {x.resumo ? ` · ${x.resumo.empresas} empresas` : ""}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </>
+      {lista && mostrarNova && (
+        <NovaBusca lista={lista} onFechar={() => setNovaAberta(false)} onCriada={(id) => { setSelecionado(id); setNovaAberta(false); void carregarLista(); }} />
       )}
 
-      {lista && <PainelDiagnosticos lista={diagnosticos} erro={erroDiag} acoes={acoesDiag} />}
-
-      {erroDetalhe && <p className="text-sm text-red-400 font-medium">{erroDetalhe}</p>}
-
-      {p && (
-        <section className="space-y-4" aria-label="Busca selecionada">
-          <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full", ESTADO_COR[p.estado])}>{ESTADO_ROTULO[p.estado]}</span>
-              <span className="text-sm font-bold text-gray-900">{(p.busca.termos ?? []).join(", ")}</span>
-              <span className="text-xs text-gray-600">{p.busca.local} · profundidade {p.busca.profundidade ?? "—"}</span>
-              {carregandoDetalhe && <Loader2 className="w-4 h-4 animate-spin text-gray-400" />}
-              <span className="text-[11px] text-gray-600 ml-auto font-mono">{p.pedido_id}</span>
+      {lista && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5" aria-label="Resumo da prospecção">
+          {numeros.map((n) => (
+            <div key={n.rotulo} className="bg-white border border-gray-200 rounded-2xl px-3.5 py-3">
+              <p className="text-xs font-bold text-gray-600">{n.rotulo}</p>
+              <p className={cn("text-2xl font-black text-gray-900 mt-0.5", n.destaque)}>{n.valor}</p>
+              <p className="hidden sm:block text-[11px] text-gray-600 leading-snug">{n.dica}</p>
             </div>
-            {(p.estado === "na_fila" || p.estado === "executando") && (
-              <div className="space-y-1.5">
-                <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-blue-500 transition-all" style={{ width: `${p.progresso?.percentual ?? 0}%` }} />
-                </div>
-                <p className="text-xs text-gray-600">
-                  {p.estado === "na_fila"
-                    ? "Esperando o Mac buscar o pedido. Ele precisa estar ligado com a ponte rodando."
-                    : `${p.progresso?.etapa ?? "executando"}${p.progresso?.detalhe ? ` (${p.progresso.detalhe})` : ""} · ${p.progresso?.empresas ?? 0} empresas · atualizado ${dataHora(p.progresso?.atualizado_em ?? null)}`}
-                </p>
-              </div>
-            )}
-            {(p.estado === "falhou" || p.estado === "recusado") && <p className="text-sm text-red-400 font-medium">{p.motivo ?? "Sem motivo informado."}</p>}
-          </div>
+          ))}
+        </div>
+      )}
 
-          {p.estado === "concluido" && detalhe?.resultado && <Resultado key={p.pedido_id} detalhe={detalhe} acoes={acoesDiag} onAtualizar={() => { if (selecionado) void carregarDetalhe(selecionado); void carregarDiagnosticos(); }} />}
-          {p.estado === "concluido" && !detalhe?.resultado && !carregandoDetalhe && <p className="text-sm text-amber-400 font-medium">Busca concluída, mas o resultado ainda não está disponível.</p>}
-        </section>
+      {lista && (
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] items-start">
+          <aside className="space-y-5 min-w-0">
+            <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                <h2 className="text-sm font-black text-gray-900">Buscas</h2>
+                <span className="text-xs text-gray-500">{lista.pedidos.length}</span>
+              </div>
+              {lista.pedidos.length === 0 && <p className="p-4 text-sm text-gray-600">Nenhuma busca ainda.</p>}
+              <ul className="divide-y divide-gray-100 max-h-80 overflow-y-auto">
+                {lista.pedidos.map((x) => (
+                  <li key={x.pedido_id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelecionado(x.pedido_id)}
+                      aria-current={selecionado === x.pedido_id ? "true" : undefined}
+                      className={cn(
+                        "w-full text-left px-4 py-3 space-y-1 hover:bg-white/5 border-l-2 border-transparent",
+                        selecionado === x.pedido_id && "bg-blue-500/15 border-blue-400",
+                      )}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0", ESTADO_COR[x.estado])}>
+                          {ESTADO_ROTULO[x.estado]}{x.estado === "executando" && x.progresso?.percentual != null ? ` ${x.progresso.percentual}%` : ""}
+                        </span>
+                        <span className="text-xs text-gray-600 ml-auto whitespace-nowrap">{dataHora(x.criado_em)}</span>
+                      </span>
+                      <span className="block text-sm font-bold text-gray-900 truncate">{(x.busca.termos ?? []).join(", ") || x.pedido_id}</span>
+                      <span className="block text-xs text-gray-600 truncate">
+                        {x.busca.local ?? ""}{x.resumo ? ` · ${x.resumo.empresas} empresas` : ""}
+                        {" · "}{x.origem === "manual" ? `terminal (${x.criado_por.nome ?? "?"})` : x.criado_por.email ?? "—"}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <PainelDiagnosticos lista={diagnosticos} erro={erroDiag} acoes={acoesDiag} />
+          </aside>
+
+          <div className="min-w-0 space-y-4">
+            {erroDetalhe && <p className="text-sm text-red-400 font-medium">{erroDetalhe}</p>}
+            {!p && !erroDetalhe && lista.pedidos.length > 0 && (
+              <p className="text-sm text-gray-600 flex items-center gap-1.5"><Loader2 className="w-4 h-4 animate-spin" /> Abrindo a busca…</p>
+            )}
+            {p && (
+              <section className="space-y-4" aria-label="Busca selecionada">
+                <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full", ESTADO_COR[p.estado])}>{ESTADO_ROTULO[p.estado]}</span>
+                    <h2 className="text-base font-black text-gray-900">{(p.busca.termos ?? []).join(", ")}</h2>
+                    {carregandoDetalhe && <Loader2 className="w-4 h-4 animate-spin text-gray-400" />}
+                  </div>
+                  <p className="text-xs text-gray-600">
+                    {p.busca.local} · profundidade {p.busca.profundidade ?? "—"} · criada {dataHora(p.criado_em)}
+                    {p.concluido_em ? ` · concluída ${dataHora(p.concluido_em)}` : ""}
+                    <span className="font-mono"> · {p.pedido_id}</span>
+                  </p>
+                  {(p.estado === "na_fila" || p.estado === "executando") && (
+                    <div className="space-y-1.5">
+                      <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-blue-500 transition-all" style={{ width: `${p.progresso?.percentual ?? 0}%` }} />
+                      </div>
+                      <p className="text-xs text-gray-600">
+                        {p.estado === "na_fila"
+                          ? "Esperando o Mac buscar o pedido. Ele precisa estar ligado com a ponte rodando."
+                          : `${p.progresso?.etapa ?? "executando"}${p.progresso?.detalhe ? ` (${p.progresso.detalhe})` : ""} · ${p.progresso?.empresas ?? 0} empresas · atualizado ${dataHora(p.progresso?.atualizado_em ?? null)}`}
+                      </p>
+                    </div>
+                  )}
+                  {(p.estado === "falhou" || p.estado === "recusado") && <p className="text-sm text-red-400 font-medium">{p.motivo ?? "Sem motivo informado."}</p>}
+                </div>
+
+                {p.estado === "concluido" && detalhe?.resultado && <Resultado key={p.pedido_id} detalhe={detalhe} acoes={acoesDiag} onAtualizar={() => { if (selecionado) void carregarDetalhe(selecionado); void carregarDiagnosticos(); }} />}
+                {p.estado === "concluido" && !detalhe?.resultado && !carregandoDetalhe && <p className="text-sm text-amber-400 font-medium">Busca concluída, mas o resultado ainda não está disponível.</p>}
+              </section>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
