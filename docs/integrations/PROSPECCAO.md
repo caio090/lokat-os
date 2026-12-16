@@ -572,3 +572,130 @@ sem a opção marcada, nenhum `next_action` é setado).
 - **Teste de envio**: nenhuma mensagem foi enviada a empresa nenhuma nesta
   rodada, real ou simulada — não havia nada de novo para testar no envio em
   si, já que esta rodada não abriu nenhum canal de envio novo.
+
+## 12. Diagnóstico do lead pelo OpenBot (2026-12-16, 3ª rodada)
+
+Fecha o que a §11.4 deixou aberto: o pedido de diagnóstico feito na tela
+agora chega ao OpenBot, e o resultado volta para o mesmo lead no CRM.
+Reaproveita a ponte da §10 (mesmo segredo, mesmo bucket privado, o Mac só
+faz chamadas de saída). Nenhum endpoint público novo, nenhuma tabela nova,
+nenhum CRM novo.
+
+### 12.1 Fluxo
+
+```
+Tela (sessão + papel)                 Site                                      Mac                           OpenBot (local)
+"Adicionar ao CRM" + "Já pedir    →  diagnosticos/diag-<lead_id>.json
+ diagnóstico", ou "Pedir             (aguardando)
+ diagnóstico" num lead já no CRM
+                                      /api/prospeccao/ponte  ◀── diagnostico_proximo ── adaptador diagnosticos
+                                      (em_analise)                                     grava tarefa.json ──▶ rotina "Diagnóstico de lead"
+                                                                                       (API local 127.0.0.1)   do agente Comercial
+                                                                                                               lê tarefa.json, escreve
+                                                                                       ◀── resultado.json ───  resultado.json (ou falha.json)
+                                      ◀── diagnostico_resultado ──
+                                      valida → commercial_activities (nota no lead)
+                                      → concluido
+```
+
+- **Identificador**: `diag-<lead_id>`. Um registro por lead: pedir de novo
+  devolve o registro atual; repetir a inclusão no CRM não cria lead nem
+  tarefa.
+- **Estados**: `aguardando` → `em_analise` → `concluido` | `falhou`.
+  `concluido` só depois de o resultado ser validado **e** gravado no CRM.
+- **Prazos**: aguardando mais de 24 h (Mac desligado) ou em análise 60 min
+  sem sinal de vida viram `falhou` com motivo. O Mac manda sinal de vida a
+  cada rodada (30 s) e desiste do agente em 20 min.
+- **Nova tentativa** (botão "Tentar de novo", só em `falhou`, até 5): volta
+  para `aguardando` com `tentativa + 1`. Retorno atrasado da tentativa
+  anterior é recusado (409). Se a análise ficou pronta e só a gravação no
+  CRM falhou, a nova tentativa grava no CRM sem chamar o OpenBot de novo.
+
+### 12.2 O que vai e o que volta
+
+Ida (`diagnostico_proximo`): `diagnostico_id`, `tentativa`, `lead_id` e os
+dados disponíveis do lead (empresa, telefone, e-mail, origem, interesse,
+notas; quando vem da busca: categoria, endereço, site, Instagram, Facebook,
+Google Maps, nota e avaliações, Pixel Meta / Google Ads). Fotografia do
+momento do pedido, guardada no registro.
+
+Volta (`diagnostico_resultado`), validada no site
+(`sanearResultadoDiagnostico`):
+
+| Campo | Regra |
+|---|---|
+| `encontrado[]` | `{fato, fonte}`. Fonte = link http/https ou `dados do CRM` / `dados da busca`. Fato sem fonte verificável é movido para `a_confirmar` com o aviso "(sem fonte verificável)". |
+| `a_confirmar[]` | O que não deu para verificar. |
+| `sugestao.diagnostico`, `sugestao.abordagem` | Obrigatórios. Rotulados como sugestão do agente, nunca como fato. |
+
+Resultado inválido → `falhou` com motivo; nada vai ao CRM.
+
+### 12.3 Gravação no CRM
+
+- Uma atividade `nota` em `commercial_activities` do mesmo `lead_id`, com
+  três blocos (ENCONTRADO / PRECISA CONFIRMAR / SUGESTÃO DO AGENTE (não é
+  fato)) e a frase "nenhuma mensagem foi enviada".
+- Se a próxima ação do lead ainda for "Diagnóstico e abordagem (pedido pela
+  Prospecção)", troca por "Revisar diagnóstico do OpenBot (Prospecção)".
+  Próxima ação definida por alguém do time nunca é sobrescrita.
+- A tela de Prospecção mostra a seção **Diagnósticos do OpenBot**
+  (andamento, motivo da falha, "Tentar de novo", resultado em três colunas)
+  e o selo do diagnóstico no cartão de cada empresa já no CRM.
+
+### 12.4 Lado do Mac e do OpenBot
+
+```
+node scripts/prospeccao/adaptador.mjs diagnosticos            # fica consultando (30 s)
+node scripts/prospeccao/adaptador.mjs diagnosticos --uma-vez  # uma rodada
+node scripts/prospeccao/adaptador.mjs diagnostico             # mostra se o OpenBot está configurado
+```
+
+`~/.lokat-prospeccao/.env` (só ids e caminho, nenhum segredo novo):
+`LOKAT_OPENBOT_AUTOMACAO_DIR` (pasta `automation` do OpenBot, onde ele
+mesmo escreve url e token 0600 da API local), `LOKAT_OPENBOT_AGENT_ID`
+(agente Comercial) e `LOKAT_OPENBOT_ROUTINE_ID`. Troca de arquivos em
+`~/OpenBot/Shared/Data/lokat-diagnosticos/<id>-t<tentativa>/`.
+
+No OpenBot: rotina **inativa** "Diagnóstico de lead (Prospecção LOKAT OS)"
+no agente Comercial, rodando em conversa própria (não no WhatsApp), sem
+destino de entrega, disparada só pelo script; automação local ligada só
+nesse agente. A instrução da rotina proíbe enviar mensagem, usar
+`messaging_post`, executar workflow do n8n (incluindo o gateway),
+alterar Trello, CRM ou Drive. O agente nunca recebe o segredo da ponte.
+
+### 12.5 Testes
+
+- `src/lib/prospeccao/__tests__/diagnostico.behavioral.test.ts` (10):
+  permissões, fluxo completo, próxima ação preservada, falha + nova
+  tentativa + retorno atrasado, resultado inválido, CRM fora do ar, prazos,
+  assinatura, inclusão enfileirando só leads novos sem duplicar, links
+  perigosos.
+- `scripts/prospeccao/__tests__/diagnostico.test.mjs` (7): fila vazia, ida
+  e volta uma vez só, falha do agente, prazo do agente, OpenBot fechado,
+  disparador só em 127.0.0.1, recusa do site sem reenvio.
+- Execução real em 2026-12-16 com o **OpenBot real** (agente Comercial,
+  rodando no modelo de reserva claude-haiku-5-5) e **site simulado** em
+  memória, lead fictício: disparo → resultado em 15 s, 5 fatos com fonte,
+  4 itens a confirmar, sugestão separada; passou no validador do site. No
+  banco do OpenBot, o turno usou só dois comandos de arquivo; nenhuma
+  mensagem enviada, nenhuma chamada a `messaging_post` ou ao gateway.
+
+### 12.6 Aprovação assinada de mensagens (`whatsapp-send-approvals`)
+
+Estado real, conferido no código do OpenBot local (arquivos ainda não
+versionados de outra sessão, não alterados aqui):
+
+- O módulo e o dispatcher existem e os testes deles passam (12/12): rascunho
+  preparado duas vezes não vira dois envios; "sim" sem envio pendente segue
+  como mensagem normal; aceito não é marcado como entregue.
+- **Não está ligado ao gateway real.** `sendApprovalPolicy` não é passado
+  em nenhum ponto de `src/main`: sem `gatewayUrl`/`jwtSecret`, uma
+  aprovação termina sem envio.
+- **O gateway n8n `0Y4tc5FCvcHJj80j` não fala o protocolo do dispatcher**:
+  o dispatcher manda `Authorization: Bearer <JWT assinado>` com corpo `{}`
+  e exige resposta `{approvalId, claimId, correlationId, status,
+  providerMessageId}`; o gateway recebe Basic Auth com
+  `{event_id, acao, destino, texto}`. Ligar os dois exige um nó novo no n8n
+  que valide o JWT e devolva esse formato: mudança de workflow, fora deste
+  repositório e sem acesso ao n8n nesta sessão. Por isso nada foi ligado e
+  nenhum envio foi testado.

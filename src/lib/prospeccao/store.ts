@@ -24,7 +24,7 @@ export interface ProspeccaoStore {
   listar(pasta: string): Promise<string[]>;
 }
 
-const CAMINHO_OK = /^(pedidos|resultados)\/[A-Za-z0-9._-]{6,80}\.json$/;
+const CAMINHO_OK = /^(pedidos|resultados|diagnosticos)\/[A-Za-z0-9._-]{6,80}\.json$/;
 
 function conferirCaminho(caminho: string) {
   if (!CAMINHO_OK.test(caminho)) throw new Error(`caminho de armazenamento inválido: ${caminho}`);

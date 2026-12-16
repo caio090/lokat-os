@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle, CheckCircle2, ChevronDown, ExternalLink, Flag, Loader2, MapPinned, Plus, RefreshCw, Search,
+  AlertTriangle, Bot, CheckCircle2, ChevronDown, ExternalLink, Flag, Loader2, MapPinned, Plus, RefreshCw, RotateCcw, Search,
   SlidersHorizontal, UserPlus, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -61,6 +61,37 @@ interface Lista {
   limite: { usadas_24h: number; maximo: number };
   locais: { id: string; rotulo: string }[];
   ponte_configurada: boolean;
+}
+
+type EstadoDiag = "aguardando" | "em_analise" | "concluido" | "falhou";
+
+interface Diagnostico {
+  diagnostico_id: string;
+  lead_id: string;
+  estado: EstadoDiag;
+  tentativa: number;
+  criado_em: string;
+  criado_por: string;
+  atualizado_em: string;
+  concluido_em: string | null;
+  etapa: string | null;
+  motivo: string | null;
+  lead: { empresa: string; telefone: string | null; categoria: string | null };
+  resultado: null | {
+    encontrado: { fato: string; fonte: string }[];
+    a_confirmar: string[];
+    sugestao: { diagnostico: string; abordagem: string };
+    agente: string | null;
+    modelo: string | null;
+    gerado_em: string;
+  };
+  crm: { atividade_id: string | null; gravado_em: string | null; erro: string | null } | null;
+}
+
+interface AcoesDiagnostico {
+  porLead: Map<string, Diagnostico>;
+  agir: (leadId: string, acao: "pedir" | "tentar_novamente") => Promise<void>;
+  ocupado: string | null;
 }
 
 // ── Utilidades ──────────────────────────────────────────────────────────
@@ -239,16 +270,133 @@ function FiltroSelect({ rotulo, valor, onChange, opcoes }: { rotulo: string; val
 
 const TRI_OPCOES: [string, string][] = [["todos", "Todos"], ["com", "Com"], ["sem", "Sem"]];
 
+const DIAG_ROTULO: Record<EstadoDiag, string> = {
+  aguardando: "Diagnóstico aguardando",
+  em_analise: "Em análise pelo OpenBot",
+  concluido: "Diagnóstico concluído",
+  falhou: "Diagnóstico falhou",
+};
+const DIAG_COR: Record<EstadoDiag, string> = {
+  aguardando: "bg-gray-100 text-gray-700",
+  em_analise: "bg-blue-100 text-blue-800",
+  concluido: "bg-emerald-100 text-emerald-800",
+  falhou: "bg-red-100 text-red-800",
+};
+
+function SeloDiagnostico({ d }: { d: Diagnostico }) {
+  return (
+    <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1", DIAG_COR[d.estado])}>
+      {d.estado === "em_analise" && <Loader2 className="w-3 h-3 animate-spin" />}
+      {DIAG_ROTULO[d.estado]}{d.tentativa > 1 ? ` · tentativa ${d.tentativa}` : ""}
+    </span>
+  );
+}
+
+function LinhaDiagnostico({ leadId, acoes }: { leadId: string; acoes: AcoesDiagnostico }) {
+  const d = acoes.porLead.get(leadId);
+  const ocupado = acoes.ocupado === leadId;
+  return (
+    <div className="pl-7 flex flex-wrap items-center gap-2 text-xs">
+      {d ? <SeloDiagnostico d={d} /> : <span className="text-gray-500">Sem diagnóstico do OpenBot</span>}
+      {d?.estado === "falhou" && d.motivo && <span className="text-red-400 font-medium">{d.motivo}</span>}
+      {!d && (
+        <button type="button" disabled={ocupado} onClick={() => void acoes.agir(leadId, "pedir")} className="inline-flex items-center gap-1 font-bold text-blue-400 hover:underline disabled:opacity-50">
+          {ocupado ? <Loader2 className="w-3 h-3 animate-spin" /> : <Bot className="w-3.5 h-3.5" />} Pedir diagnóstico
+        </button>
+      )}
+      {d?.estado === "falhou" && (
+        <button type="button" disabled={ocupado} onClick={() => void acoes.agir(leadId, "tentar_novamente")} className="inline-flex items-center gap-1 font-bold text-blue-400 hover:underline disabled:opacity-50">
+          {ocupado ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />} Tentar de novo
+        </button>
+      )}
+    </div>
+  );
+}
+
+function PainelDiagnosticos({ lista, erro, acoes }: { lista: Diagnostico[] | null; erro: string; acoes: AcoesDiagnostico }) {
+  const [aberto, setAberto] = useState<string | null>(null);
+  if (!lista && !erro) return null;
+  return (
+    <section className="bg-white border border-gray-200 rounded-2xl overflow-hidden" aria-label="Diagnósticos do OpenBot">
+      <div className="px-4 py-3 border-b border-gray-100">
+        <p className="text-sm font-bold text-gray-800 flex items-center gap-1.5"><Bot className="w-4 h-4 text-blue-500" /> Diagnósticos do OpenBot</p>
+        <p className="text-xs text-gray-600 mt-0.5">O agente Comercial analisa a empresa e devolve um rascunho para o lead no CRM. Nenhuma mensagem é enviada à empresa.</p>
+      </div>
+      {erro && <p className="p-4 text-sm text-red-400 font-medium">{erro}</p>}
+      {lista && lista.length === 0 && <p className="p-4 text-sm text-gray-500">Nenhum diagnóstico pedido ainda. Marque &quot;Já pedir diagnóstico&quot; ao adicionar ao CRM ou use &quot;Pedir diagnóstico&quot; numa empresa que já está no CRM.</p>}
+      <ul className="divide-y divide-gray-100 max-h-[32rem] overflow-y-auto">
+        {(lista ?? []).map((d) => (
+          <li key={d.diagnostico_id} className="px-4 py-3 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <SeloDiagnostico d={d} />
+              <span className="text-sm font-bold text-gray-900">{d.lead.empresa}</span>
+              <span className="text-xs text-gray-600 ml-auto">pedido {dataHora(d.criado_em)} · {d.criado_por}</span>
+            </div>
+            {d.estado === "aguardando" && <p className="text-xs text-gray-600">Esperando o Mac buscar o pedido. A ponte de diagnósticos precisa estar ligada.</p>}
+            {d.estado === "em_analise" && <p className="text-xs text-gray-600">{d.etapa ?? "em análise"} · atualizado {dataHora(d.atualizado_em)}</p>}
+            {d.estado === "falhou" && (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-sm text-red-400 font-medium">{d.motivo ?? "Sem motivo informado."}</p>
+                <button type="button" disabled={acoes.ocupado === d.lead_id} onClick={() => void acoes.agir(d.lead_id, "tentar_novamente")} className="inline-flex items-center gap-1 text-sm font-bold text-blue-400 hover:underline disabled:opacity-50">
+                  <RotateCcw className="w-3.5 h-3.5" /> Tentar de novo
+                </button>
+              </div>
+            )}
+            {d.estado === "concluido" && d.resultado && (
+              <>
+                <button type="button" onClick={() => setAberto(aberto === d.diagnostico_id ? null : d.diagnostico_id)} className="text-sm font-bold text-blue-400 hover:underline inline-flex items-center gap-1">
+                  <ChevronDown className={cn("w-4 h-4 transition-transform", aberto === d.diagnostico_id && "rotate-180")} />
+                  {aberto === d.diagnostico_id ? "Esconder diagnóstico" : "Ver diagnóstico"}
+                </button>
+                {aberto === d.diagnostico_id && (
+                  <div className="grid lg:grid-cols-3 gap-3 text-sm">
+                    <div className="border border-emerald-500/40 rounded-xl p-3 space-y-1.5">
+                      <p className="text-xs font-black uppercase tracking-wide text-emerald-400">Encontrado</p>
+                      {d.resultado.encontrado.length === 0 && <p className="text-gray-500 text-xs">Nada verificado.</p>}
+                      {d.resultado.encontrado.map((x, i) => (
+                        <p key={i} className="text-gray-800">
+                          {x.fato}{" "}
+                          {/^https?:/.test(x.fonte)
+                            ? <a href={x.fonte} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline text-xs">fonte</a>
+                            : <span className="text-gray-500 text-xs">({x.fonte})</span>}
+                        </p>
+                      ))}
+                    </div>
+                    <div className="border border-amber-500/40 rounded-xl p-3 space-y-1.5">
+                      <p className="text-xs font-black uppercase tracking-wide text-amber-400">Precisa confirmar</p>
+                      {d.resultado.a_confirmar.length === 0 && <p className="text-gray-500 text-xs">Nada pendente.</p>}
+                      {d.resultado.a_confirmar.map((x, i) => <p key={i} className="text-gray-800">{x}</p>)}
+                    </div>
+                    <div className="border border-blue-500/40 rounded-xl p-3 space-y-1.5">
+                      <p className="text-xs font-black uppercase tracking-wide text-blue-400">Sugestão do agente</p>
+                      <p className="text-gray-800"><span className="font-bold">Diagnóstico:</span> {d.resultado.sugestao.diagnostico}</p>
+                      <p className="text-gray-800"><span className="font-bold">Abordagem:</span> {d.resultado.sugestao.abordagem}</p>
+                    </div>
+                    <p className="lg:col-span-3 text-xs text-gray-500">
+                      Gravado no lead do CRM em {dataHora(d.crm?.gravado_em ?? null)}{d.resultado.agente ? ` · ${d.resultado.agente}` : ""}{d.resultado.modelo ? ` (${d.resultado.modelo})` : ""}. Sugestão é rascunho: ninguém foi contatado.
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function CartaoEmpresa({
-  e, selecionavel, selecionada, onSelecionar, revisao, onAlternarRevisao,
+  e, selecionavel, selecionada, onSelecionar, revisao, onAlternarRevisao, acoes,
 }: {
   e: Empresa; selecionavel: boolean; selecionada: boolean; onSelecionar: () => void;
-  revisao: boolean; onAlternarRevisao: () => void;
+  revisao: boolean; onAlternarRevisao: () => void; acoes: AcoesDiagnostico;
 }) {
+  const leadId = e.incluida?.lead_id ?? e.no_crm?.lead_id ?? null;
   return (
     <div className={cn(
       "border rounded-2xl p-4 space-y-3 transition-colors",
-      selecionada ? "border-blue-400 bg-blue-50/60" : "border-gray-200 bg-white",
+      selecionada ? "border-blue-500 bg-blue-500/10 ring-1 ring-blue-500/60" : "border-gray-200 bg-white",
     )}>
       <div className="flex items-start gap-3">
         <input
@@ -285,7 +433,7 @@ function CartaoEmpresa({
           onClick={onAlternarRevisao}
           aria-label={revisao ? `Desmarcar revisão de ${e.nome}` : `Marcar ${e.nome} para revisão`}
           title="Marcar para revisar depois (só você vê esta marca)"
-          className={cn("p-1.5 rounded-xl shrink-0", revisao ? "text-amber-600 bg-amber-50" : "text-gray-300 hover:text-gray-500 hover:bg-gray-50")}
+          className={cn("p-1.5 rounded-xl shrink-0", revisao ? "text-amber-600 bg-amber-50" : "text-gray-300 hover:text-gray-500 hover:bg-white/5")}
         >
           <Flag className="w-4 h-4" />
         </button>
@@ -303,7 +451,7 @@ function CartaoEmpresa({
         </div>
         <div className="space-y-1">
           {e.site
-            ? <a href={e.site} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline inline-flex items-center gap-1 text-sm">{dominio(e.site)} <ExternalLink className="w-3.5 h-3.5" /></a>
+            ? <a href={e.site} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline inline-flex items-center gap-1 text-sm">{dominio(e.site)} <ExternalLink className="w-3.5 h-3.5" /></a>
             : <span className="text-gray-500 text-sm">site não encontrado</span>}
           <p className={cn("text-xs", anuncia(e) ? "text-violet-700 font-bold" : e.sinais ? "text-gray-500" : "text-amber-700")}>
             {sinaisTexto(e.sinais)}
@@ -311,7 +459,7 @@ function CartaoEmpresa({
           <p className="text-xs text-gray-500">
             {e.nota_google !== null ? `★ ${e.nota_google.toLocaleString("pt-BR")}` : "sem nota no Google"}{e.avaliacoes !== null ? ` · ${e.avaliacoes} avaliações` : ""}
             {e.google_maps && (
-              <> · <a href={e.google_maps} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline inline-flex items-center gap-0.5">Google Maps <ExternalLink className="w-3 h-3" /></a></>
+              <> · <a href={e.google_maps} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline inline-flex items-center gap-0.5">Google Maps <ExternalLink className="w-3 h-3" /></a></>
             )}
           </p>
         </div>
@@ -322,11 +470,12 @@ function CartaoEmpresa({
           {e.pendencias.map((p) => <li key={p}>• {p}</li>)}
         </ul>
       )}
+      {leadId && <LinhaDiagnostico leadId={leadId} acoes={acoes} />}
     </div>
   );
 }
 
-function Resultado({ detalhe, onAtualizar }: { detalhe: Detalhe; onAtualizar: () => void }) {
+function Resultado({ detalhe, onAtualizar, acoes }: { detalhe: Detalhe; onAtualizar: () => void; acoes: AcoesDiagnostico }) {
   const res = detalhe.resultado!;
   const id = detalhe.pedido.pedido_id;
   const [texto, setTexto] = useState("");
@@ -350,7 +499,7 @@ function Resultado({ detalhe, onAtualizar }: { detalhe: Detalhe; onAtualizar: ()
   const [confirmando, setConfirmando] = useState(false);
   const [pedirDiagnostico, setPedirDiagnostico] = useState(false);
   const [gravando, setGravando] = useState(false);
-  const [retorno, setRetorno] = useState<null | { resumo: { criados: number; duplicados: number; falhas: number; recusados: number }; itens: { nome: string; resultado: string; erro?: string }[] }>(null);
+  const [retorno, setRetorno] = useState<null | { resumo: { criados: number; duplicados: number; falhas: number; recusados: number }; itens: { nome: string; resultado: string; erro?: string }[]; diagnosticos?: { pedidos: number; falhas: string[] } }>(null);
   const [erro, setErro] = useState("");
 
   const alternarRevisao = (chave: string) => setRevisao((atual) => {
@@ -453,6 +602,8 @@ function Resultado({ detalhe, onAtualizar }: { detalhe: Detalhe; onAtualizar: ()
         <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-sm text-emerald-900 space-y-1">
           <p className="font-bold flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Inclusão no CRM concluída</p>
           <p>{retorno.resumo.criados} criadas em Novo lead · {retorno.resumo.duplicados} já estavam no CRM · {retorno.resumo.falhas} falharam · {retorno.resumo.recusados} recusadas</p>
+          {retorno.diagnosticos && retorno.diagnosticos.pedidos > 0 && <p>{retorno.diagnosticos.pedidos} {retorno.diagnosticos.pedidos === 1 ? "diagnóstico pedido" : "diagnósticos pedidos"} ao OpenBot. Acompanhe em &quot;Diagnósticos do OpenBot&quot;.</p>}
+          {retorno.diagnosticos && retorno.diagnosticos.falhas.length > 0 && <p className="text-red-700">Diagnóstico não pedido para: {retorno.diagnosticos.falhas.join(", ")}. Use &quot;Pedir diagnóstico&quot; no cartão.</p>}
           {retorno.itens.filter((i) => i.resultado === "falhou" || i.resultado === "recusado").map((i) => (
             <p key={i.nome} className="text-red-700">{i.nome}: {i.erro}</p>
           ))}
@@ -476,7 +627,7 @@ function Resultado({ detalhe, onAtualizar }: { detalhe: Detalhe; onAtualizar: ()
                 onClick={() => setAba(v)}
                 className={cn(
                   "px-3 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition-colors",
-                  aba === v ? "bg-white text-blue-700 shadow-sm" : "text-gray-600 hover:text-gray-900",
+                  aba === v ? "bg-blue-600 text-white shadow-sm" : "text-gray-600 hover:text-gray-900",
                 )}
               >
                 {rotulo}
@@ -498,7 +649,7 @@ function Resultado({ detalhe, onAtualizar }: { detalhe: Detalhe; onAtualizar: ()
               <ChevronDown className={cn("w-4 h-4 transition-transform", maisFiltros && "rotate-180")} />
             </button>
             {totalFiltrosAtivos > 0 && (
-              <button type="button" onClick={limparFiltros} className="flex items-center gap-1 text-sm font-bold text-blue-700 hover:underline">
+              <button type="button" onClick={limparFiltros} className="flex items-center gap-1 text-sm font-bold text-blue-400 hover:underline">
                 <X className="w-3.5 h-3.5" /> Limpar filtros ({totalFiltrosAtivos})
               </button>
             )}
@@ -546,6 +697,7 @@ function Resultado({ detalhe, onAtualizar }: { detalhe: Detalhe; onAtualizar: ()
           <CartaoEmpresa
             key={e.chave}
             e={e}
+            acoes={acoes}
             selecionavel={selecionavel(e)}
             selecionada={selecao.has(e.chave)}
             onSelecionar={() => alternarSelecao(e.chave)}
@@ -556,7 +708,7 @@ function Resultado({ detalhe, onAtualizar }: { detalhe: Detalhe; onAtualizar: ()
         {visiveis.length === 0 && (
           <div className="bg-white border border-dashed border-gray-300 rounded-2xl p-8 text-center text-sm text-gray-500">
             Nenhuma empresa com esses filtros.{" "}
-            {totalFiltrosAtivos > 0 && <button type="button" onClick={limparFiltros} className="text-blue-700 font-bold hover:underline">Limpar filtros</button>}
+            {totalFiltrosAtivos > 0 && <button type="button" onClick={limparFiltros} className="text-blue-400 font-bold hover:underline">Limpar filtros</button>}
           </div>
         )}
       </div>
@@ -578,7 +730,7 @@ function Resultado({ detalhe, onAtualizar }: { detalhe: Detalhe; onAtualizar: ()
           <div role="dialog" aria-modal="true" className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[85vh] overflow-y-auto" onClick={(ev) => ev.stopPropagation()}>
             <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-gray-100">
               <h2 className="text-base font-black text-gray-900">Adicionar {selecionadas.length} ao CRM?</h2>
-              <button onClick={() => setConfirmando(false)} disabled={gravando} className="p-1.5 rounded-xl hover:bg-gray-100"><X className="w-4 h-4" /></button>
+              <button onClick={() => setConfirmando(false)} disabled={gravando} className="p-1.5 rounded-xl hover:bg-white/10"><X className="w-4 h-4" /></button>
             </div>
             <div className="p-5 space-y-3 text-sm text-gray-700">
               <p>Cada empresa entra em <b>Novo lead</b> no pipeline comercial. Se o telefone ou o e-mail já estiver no CRM, nada é duplicado.</p>
@@ -589,13 +741,13 @@ function Resultado({ detalhe, onAtualizar }: { detalhe: Detalhe; onAtualizar: ()
               <label className="flex items-start gap-2 text-sm bg-gray-50 rounded-xl p-3">
                 <input type="checkbox" checked={pedirDiagnostico} onChange={(e) => setPedirDiagnostico(e.target.checked)} className="mt-0.5 w-4 h-4" />
                 <span>
-                  Já pedir diagnóstico ao time (marca &quot;Diagnóstico e abordagem&quot; como próxima ação no CRM).{" "}
-                  <span className="text-gray-500">Ninguém é contatado agora — fica visível no pipeline para o time decidir quando agir.</span>
+                  Já pedir diagnóstico ao OpenBot para as empresas novas (o agente Comercial analisa e o resultado volta para o lead no CRM).{" "}
+                  <span className="text-gray-500">Ninguém é contatado: o OpenBot só prepara um diagnóstico e uma sugestão de abordagem para o time revisar.</span>
                 </span>
               </label>
               {erro && <p className="text-red-700 font-medium">{erro}</p>}
               <div className="flex gap-2 pt-1">
-                <button type="button" onClick={() => setConfirmando(false)} disabled={gravando} className="flex-1 text-sm font-bold py-2.5 border border-gray-200 rounded-xl text-gray-700 hover:bg-gray-50">Cancelar</button>
+                <button type="button" onClick={() => setConfirmando(false)} disabled={gravando} className="flex-1 text-sm font-bold py-2.5 border border-gray-200 rounded-xl text-gray-700 hover:bg-white/5">Cancelar</button>
                 <button type="button" onClick={incluir} disabled={gravando} className="flex-1 flex items-center justify-center gap-1.5 text-sm font-bold py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-60">
                   {gravando ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />} Confirmar inclusão
                 </button>
@@ -617,6 +769,38 @@ export function ProspeccaoContent() {
   const [detalhe, setDetalhe] = useState<Detalhe | null>(null);
   const [carregandoDetalhe, setCarregandoDetalhe] = useState(false);
   const [erroDetalhe, setErroDetalhe] = useState("");
+  const [diagnosticos, setDiagnosticos] = useState<Diagnostico[] | null>(null);
+  const [erroDiag, setErroDiag] = useState("");
+  const [ocupadoDiag, setOcupadoDiag] = useState<string | null>(null);
+
+  const carregarDiagnosticos = useCallback(async () => {
+    try {
+      const r = await api<{ diagnosticos: Diagnostico[] }>("/api/prospeccao/diagnosticos");
+      setDiagnosticos(r.diagnosticos);
+      setErroDiag("");
+    } catch (e) {
+      setErroDiag((e as Error).message);
+    }
+  }, []);
+
+  const agirDiagnostico = useCallback(async (leadId: string, acao: "pedir" | "tentar_novamente") => {
+    setOcupadoDiag(leadId);
+    try {
+      await api("/api/prospeccao/diagnosticos", { method: "POST", body: JSON.stringify({ lead_id: leadId, acao }) });
+      setErroDiag("");
+    } catch (e) {
+      setErroDiag((e as Error).message);
+    } finally {
+      setOcupadoDiag(null);
+      void carregarDiagnosticos();
+    }
+  }, [carregarDiagnosticos]);
+
+  const acoesDiag = useMemo<AcoesDiagnostico>(() => ({
+    porLead: new Map((diagnosticos ?? []).map((d) => [d.lead_id, d])),
+    agir: agirDiagnostico,
+    ocupado: ocupadoDiag,
+  }), [diagnosticos, agirDiagnostico, ocupadoDiag]);
 
   const carregarLista = useCallback(async () => {
     try {
@@ -643,7 +827,15 @@ export function ProspeccaoContent() {
 
   // Carga inicial vinda das rotas da API (sistema externo ao React).
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { void carregarLista(); }, [carregarLista]);
+  useEffect(() => { void carregarLista(); void carregarDiagnosticos(); }, [carregarLista, carregarDiagnosticos]);
+
+  // Acompanha os diagnósticos enquanto houver algum aguardando ou em análise.
+  const haDiagAtivo = Boolean(diagnosticos?.some((d) => d.estado === "aguardando" || d.estado === "em_analise"));
+  useEffect(() => {
+    if (!haDiagAtivo) return;
+    const t = setInterval(() => void carregarDiagnosticos(), 10_000);
+    return () => clearInterval(t);
+  }, [haDiagAtivo, carregarDiagnosticos]);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (selecionado) void carregarDetalhe(selecionado); }, [selecionado, carregarDetalhe]);
 
@@ -667,7 +859,7 @@ export function ProspeccaoContent() {
           <h1 className="text-xl font-black text-gray-900 flex items-center gap-2"><MapPinned className="w-5 h-5 text-blue-600" /> Prospecção</h1>
           <p className="text-sm text-gray-600 mt-0.5">Encontre empresas por cidade e termo, revise e escolha quem entra no pipeline comercial.</p>
         </div>
-        <button type="button" onClick={() => { void carregarLista(); if (selecionado) void carregarDetalhe(selecionado); }} className="p-2.5 rounded-xl hover:bg-gray-100 text-gray-500" aria-label="Atualizar">
+        <button type="button" onClick={() => { void carregarLista(); void carregarDiagnosticos(); if (selecionado) void carregarDetalhe(selecionado); }} className="p-2.5 rounded-xl hover:bg-white/10 text-gray-500" aria-label="Atualizar">
           <RefreshCw className="w-4 h-4" />
         </button>
       </div>
@@ -688,14 +880,15 @@ export function ProspeccaoContent() {
                   <button
                     type="button"
                     onClick={() => setSelecionado(x.pedido_id)}
-                    className={cn("w-full text-left px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 hover:bg-gray-50", selecionado === x.pedido_id && "bg-blue-50/60")}
+                    aria-current={selecionado === x.pedido_id ? "true" : undefined}
+                    className={cn("w-full text-left px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 hover:bg-white/5", selecionado === x.pedido_id && "bg-blue-500/15 ring-1 ring-inset ring-blue-500/60")}
                   >
                     <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full", ESTADO_COR[x.estado])}>
                       {ESTADO_ROTULO[x.estado]}{x.estado === "executando" && x.progresso?.percentual != null ? ` ${x.progresso.percentual}%` : ""}
                     </span>
                     <span className="text-sm font-bold text-gray-900">{(x.busca.termos ?? []).join(", ") || x.pedido_id}</span>
                     <span className="text-xs text-gray-600">{x.busca.local ?? ""}</span>
-                    <span className="text-xs text-gray-400 ml-auto">
+                    <span className="text-xs text-gray-600 ml-auto">
                       {dataHora(x.criado_em)} · {x.origem === "manual" ? `terminal (${x.criado_por.nome ?? "?"})` : x.criado_por.email ?? "—"}
                       {x.resumo ? ` · ${x.resumo.empresas} empresas` : ""}
                     </span>
@@ -707,6 +900,8 @@ export function ProspeccaoContent() {
         </>
       )}
 
+      {lista && <PainelDiagnosticos lista={diagnosticos} erro={erroDiag} acoes={acoesDiag} />}
+
       {erroDetalhe && <p className="text-sm text-red-700 font-medium">{erroDetalhe}</p>}
 
       {p && (
@@ -717,7 +912,7 @@ export function ProspeccaoContent() {
               <span className="text-sm font-bold text-gray-900">{(p.busca.termos ?? []).join(", ")}</span>
               <span className="text-xs text-gray-600">{p.busca.local} · profundidade {p.busca.profundidade ?? "—"}</span>
               {carregandoDetalhe && <Loader2 className="w-4 h-4 animate-spin text-gray-400" />}
-              <span className="text-[11px] text-gray-400 ml-auto font-mono">{p.pedido_id}</span>
+              <span className="text-[11px] text-gray-600 ml-auto font-mono">{p.pedido_id}</span>
             </div>
             {(p.estado === "na_fila" || p.estado === "executando") && (
               <div className="space-y-1.5">
@@ -734,7 +929,7 @@ export function ProspeccaoContent() {
             {(p.estado === "falhou" || p.estado === "recusado") && <p className="text-sm text-red-700 font-medium">{p.motivo ?? "Sem motivo informado."}</p>}
           </div>
 
-          {p.estado === "concluido" && detalhe?.resultado && <Resultado key={p.pedido_id} detalhe={detalhe} onAtualizar={() => selecionado && void carregarDetalhe(selecionado)} />}
+          {p.estado === "concluido" && detalhe?.resultado && <Resultado key={p.pedido_id} detalhe={detalhe} acoes={acoesDiag} onAtualizar={() => { if (selecionado) void carregarDetalhe(selecionado); void carregarDiagnosticos(); }} />}
           {p.estado === "concluido" && !detalhe?.resultado && !carregandoDetalhe && <p className="text-sm text-amber-800 font-medium">Busca concluída, mas o resultado ainda não está disponível.</p>}
         </section>
       )}

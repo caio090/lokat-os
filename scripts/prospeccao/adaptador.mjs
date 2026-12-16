@@ -13,6 +13,7 @@
 //   node scripts/prospeccao/adaptador.mjs configurar-ponte      # cria o segredo da ponte com o site
 //   node scripts/prospeccao/adaptador.mjs ponte [--uma-vez]     # busca pedidos criados na tela do site
 //   node scripts/prospeccao/adaptador.mjs publicar-resultado <pedido_id>  # leva um resultado local à tela, sem CRM
+//   node scripts/prospeccao/adaptador.mjs diagnosticos [--uma-vez]          # leva diagnósticos pedidos na tela ao OpenBot (§12)
 //
 // Regras: nunca abre porta de rede; fala com o motor só em 127.0.0.1; só
 // executa pedido assinado; só envia ao CRM se o pedido pedir E houver
@@ -28,6 +29,7 @@ import { argumentosScrape, desligarMotor, kitInfo, ligarMotor, motorNoAr, rodarS
 import { montarResultado } from "./lib/normalizar.mjs";
 import { enviarAoCrm } from "./lib/envio.mjs";
 import { chamarPonte, rodadaDaPonte, urlDaPonte } from "./lib/ponte.mjs";
+import { PASTA_PADRAO, disparadorOpenBot, rodadaDiagnostico } from "./lib/diagnostico.mjs";
 import {
   carregarEnv, gravarStatus, jaProcessado, lerStatus, moverParaProcessados, pastas,
   pedidosNaEntrada, pedidosUltimas24h, registrar, travar,
@@ -175,6 +177,9 @@ async function diagnostico() {
     ["Segredo da ponte", env[SEGREDO_PONTE] ? "configurado" : "não configurado (rode: configurar-ponte)"],
     ["Buscas nas últimas 24 h", `${pedidosUltimas24h(p)} de ${Number(env.LOKAT_PROSPECCAO_PEDIDOS_DIA) || LIMITES.pedidosPorDia}`],
     ["Pedidos na entrada", String(pedidosNaEntrada(p).length)],
+    ["OpenBot (diagnósticos)", env.LOKAT_OPENBOT_AGENT_ID && env.LOKAT_OPENBOT_ROUTINE_ID && env.LOKAT_OPENBOT_AUTOMACAO_DIR
+      ? (existsSync(join(env.LOKAT_OPENBOT_AUTOMACAO_DIR, "url")) ? "configurado, API local no ar" : "configurado, API local DESLIGADA (OpenBot fechado?)")
+      : "não configurado"],
   ];
   for (const [k, v] of linhas) console.log(`${k.padEnd(24)} ${v}`);
 }
@@ -298,6 +303,43 @@ async function cmdPonte(args) {
   } while (!parar);
 }
 
+async function cmdDiagnosticos(args) {
+  const p = pastas();
+  const umaVez = args.includes("--uma-vez");
+  const intervaloMs = Math.max(15, Number(carregarEnv(p).LOKAT_DIAGNOSTICO_INTERVALO) || 30) * 1000;
+  const log = (m) => console.log(`[${new Date().toISOString()}] ${m}`);
+  let parar = false;
+  process.on("SIGINT", () => { parar = true; log("encerrando depois da rodada atual…"); });
+  process.on("SIGTERM", () => { parar = true; });
+  log(`diagnósticos ligados${umaVez ? " (uma rodada)" : `, consultando a cada ${intervaloMs / 1000} s`}`);
+  do {
+    const env = carregarEnv(p);
+    try {
+      const r = await rodadaDiagnostico({
+        conexao: conexaoDaPonte(env),
+        pasta: env.LOKAT_DIAGNOSTICO_DIR || PASTA_PADRAO,
+        disparar: disparadorOpenBot({
+          automacaoDir: env.LOKAT_OPENBOT_AUTOMACAO_DIR,
+          agentId: env.LOKAT_OPENBOT_AGENT_ID,
+          routineId: env.LOKAT_OPENBOT_ROUTINE_ID,
+        }),
+        log,
+      });
+      if (r.feito === "nada" && umaVez) log("nenhum diagnóstico na fila");
+      if (r.feito === "devolvido" && !umaVez) continue; // pode haver outro na fila
+    } catch (e) {
+      log(`erro: ${e.message}`);
+      if (e.status === 401) {
+        process.exitCode = 1;
+        log("site recusou a assinatura: confira LOKAT_PROSPECCAO_PONTE_SECRET aqui e no site");
+        return;
+      }
+    }
+    if (umaVez || parar) break;
+    await new Promise((ok) => setTimeout(ok, intervaloMs));
+  } while (!parar);
+}
+
 async function cmdPublicarResultado(id) {
   if (!id || !/^[A-Za-z0-9._-]{6,80}$/.test(id)) throw new Error("informe o pedido_id");
   const p = pastas();
@@ -328,8 +370,9 @@ async function main() {
     case "configurar-ponte": return configurarPonte();
     case "ponte": return cmdPonte(args);
     case "publicar-resultado": return cmdPublicarResultado(alvo);
+    case "diagnosticos": return cmdDiagnosticos(args);
     default:
-      console.log("Comandos: diagnostico | configurar | assinar <pedido.json> [--entrada] | verificar <envelope.json> | executar <envelope.json> [--enviar] | processar-entrada [--enviar] | status <pedido_id> | configurar-ponte | ponte [--uma-vez] | publicar-resultado <pedido_id>");
+      console.log("Comandos: diagnostico | configurar | assinar <pedido.json> [--entrada] | verificar <envelope.json> | executar <envelope.json> [--enviar] | processar-entrada [--enviar] | status <pedido_id> | configurar-ponte | ponte [--uma-vez] | publicar-resultado <pedido_id> | diagnosticos [--uma-vez]");
       process.exitCode = cmd ? 1 : 0;
   }
 }

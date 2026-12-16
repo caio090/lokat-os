@@ -10,6 +10,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizeProspectPayload } from "@/lib/commercial-leads/normalize-prospect-payload";
+import { PROXIMA_ACAO_PEDIDO } from "@/lib/prospeccao/diagnostico";
 
 export type IngestResult =
   | { ok: true; lead_id: string; duplicate: false }
@@ -79,7 +80,7 @@ export async function ingestProspect(admin: AdminClient, raw: Record<string, unk
       notes:          lead.notes,
       pipeline_stage: "novo_lead",
       ...(options.requestDiagnosis
-        ? { next_action: "Diagnóstico e abordagem (pedido pela Prospecção)", next_action_at: new Date().toISOString() }
+        ? { next_action: PROXIMA_ACAO_PEDIDO, next_action_at: new Date().toISOString() }
         : {}),
     })
     .select("id")
