@@ -280,6 +280,9 @@ async function cmdPonte(args) {
   process.on("SIGINT", () => { parar = true; log("encerrando depois da rodada atual…"); });
   process.on("SIGTERM", () => { parar = true; });
   log(`ponte ligada${umaVez ? " (uma rodada)" : `, consultando a cada ${intervaloMs / 1000} s`}`);
+  // Sinal de vida no log do serviço: a primeira consulta e depois uma linha por hora.
+  let consultas = 0;
+  let ultimoSinal = 0;
   do {
     const env = carregarEnv(p);
     try {
@@ -289,7 +292,12 @@ async function cmdPonte(args) {
         lerResultado: (arq) => lerJson(arq),
         log,
       });
+      consultas += 1;
       if (!r.pedido && umaVez) log("nenhum pedido na fila");
+      else if (!r.pedido && (consultas === 1 || Date.now() - ultimoSinal >= 3_600_000)) {
+        log(consultas === 1 ? "primeira consulta à fila: nenhum pedido" : `ponte ativa: ${consultas} consultas, nenhum pedido na fila agora`);
+        ultimoSinal = Date.now();
+      }
       if (r.pedido) continue; // pode haver outro na fila: consulta de novo já
     } catch (e) {
       log(`erro: ${e.message}`);
