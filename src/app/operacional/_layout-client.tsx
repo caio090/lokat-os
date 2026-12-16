@@ -9,6 +9,7 @@ import { formatRoleDisplay, ROLE_DEPARTMENT_FILTER } from "@/lib/access-control"
 import { normalizeStatus, STATUS_LABELS, isTaskOverdue, fmtTaskDate, ACTIVE_STATUS_EXCLUDE } from "@/lib/operational-tasks";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { ShellPageTransition } from "@/components/shell-page-transition";
 
 interface RecentTask {
   id:        string;
@@ -313,7 +314,7 @@ export function OperacionalLayoutShell({ children }: Props) {
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6">
-          {children}
+          <ShellPageTransition>{children}</ShellPageTransition>
         </main>
       </div>
 

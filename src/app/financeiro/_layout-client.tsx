@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Bell } from "lucide-react";
+import { Bell, ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import { AppSidebar } from "@/components/app-sidebar";
 import { MobileBottomNav } from "@/components/mobile-nav";
 import { isSupabaseConfigured, createClient } from "@/lib/supabase/client";
 import { performSignOut } from "@/lib/sign-out";
+import { getRoleHome } from "@/lib/access-control";
 
 interface Props {
   children: React.ReactNode;
@@ -13,6 +15,10 @@ interface Props {
 export function FinanceiroLayoutShell({ children }: Props) {
   const [userName, setUserName] = useState("Financeiro");
   const [initials, setInitials] = useState("F");
+  // PROMPT LKT 27 (Etapa 3) — /financeiro não tinha nenhum link de volta;
+  // quem chegava aqui (admin ou papel operacional) ficava sem saída além
+  // do navegador.
+  const [backHome, setBackHome] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -26,7 +32,7 @@ export function FinanceiroLayoutShell({ children }: Props) {
 
         const { data: profile } = await supabase
           .from("profiles")
-          .select("name")
+          .select("name, role")
           .eq("id", user.id)
           .maybeSingle();
 
@@ -42,6 +48,9 @@ export function FinanceiroLayoutShell({ children }: Props) {
 
         setUserName(name);
         setInitials(ini);
+
+        const home = getRoleHome(profile.role as string | undefined);
+        if (!home.startsWith("/financeiro")) setBackHome(home);
       } catch {}
     })();
 
@@ -65,7 +74,18 @@ export function FinanceiroLayoutShell({ children }: Props) {
       </div>
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         <header className="h-14 bg-white border-b border-gray-100 flex items-center justify-between px-4 md:px-6 flex-shrink-0">
-          <span className="text-sm font-semibold text-gray-700 truncate">FinanceOS — Gestão Financeira</span>
+          <div className="flex items-center gap-3 min-w-0">
+            {backHome && (
+              <Link
+                href={backHome}
+                className="flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-gray-900 flex-shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Voltar
+              </Link>
+            )}
+            <span className="text-sm font-semibold text-gray-700 truncate">FinanceOS — Gestão Financeira</span>
+          </div>
           <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
             <button className="relative p-2 rounded-xl hover:bg-gray-50 transition-colors">
               <Bell className="w-4 h-4 text-gray-500" />

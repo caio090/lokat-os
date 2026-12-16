@@ -2,6 +2,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { redirect } from "next/navigation";
 import { Clock, AlertCircle } from "lucide-react";
+import { ComercialSubNav } from "../_comercial-subnav";
 
 interface Lead {
   id: string;
@@ -64,6 +65,7 @@ export default async function FollowUpsPage() {
 
   return (
     <div className="max-w-3xl">
+      <ComercialSubNav />
       <div className="mb-6">
         <h1 className="text-xl font-black text-gray-900 flex items-center gap-2">
           <Clock className="w-5 h-5 text-blue-600" />

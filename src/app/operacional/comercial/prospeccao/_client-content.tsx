@@ -5,6 +5,7 @@ import {
   SlidersHorizontal, UserPlus, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ComercialSubNav } from "../_comercial-subnav";
 
 // ── Tipos (espelham as rotas /api/prospeccao/*) ─────────────────────────
 
@@ -960,6 +961,7 @@ export function ProspeccaoContent() {
 
   return (
     <div className="space-y-5 max-w-7xl text-gray-900">
+      <ComercialSubNav />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-black text-gray-900 flex items-center gap-2"><MapPinned className="w-5 h-5 text-blue-400" /> Prospecção</h1>

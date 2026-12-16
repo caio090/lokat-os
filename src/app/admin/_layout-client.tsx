@@ -21,6 +21,7 @@ import { performSignOut } from "@/lib/sign-out";
 import { ACTIVE_CLIENT_KEY, ACTIVE_CLIENT_NAME_KEY } from "@/lib/active-client";
 import { cn } from "@/lib/utils";
 import { V1_PROGRESS, getDaysRemainingV1, PROJECT_DEADLINE_V1 } from "@/lib/project-status";
+import { ShellPageTransition } from "@/components/shell-page-transition";
 // getDaysRemainingV1 uses Date.now() — must not be called during SSR to avoid React #418
 
 // ── Admin notification helpers ────────────────────────────────
@@ -598,7 +599,7 @@ export function AdminLayoutShell({ children, previewContext, initialUserRole, in
           </div>
         )}
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6">{children}</main>
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6"><ShellPageTransition>{children}</ShellPageTransition></main>
       </div>
       <MobileBottomNav
         variant="admin"

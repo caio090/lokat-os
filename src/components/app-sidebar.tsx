@@ -302,8 +302,14 @@ export function AppSidebar({
       onBlur={handleFocusOut}
       style={{ willChange: "width" }}
     >
-      {/* Logo */}
-      <div className="py-4 border-b border-slate-800 w-full flex items-center px-4 gap-3 overflow-hidden flex-shrink-0">
+      {/* Logo — PROMPT LKT 27 (Etapa 4): era um <div> sem destino, clicar não
+          fazia nada. Agora leva ao primeiro item do próprio menu, que em
+          todas as variantes já é a página de início dessa área. */}
+      <Link
+        href={config.nav[0]?.href ?? "/"}
+        aria-label="Voltar ao início"
+        className="py-4 border-b border-slate-800 w-full flex items-center px-4 gap-3 overflow-hidden flex-shrink-0 hover:bg-white/5 transition-colors"
+      >
         <div className={cn(
           "w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-black flex-shrink-0",
           config.logoColor,
@@ -323,7 +329,7 @@ export function AppSidebar({
             </motion.span>
           )}
         </AnimatePresence>
-      </div>
+      </Link>
 
       {/* Nav */}
       <nav

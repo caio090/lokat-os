@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Users, Plus, Search, X, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSupabaseConfigured, createClient } from "@/lib/supabase/client";
+import { ComercialSubNav } from "../_comercial-subnav";
 
 interface Lead {
   id: string;
@@ -178,6 +179,7 @@ export function LeadsContent({ leads: initial, isDemo }: { leads: Lead[]; isDemo
 
   return (
     <div className="max-w-4xl">
+      <ComercialSubNav />
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-black text-gray-900 flex items-center gap-2">
