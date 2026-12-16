@@ -19,7 +19,17 @@ export type IngestResult =
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminClient = SupabaseClient<any, any, any>;
 
-export async function ingestProspect(admin: AdminClient, raw: Record<string, unknown>): Promise<IngestResult> {
+export interface IngestProspectOptions {
+  /**
+   * Marca o lead novo com "Diagnóstico e abordagem" como próxima ação, visível
+   * no pipeline comercial. Não atribui responsável (o time decide quem pega) e
+   * nunca contata a empresa — é só uma marcação para quem já usa o CRM.
+   * Nunca aplicado a um lead que já existia (não sobrescreve próxima ação real).
+   */
+  requestDiagnosis?: boolean;
+}
+
+export async function ingestProspect(admin: AdminClient, raw: Record<string, unknown>, options: IngestProspectOptions = {}): Promise<IngestResult> {
   const lead = normalizeProspectPayload(raw);
 
   if (!lead.company_name) {
@@ -68,6 +78,9 @@ export async function ingestProspect(admin: AdminClient, raw: Record<string, unk
       interest:       lead.interest,
       notes:          lead.notes,
       pipeline_stage: "novo_lead",
+      ...(options.requestDiagnosis
+        ? { next_action: "Diagnóstico e abordagem (pedido pela Prospecção)", next_action_at: new Date().toISOString() }
+        : {}),
     })
     .select("id")
     .single();

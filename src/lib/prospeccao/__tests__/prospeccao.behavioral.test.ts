@@ -17,7 +17,7 @@ import { createHmac } from "node:crypto";
 const estado = {
   user: { id: "u-1", email: "caio@lokat.test", user_metadata: {}, app_metadata: {} } as Record<string, unknown> | null,
   role: "comercial",
-  leads: [] as Array<{ id: string; company_name: string; contact_phone: string | null; contact_email: string | null; pipeline_stage: string; notes?: string | null }>,
+  leads: [] as Array<{ id: string; company_name: string; contact_phone: string | null; contact_email: string | null; pipeline_stage: string; notes?: string | null; next_action?: string | null; next_action_at?: string | null }>,
   inserts: 0,
 };
 
@@ -37,7 +37,7 @@ function adminFake() {
           select: () => ({
             single: () => {
               estado.inserts += 1;
-              const lead = { id: `lead-${estado.leads.length + 1}`, company_name: row.company_name!, contact_phone: row.contact_phone, contact_email: row.contact_email, pipeline_stage: row.pipeline_stage!, notes: row.notes };
+              const lead = { id: `lead-${estado.leads.length + 1}`, company_name: row.company_name!, contact_phone: row.contact_phone, contact_email: row.contact_email, pipeline_stage: row.pipeline_stage!, notes: row.notes, next_action: row.next_action ?? null, next_action_at: row.next_action_at ?? null };
               estado.leads.push(lead);
               return Promise.resolve({ data: { id: lead.id }, error: null });
             },
@@ -303,6 +303,45 @@ test("ponte: fluxo completo fila → executando → progresso → resultado → 
   // Resultado repetido é ignorado.
   const rep = await (await chamar(ponteRoute.POST, reqPonte({ acao: "resultado", pedido_id: id, resultado: resultadoFicticio(id, []) }))).json();
   assert.equal(rep.ignorado, "resultado já recebido");
+});
+
+test("inclusão: pedir_diagnostico marca next_action no lead novo, mas não em duplicado nem sem confirmação explícita", async () => {
+  novoUsuario();
+  const criado = await (await chamar(pedidosRoute.POST, reqJson("http://x/api/prospeccao/pedidos", { local_id: "floriano-pi", termos: ["clínica"] }))).json();
+  const id = criado.pedido.pedido_id as string;
+  await chamar(ponteRoute.POST, reqPonte({ acao: "proximo" }));
+  estado.leads.push({ id: "lead-existente", company_name: "Já cliente", contact_phone: "89999000002", contact_email: null, pipeline_stage: "contato_feito" });
+  const empresas = [empresaFicticia(1), empresaFicticia(2)];
+  await chamar(ponteRoute.POST, reqPonte({ acao: "resultado", pedido_id: id, resultado: resultadoFicticio(id, empresas) }));
+  const det = await (await chamar(detalheRoute.GET, new Request("http://x"), ctx(id))).json();
+  const porNome = Object.fromEntries(det.resultado.empresas.map((e: { nome: string }) => [e.nome, e]));
+
+  const inc = await (await chamar(crmRoute.POST, reqJson("http://x", {
+    confirmar: true, pedir_diagnostico: true,
+    chaves: [porNome["Empresa Teste 1"].chave, porNome["Empresa Teste 2"].chave],
+  }), ctx(id))).json();
+  assert.deepEqual(inc.resumo, { criados: 1, duplicados: 1, falhas: 0, recusados: 0 });
+
+  const novo = estado.leads.find((l) => l.company_name === "Empresa Teste 1")!;
+  assert.equal(novo.next_action, "Diagnóstico e abordagem (pedido pela Prospecção)");
+  assert.ok(novo.next_action_at, "next_action_at precisa estar preenchido");
+
+  const existente = estado.leads.find((l) => l.id === "lead-existente")!;
+  assert.equal(existente.next_action, undefined, "duplicado não é tocado: next_action real não é sobrescrita");
+});
+
+test("inclusão: sem pedir_diagnostico, lead novo não ganha next_action nenhum", async () => {
+  novoUsuario();
+  const criado = await (await chamar(pedidosRoute.POST, reqJson("http://x/api/prospeccao/pedidos", { local_id: "floriano-pi", termos: ["clínica"] }))).json();
+  const id = criado.pedido.pedido_id as string;
+  await chamar(ponteRoute.POST, reqPonte({ acao: "proximo" }));
+  await chamar(ponteRoute.POST, reqPonte({ acao: "resultado", pedido_id: id, resultado: resultadoFicticio(id, [empresaFicticia(1)]) }));
+  const det = await (await chamar(detalheRoute.GET, new Request("http://x"), ctx(id))).json();
+  const chave = det.resultado.empresas[0].chave;
+
+  await chamar(crmRoute.POST, reqJson("http://x", { confirmar: true, chaves: [chave] }), ctx(id));
+  const novo = estado.leads.find((l) => l.company_name === "Empresa Teste 1")!;
+  assert.equal(novo.next_action, null);
 });
 
 test("ponte: falha informada pelo Mac encerra o pedido com motivo", async () => {

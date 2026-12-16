@@ -491,3 +491,84 @@ oficial (não havia navegador com sessão disponível nesta sessão de
 trabalho), e uma busca criada pela tela de produção e executada pelo Mac.
 Para a fila andar, o Mac precisa estar com `adaptador.mjs ponte` rodando;
 nenhum agendamento (launchd) foi instalado.
+
+## 11. Tela simplificada e ligação com o CRM/OpenBot (2026-12-16, 2ª rodada)
+
+Continuação do que a seção 10 descreveu, depois de encontrar 5 commits
+novos (`3fab936`…`b79df84`) já publicados por outra sessão/máquina desde a
+última vez que este documento foi lido nesta conversa. Nada foi refeito:
+auditado de novo, confirmado e só então alterado.
+
+### 11.1 Tela: simplificação
+
+A lista de empresas virou cartões (um por empresa, texto em tamanho normal,
+bom contraste), no lugar da tabela densa. Três controles grandes e
+explícitos substituem os filtros soltos: **Todas**, **Para revisar**,
+**Já no CRM** — cada um com a contagem ao lado. Os filtros detalhados
+(categoria, telefone, WhatsApp, e-mail, site, anúncios) ficam recolhidos em
+"Mais filtros", com um contador de quantos estão ativos. "Limpar filtros"
+aparece sempre que algum filtro (aba, busca por texto ou "Mais filtros")
+está ativo. A contagem "X de Y empresas aparecendo" fica sempre visível.
+Texto fixo explica as duas ações possíveis: "Para revisar" marca interesse
+(só no navegador de quem marcou, não é lista compartilhada com o time) e
+"Adicionar ao CRM" cadastra o lead — nenhuma das duas envia mensagem.
+"Site não encontrado" substitui "sem site" na tela (o coletor não achar um
+site não é o mesmo que a empresa não ter um). Mesmos dados e mesmas rotas
+da seção 10; só a camada de apresentação mudou.
+
+### 11.2 OpenBot e n8n: confirmação fresca (não reaproveitada de auditoria antiga)
+
+Lido de novo nesta rodada, em `~/lokat-openbot-deploy` (HEAD `00d8a9b`, sem
+mudança desde a última auditoria):
+
+| Item do diagnóstico recebido | Confirmação nesta rodada |
+|---|---|
+| Servidor n8n-lokat disponibiliza `execute_workflow` | ✅ Confirmado por código: o Orchestrator (`agents/agent-26a60bb6.../AGENTS.md`) documenta o protocolo completo (`search_workflows` → `get_workflow_details` → `execute_workflow` → `get_workflow_execution`) e o workflow de envio (`0Y4tc5FCvcHJj80j`). |
+| Coordenação Geral e Orchestrator encontram essa ferramenta | 🟡 Parcial: confirmado para o Orchestrator (uso explícito e detalhado). O `chief` (Coordenação Geral) só menciona n8n de forma genérica ("responsável pela execução de automações"), sem citar `execute_workflow` por nome — não dá para confirmar pelo texto que ele usa a ferramenta na prática, só que o n8n existe no ecossistema dele. |
+| Gateway de WhatsApp está ativo | 🔴 Não verificável desta sessão: é um estado de processo rodando, não algo que aparece no código estático. Confirmar exige perguntar ou checar ao vivo (ex.: `openbot.messaging_list_places` numa sessão do OpenBot). |
+| Teste que listava só 50 ferramentas foi corrigido | 🔴 Não encontrado neste repositório (nem "50", nem paginação de lista de ferramentas MCP). Provavelmente vive na configuração do servidor MCP `n8n-lokat` ou no cliente MCP, fora deste repo e fora do alcance desta sessão (credenciais no Keychain, não acessadas). |
+| Aprovação de mensagens ainda depende das instruções do agente | ✅ Confirmado por código: não existe nenhum portão técnico incondicional antes de todo envio — `LOKAT_OPEN_OUTBOUND` libera contato direto 1:1 por padrão: a aprovação só entra quando o próprio agente decide pedi-la. |
+| Existe `whatsapp-send-approvals`, não comprovado que esteja ligado ao gateway | ✅ Confirmado, com mais detalhe do que o diagnóstico recebido: o módulo é real (`whatsapp-send-approvals.ts`, tabela própria, estados `prepared → authorized → ...`, idempotência) e **tem** um dispatcher real (`whatsapp-approved-send-dispatcher.ts`, chamado por `MessagingService` quando alguém aprova). Mas `sendApprovalPolicy.gatewayUrl`/`jwtSecret` — exigidos antes de qualquer envio real — **só aparecem com valor em testes** (`https://gateway.invalid/send`, `"segredo-de-teste"`); em nenhum ponto do código de inicialização real esses valores são passados. Ou seja: hoje, mesmo que alguém aprove pelo WhatsApp, o código cai no ramo "sem gateway configurado" e não envia nada — não é só "não comprovado", é **não configurado** no que este repositório mostra. |
+
+Conclusão prática, sem mudança em relação à seção 10: o bloqueio do item
+5.4 (consentimento/opt-out) continua de pé, e agora há um segundo motivo
+técnico (gateway de aprovação sem configuração real) para não construir
+envio automático de abordagem pelo OpenBot nesta rodada.
+
+### 11.3 O que foi ligado de verdade ao CRM nesta rodada
+
+Em vez de inventar uma fila de tarefas nova para "mandar para o OpenBot"
+(que hoje não tem como ler nem confirmar o recebimento de nada que não
+seja uma mensagem de WhatsApp), reaproveitou-se o que o CRM já tem: as
+colunas reais `commercial_leads.next_action` e `next_action_at` (as mesmas
+que `/operacional/comercial/leads` já lê). Ao confirmar a inclusão de
+empresas selecionadas no CRM, a tela oferece uma caixa "Já pedir
+diagnóstico ao time" — se marcada, cada lead **novo** (nunca um duplicado
+já existente) nasce com `next_action: "Diagnóstico e abordagem (pedido
+pela Prospecção)"` e `next_action_at` preenchido. Isso aparece onde a
+equipe já olha a próxima ação de qualquer lead; não é uma automação, é uma
+marcação visível para alguém do time decidir. Nenhuma mensagem é
+preparada, aprovada ou enviada por isso. Implementado em
+`src/lib/commercial-leads/ingest-prospect.ts` (parâmetro
+`requestDiagnosis`) e na rota `/api/prospeccao/pedidos/[id]/crm`
+(`pedir_diagnostico: boolean` no corpo). Testado: 2 casos novos em
+`prospeccao.behavioral.test.ts` (marca só o lead novo, nunca o duplicado;
+sem a opção marcada, nenhum `next_action` é setado).
+
+### 11.4 O que continua não ligado (e por quê)
+
+- **Delegação de tarefa ao OpenBot a partir do CRM**: ainda não existe
+  nenhum mecanismo pelo qual o OpenBot busque ou receba uma tarefa
+  estruturada do LOKAT OS. A única via real hoje é uma pessoa lendo o CRM
+  (ou o WhatsApp) e agindo — ou, no caso do scraper, o adaptador no Mac lendo
+  a ponte (seção 10.4), que é sobre busca de empresas, não sobre
+  diagnóstico/abordagem de quem já está no CRM.
+- **Aprovação de mensagem conectada ao gateway real**: não é seguro nem seria
+  verdadeiro construir essa ligação agora. Faltam, ao mesmo tempo: (a) a
+  configuração real de `gatewayUrl`/`jwtSecret` no bootstrap do OpenBot
+  (fora do alcance desta sessão — é outro repositório, outra máquina), e
+  (b) a política de consentimento do item 5.4, que seria violada por
+  qualquer abordagem automática a quem nunca falou com a Lokat.
+- **Teste de envio**: nenhuma mensagem foi enviada a empresa nenhuma nesta
+  rodada, real ou simulada — não havia nada de novo para testar no envio em
+  si, já que esta rodada não abriu nenhum canal de envio novo.

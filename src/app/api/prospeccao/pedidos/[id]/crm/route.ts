@@ -29,7 +29,7 @@ export const POST = withMutationProtection(async (req: NextRequest, ctx: { param
     return NextResponse.json({ ok: false, error: "Muitas tentativas. Espere um minuto." }, { status: 429 });
   }
 
-  let corpo: { chaves?: unknown; confirmar?: unknown };
+  let corpo: { chaves?: unknown; confirmar?: unknown; pedir_diagnostico?: unknown };
   try {
     corpo = await req.json();
   } catch {
@@ -38,6 +38,7 @@ export const POST = withMutationProtection(async (req: NextRequest, ctx: { param
   if (corpo.confirmar !== true) {
     return NextResponse.json({ ok: false, error: "Confirmação explícita necessária." }, { status: 400 });
   }
+  const pedirDiagnostico = corpo.pedir_diagnostico === true;
   if (!Array.isArray(corpo.chaves) || corpo.chaves.length === 0 || corpo.chaves.some((c) => typeof c !== "string")) {
     return NextResponse.json({ ok: false, error: "Selecione ao menos uma empresa." }, { status: 400 });
   }
@@ -70,7 +71,7 @@ export const POST = withMutationProtection(async (req: NextRequest, ctx: { param
       itens.push({ em, por, chave, nome: e.nome, resultado: "recusado", erro: "sem telefone e sem e-mail" });
       continue;
     }
-    const r = await ingestProspect(admin, payload);
+    const r = await ingestProspect(admin, payload, { requestDiagnosis: pedirDiagnostico });
     if (!r.ok) itens.push({ em, por, chave, nome: e.nome, resultado: "falhou", erro: r.message });
     else if (r.duplicate) itens.push({ em, por, chave, nome: e.nome, resultado: "duplicado", lead_id: r.lead_id, matched_by: r.matched_by });
     else itens.push({ em, por, chave, nome: e.nome, resultado: "criado", lead_id: r.lead_id });
