@@ -53,7 +53,7 @@ export function LandingMotion({ className, children }: { className: string; chil
               gsap.set(cta, { opacity: 0, y: 14, scale: 0.92 });
               const tl = gsap.timeline({
                 defaults: { ease: "none" },
-                scrollTrigger: { trigger: demo, start: "top top", end: "+=1600", scrub: 0.6, pin: true, anticipatePin: 1 },
+                scrollTrigger: { trigger: demo, start: "top top", end: "+=1900", scrub: 0.6, pin: true, anticipatePin: 1 },
               });
               // 1. Briefing: a foto aparece crua.
               tl.to(steps[0], { opacity: 1, duration: 1 })
@@ -69,6 +69,8 @@ export function LandingMotion({ className, children }: { className: string; chil
                 .to(steps[3], { opacity: 1, duration: 1 })
                 .to(headline, { scale: 1, duration: 1 }, "<")
                 .to(cta, { opacity: 1, y: 0, scale: 1, duration: 1 }, "<")
+                // 5. ChatGPT resume o que a peça ganhou.
+                .to(steps[4] ?? {}, { opacity: 1, duration: 1 })
                 .to({}, { duration: 0.5 });
             } else {
               steps.forEach((step) =>
@@ -77,6 +79,26 @@ export function LandingMotion({ className, children }: { className: string; chil
               gsap.from(caption, { y: 24, opacity: 0, duration: 0.7, ease: "power2.out", scrollTrigger: { trigger: caption, start: "top 90%" } });
             }
           }
+
+          // Por que usar: cards em sequência, cada ilustração com seu gesto.
+          q("why-card").forEach((card, i) => {
+            const tl = gsap.timeline({ scrollTrigger: { trigger: card, start: "top 85%" }, defaults: { ease: "power2.out" } });
+            tl.from(card, { y: 32, opacity: 0, duration: 0.7, delay: (i % 2) * 0.12 });
+            const pop = card.querySelector('[data-motion="why-pop"]');
+            if (pop) tl.from(pop, { scale: 0.7, opacity: 0, rotate: -6, duration: 0.6, ease: "back.out(1.7)" }, "-=0.2");
+            const tags = card.querySelectorAll('[data-motion="why-tag"]');
+            if (tags.length) tl.from(tags, { x: -10, opacity: 0, duration: 0.4, stagger: 0.18 }, "-=0.1");
+            const ticks = card.querySelectorAll('[data-motion="why-tick"]');
+            if (ticks.length) tl.from(ticks, { x: -8, opacity: 0.15, duration: 0.35, stagger: 0.22 }, "-=0.1");
+          });
+
+          // Depoimentos: cards em sequência e balões chegando como mensagem.
+          q("proof-card").forEach((card, i) => {
+            const tl = gsap.timeline({ scrollTrigger: { trigger: card, start: "top 88%" }, defaults: { ease: "power2.out" } });
+            tl.from(card, { y: 36, opacity: 0, duration: 0.7, delay: i * 0.12 });
+            const bubbles = card.querySelectorAll('[data-motion="proof-bubble"]');
+            if (bubbles.length) tl.from(bubbles, { y: 10, scale: 0.92, opacity: 0, transformOrigin: "left top", duration: 0.35, stagger: 0.28, ease: "back.out(1.6)" }, "-=0.2");
+          });
 
           // 3. Oferta: valor antes do preço.
           const items = q("offer-item");

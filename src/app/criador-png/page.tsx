@@ -4,6 +4,8 @@ import Image from "next/image";
 import styles from "./landing.module.css";
 import { LandingMotion } from "./landing-motion";
 import { StickyCta } from "./sticky-cta";
+import { DepoimentosSection } from "./depoimentos-section";
+import { depoimentos, depoimentosDeTeste } from "./depoimentos";
 
 // Títulos em serifa editorial; texto em Space Grotesk. Carregadas só nesta landing.
 const display = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-display", display: "swap" });
@@ -57,7 +59,9 @@ export default async function CriadorPngPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const checkout = new URL("https://pay.cakto.com.br/qxyu3q2_1278315");
-  for (const [key, values] of Object.entries(await searchParams)) {
+  const params = await searchParams;
+  const modoTesteDepoimentos = params.teste === "depoimentos";
+  for (const [key, values] of Object.entries(params)) {
     if (!/^utm_[a-z0-9_]+$/i.test(key) || values === undefined) continue;
     for (const value of typeof values === "string" ? [values] : values) {
       checkout.searchParams.append(key, value);
@@ -103,15 +107,16 @@ export default async function CriadorPngPage({
         <section id="demonstracao" className={styles.demo} data-motion="demo">
           <div className="mx-auto max-w-6xl">
             <header>
-              <h2>Do “tenho uma ideia” à peça.</h2>
-              <p>Simulação do processo de criação no ChatGPT.</p>
+              <h2>Você conta a ideia. A arte sai assim.</h2>
+              <p>Exemplo de uma conversa no ChatGPT, do pedido à peça pronta.</p>
             </header>
             <div className={styles.demoGrid}>
               <ol className={styles.conversation}>
-                <li data-motion="demo-step" data-from="voce"><span className={styles.sender}>Você</span><b>Seu briefing</b><p>Tenho um combo de hambúrguer e batata para divulgar hoje nos Stories.</p></li>
-                <li data-motion="demo-step" data-from="chatgpt"><span className={styles.sender}>ChatGPT</span><b>Contexto organizado</b><p>Oferta de cardápio para celular. O objetivo é receber pedidos pelo WhatsApp.</p></li>
-                <li data-motion="demo-step" data-from="chatgpt"><span className={styles.sender}>ChatGPT</span><b>Direção visual</b><p>Use a foto do combo como foco. No fundo vermelho, destaque o nome e a chamada para pedidos.</p></li>
-                <li data-motion="demo-step" data-from="voce"><span className={styles.sender}>Você</span><b>Refinamento</b><p>Aumente “Combo da casa” e dê mais espaço para a chamada de pedido.</p></li>
+                <li data-motion="demo-step" data-from="voce"><span className={styles.sender}>Você</span><p>Quero divulgar meu combo de hambúrguer com batata hoje nos Stories.</p></li>
+                <li data-motion="demo-step" data-from="chatgpt"><span className={styles.sender}>ChatGPT</span><p>Combinado. Vou fazer um story vertical, para celular, que leve o cliente a pedir pelo WhatsApp.</p></li>
+                <li data-motion="demo-step" data-from="chatgpt"><span className={styles.sender}>ChatGPT</span><p>A ideia: foto do combo em destaque, fundo vermelho de lanchonete e o nome bem grande.</p></li>
+                <li data-motion="demo-step" data-from="voce"><span className={styles.sender}>Você</span><p>Gostei! Aumenta o nome e coloca o pedido pelo WhatsApp.</p></li>
+                <li data-motion="demo-step" data-from="chatgpt"><span className={styles.sender}>ChatGPT</span><p>Pronto. Título que se lê de longe, foto como destaque, cor que chama atenção e um jeito claro de pedir.</p></li>
               </ol>
               <figure className={styles.finalPiece} aria-label="Exemplo de peça: Combo da casa, peça pelo WhatsApp">
                 <div className={styles.poster}>
@@ -130,6 +135,55 @@ export default async function CriadorPngPage({
               </figure>
             </div>
           </div>
+        </section>
+        <section className={styles.why} aria-labelledby="por-que">
+          <header className={styles.whyHead}>
+            <p className={styles.eyebrow}>Por que usar</p>
+            <h2 id="por-que" data-motion="reveal">Arte feita no improviso passa a imagem errada.</h2>
+            <p>Muitas vezes o post é o primeiro contato do cliente com o seu negócio. Se ele parece improvisado, é essa a impressão que fica.</p>
+          </header>
+          <ul className={styles.whyGrid}>
+            <li data-motion="why-card">
+              <div className={`${styles.illo} ${styles.illoCompare}`} aria-hidden="true">
+                <div className={styles.miniBad}><span>PROMOÇÃO!!!</span><span>combo</span><span>só hoje</span><i /><i /></div>
+                <span className={styles.illoArrow}>→</span>
+                <div className={styles.miniGood} data-motion="why-pop"><i /><b>COMBO</b><em>da casa</em><small>Peça pelo WhatsApp →</small></div>
+              </div>
+              <h3>Chega de arte com cara de improviso</h3>
+              <p>Letras tortas, cores brigando e informação demais fazem o negócio parecer amador, mesmo quando o produto é bom.</p>
+            </li>
+            <li data-motion="why-card">
+              <div className={`${styles.illo} ${styles.illoOrder}`} aria-hidden="true">
+                <div className={styles.miniStory}>
+                  <span data-motion="why-tag"><b>1</b>Produto</span>
+                  <span data-motion="why-tag"><b>2</b>Nome</span>
+                  <span data-motion="why-tag"><b>3</b>Como pedir</span>
+                </div>
+              </div>
+              <h3>O cliente entende a oferta na hora</h3>
+              <p>Os prompts organizam o que aparece primeiro: o produto, o nome e como pedir.</p>
+            </li>
+            <li data-motion="why-card">
+              <div className={`${styles.illo} ${styles.illoChat}`} aria-hidden="true">
+                <span className={styles.miniBubble}>Quero divulgar meu combo hoje</span>
+                <span className={styles.illoArrow}>→</span>
+                <div className={styles.miniGood} data-motion="why-pop"><i /><b>COMBO</b><em>da casa</em><small>Peça pelo WhatsApp →</small></div>
+              </div>
+              <h3>Você não precisa saber design</h3>
+              <p>Você descreve o que quer divulgar e segue o guia. O ChatGPT monta a peça seguindo uma direção de arte.</p>
+            </li>
+            <li data-motion="why-card">
+              <div className={`${styles.illo} ${styles.illoCheck}`} aria-hidden="true">
+                <ul className={styles.miniChecklist}>
+                  <li data-motion="why-tick">Preço conferido</li>
+                  <li data-motion="why-tick">Texto sem erro</li>
+                  <li data-motion="why-tick">Legível no celular</li>
+                </ul>
+              </div>
+              <h3>Revise antes de postar</h3>
+              <p>O checklist ajuda a conferir preço, texto e leitura no celular antes de publicar.</p>
+            </li>
+          </ul>
         </section>
         <section id="oferta" className={styles.offer} aria-labelledby="recebe">
           <header className={styles.offerHead}>
@@ -167,6 +221,7 @@ export default async function CriadorPngPage({
             </div>
           </div>
         </section>
+        <DepoimentosSection itens={depoimentos.length ? depoimentos : modoTesteDepoimentos ? depoimentosDeTeste : []} teste={!depoimentos.length && modoTesteDepoimentos} />
         <section className={styles.faq} aria-labelledby="duvidas">
           <h2 id="duvidas">Dúvidas frequentes</h2>
           {[
