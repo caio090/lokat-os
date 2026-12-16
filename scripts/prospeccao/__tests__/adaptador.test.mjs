@@ -11,6 +11,8 @@ import { celularBR, montarResultado, normalizarEmpresa, payloadIngestao } from "
 import { enviarAoCrm } from "../lib/envio.mjs";
 import { pastas, lerStatus } from "../lib/estado.mjs";
 import { executarPedido } from "../adaptador.mjs";
+import { cabecalhosAssinados, rodadaDaPonte, urlDaPonte } from "../lib/ponte.mjs";
+import { createHmac } from "node:crypto";
 
 const SEGREDO = "teste-segredo-do-pedido";
 const AGORA = 1_800_000_000;
@@ -288,4 +290,77 @@ test("pedido sem assinatura válida não toca no kit", async () => {
   });
   assert.equal(r.estado, "recusado");
   assert.equal(rodou, false);
+});
+
+// ── ponte com o site (PROSPECCAO.md §10) ──
+function siteFalso(fila) {
+  const chamadas = [];
+  const fetchImpl = async (url, init) => {
+    assert.equal(new URL(url).pathname, "/api/prospeccao/ponte");
+    const ts = init.headers["x-lokat-timestamp"];
+    const esperada = createHmac("sha256", "segredo-ponte").update(`${ts}.${init.body}`).digest("hex");
+    if (init.headers["x-lokat-assinatura"] !== esperada) return new Response(JSON.stringify({ ok: false, error: "não autorizado" }), { status: 401 });
+    const corpo = JSON.parse(init.body);
+    chamadas.push(corpo);
+    if (corpo.acao === "proximo") return Response.json({ ok: true, pedido: fila.shift() ?? null });
+    return Response.json({ ok: true });
+  };
+  return { fetchImpl, chamadas };
+}
+
+test("ponte: URL exige https fora de localhost", () => {
+  assert.throws(() => urlDaPonte("http://www.lokat.com.br"), /https/);
+  assert.equal(urlDaPonte("https://www.lokat.com.br"), "https://www.lokat.com.br/api/prospeccao/ponte");
+  assert.equal(urlDaPonte("http://127.0.0.1:3000"), "http://127.0.0.1:3000/api/prospeccao/ponte");
+  assert.throws(() => cabecalhosAssinados("", "{}"), /PONTE_SECRET/);
+});
+
+test("ponte: rodada executa o pedido do site, manda progresso e resultado, e nunca grava no CRM", async () => {
+  const a = ambiente();
+  const site = siteFalso([envelope(corpoPedido(), Math.floor(Date.now() / 1000))]);
+  const r = await rodadaDaPonte({
+    conexao: { url: "http://127.0.0.1:3000/api/prospeccao/ponte", segredo: "segredo-ponte", fetchImpl: site.fetchImpl },
+    executar: (env, o) => executarPedido(env, { pastas: a.p, env: a.env, kit: a.kit, rodarScrape: a.rodarScrape, fetchImpl: a.fetchImpl, pausaMs: 0, ...o }),
+    lerResultado: (arq) => JSON.parse(readFileSync(arq, "utf8")),
+    intervaloStatusMs: 0,
+  });
+  assert.equal(r.pedido, "teste-0001");
+  assert.equal(r.resultado.ok, true, r.resultado.motivo);
+  assert.equal(a.crm.size, 0, "mesmo com enviar_ao_crm no pedido, a ponte não grava no CRM");
+  const acoes = site.chamadas.map((c) => c.acao);
+  assert.equal(acoes[0], "proximo");
+  assert.ok(acoes.includes("status"));
+  assert.equal(acoes.at(-1), "resultado");
+  const status = site.chamadas.filter((c) => c.acao === "status").map((c) => c.status.percentual);
+  assert.ok(status.includes(35), "progresso do kit chega ao site");
+  const res = site.chamadas.at(-1);
+  assert.equal(res.pedido_id, "teste-0001");
+  assert.equal(res.resultado.empresas[0].nome, "Padaria Galeria dos Pães");
+});
+
+test("ponte: fila vazia não executa nada; pedido com assinatura errada vira recusado no site", async () => {
+  const a = ambiente();
+  let rodou = false;
+  const executar = (env, o) => executarPedido(env, { pastas: a.p, env: a.env, kit: a.kit, rodarScrape: async () => { rodou = true; return { codigo: 0 }; }, ...o });
+  const vazio = siteFalso([]);
+  const r0 = await rodadaDaPonte({ conexao: { url: "http://127.0.0.1:3000/api/prospeccao/ponte", segredo: "segredo-ponte", fetchImpl: vazio.fetchImpl }, executar, lerResultado: () => null });
+  assert.equal(r0.pedido, null);
+
+  const falso = assinar("outro-segredo", JSON.stringify(corpoPedido({ pedido_id: "teste-forjado" })), Math.floor(Date.now() / 1000));
+  const site = siteFalso([falso]);
+  const r = await rodadaDaPonte({ conexao: { url: "http://127.0.0.1:3000/api/prospeccao/ponte", segredo: "segredo-ponte", fetchImpl: site.fetchImpl }, executar, lerResultado: () => null });
+  assert.equal(rodou, false);
+  assert.equal(r.resultado.estado, "recusado");
+  const fim = site.chamadas.at(-1);
+  assert.equal(fim.acao, "status");
+  assert.equal(fim.pedido_id, "teste-forjado");
+  assert.equal(fim.status.estado, "recusado");
+});
+
+test("ponte: segredo errado no Mac para com 401", async () => {
+  const site = siteFalso([]);
+  await assert.rejects(
+    rodadaDaPonte({ conexao: { url: "http://127.0.0.1:3000/api/prospeccao/ponte", segredo: "errado", fetchImpl: site.fetchImpl }, executar: async () => ({}), lerResultado: () => null }),
+    (e) => e.status === 401,
+  );
 });

@@ -3,7 +3,7 @@ import {
   createRequiredSupabaseAdminClient,
   hasSupabaseServiceRoleKey,
 } from "@/lib/supabase/server";
-import { normalizeProspectPayload } from "@/lib/commercial-leads/normalize-prospect-payload";
+import { ingestProspect } from "@/lib/commercial-leads/ingest-prospect";
 
 /**
  * MISSÃO: INTEGRAÇÃO COMERCIAL AUTÔNOMA LOKAT — primeiro ponto de contrato
@@ -53,84 +53,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const lead = normalizeProspectPayload(raw);
-
-  if (!lead.company_name) {
-    return NextResponse.json(
-      { ok: false, error: "validation_error", message: "company_name (ou name/business_name/title) é obrigatório." },
-      { status: 400 },
-    );
+  const result = await ingestProspect(createRequiredSupabaseAdminClient(), raw);
+  if (!result.ok) {
+    const { status, ...body } = result;
+    return NextResponse.json(body, { status });
   }
-  if (!lead.contact_phone && !lead.contact_email) {
-    return NextResponse.json(
-      { ok: false, error: "validation_error", message: "Obrigatório pelo menos um contato: phone ou email." },
-      { status: 400 },
-    );
-  }
-
-  const admin = createRequiredSupabaseAdminClient();
-
-  // ── Deduplicação (check-then-act) ──────────────────────────────
-  // MESMA limitação documentada em convert-to-client.ts: commercial_leads
-  // não tem UNIQUE em contact_phone/contact_email hoje (confirmado via
-  // pg_constraint). Isto protege o caso comum (o scraper encontrando a
-  // mesma empresa em buscas diferentes, reenvio do mesmo job) -- nunca é
-  // uma garantia atômica contra duas inserções verdadeiramente
-  // simultâneas. Resolver isso de verdade exige um índice único parcial,
-  // que depende de migration (mesmo bloqueio de 99/100/101/102).
-  if (lead.contact_phone) {
-    const { data: byPhone, error: byPhoneErr } = await admin
-      .from("commercial_leads")
-      .select("id")
-      .eq("contact_phone", lead.contact_phone)
-      .maybeSingle();
-    if (byPhoneErr) {
-      return NextResponse.json(
-        { ok: false, error: "server_error", message: "Erro ao checar duplicidade por telefone.", debug: { code: byPhoneErr.code } },
-        { status: 500 },
-      );
-    }
-    if (byPhone) {
-      return NextResponse.json({ ok: true, lead_id: byPhone.id, duplicate: true, matched_by: "phone" });
-    }
-  }
-  if (lead.contact_email) {
-    const { data: byEmail, error: byEmailErr } = await admin
-      .from("commercial_leads")
-      .select("id")
-      .eq("contact_email", lead.contact_email)
-      .maybeSingle();
-    if (byEmailErr) {
-      return NextResponse.json(
-        { ok: false, error: "server_error", message: "Erro ao checar duplicidade por e-mail.", debug: { code: byEmailErr.code } },
-        { status: 500 },
-      );
-    }
-    if (byEmail) {
-      return NextResponse.json({ ok: true, lead_id: byEmail.id, duplicate: true, matched_by: "email" });
-    }
-  }
-
-  const { data: inserted, error: insertErr } = await admin
-    .from("commercial_leads")
-    .insert({
-      company_name:   lead.company_name,
-      contact_phone:  lead.contact_phone,
-      contact_email:  lead.contact_email,
-      origin:         lead.origin,
-      interest:       lead.interest,
-      notes:          lead.notes,
-      pipeline_stage: "novo_lead",
-    })
-    .select("id")
-    .single();
-
-  if (insertErr || !inserted) {
-    return NextResponse.json(
-      { ok: false, error: "server_error", message: "Não foi possível criar o lead agora.", debug: { code: insertErr?.code } },
-      { status: 500 },
-    );
-  }
-
-  return NextResponse.json({ ok: true, lead_id: inserted.id, duplicate: false });
+  return NextResponse.json(result);
 }

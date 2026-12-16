@@ -1,0 +1,659 @@
+"use client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle, CheckCircle2, ExternalLink, Flag, Loader2, MapPinned, Plus, RefreshCw, Search, UserPlus, X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+// ── Tipos (espelham as rotas /api/prospeccao/*) ─────────────────────────
+
+type Estado = "na_fila" | "executando" | "concluido" | "falhou" | "recusado";
+
+interface Resumo {
+  empresas: number; com_telefone: number; com_whatsapp: number; com_email: number;
+  sem_site: number; anunciam: number; prontas_para_crm: number;
+}
+
+interface Pedido {
+  pedido_id: string;
+  estado: Estado;
+  origem: "lokat-os" | "manual";
+  criado_em: string;
+  criado_por: { id: string | null; email: string | null; nome: string | null };
+  busca: { termos?: string[]; local?: string | null; profundidade?: number };
+  entregue_em: string | null;
+  concluido_em: string | null;
+  progresso: { etapa: string | null; percentual: number | null; empresas: number | null; detalhe: string | null; atualizado_em: string } | null;
+  motivo: string | null;
+  resumo: Resumo | null;
+  inclusoes: { resultado: string }[];
+}
+
+interface Sinais {
+  meta_pixel: boolean | null; google_ads: boolean | null; google_analytics: boolean | null;
+  tiktok_pixel: boolean | null; linkedin_insight: boolean | null; bing_ads: boolean | null;
+  site_responsivo: boolean | null; plataforma_site: string | null;
+}
+
+interface Empresa {
+  chave: string; nome: string; categoria: string | null; telefone: string | null; whatsapp: string | null;
+  email: string | null; site: string | null; endereco: string | null; nota_google: number | null;
+  avaliacoes: number | null; redes: Record<string, string>; sinais: Sinais | null; google_maps: string | null;
+  pendencias: string[];
+  no_crm: { lead_id: string; pipeline_stage: string | null; por: "phone" | "email" } | null;
+  incluida: { resultado: string; lead_id?: string } | null;
+}
+
+interface Detalhe {
+  pedido: Pedido;
+  resultado: null | {
+    resumo: Resumo;
+    resumo_adaptador: Partial<Resumo> | null;
+    envio_adaptador: { criados?: number; enviado?: boolean; motivo?: string } | null;
+    duplicados_verificados: boolean;
+    empresas: Empresa[];
+  };
+}
+
+interface Lista {
+  pedidos: Pedido[];
+  limite: { usadas_24h: number; maximo: number };
+  locais: { id: string; rotulo: string }[];
+  ponte_configurada: boolean;
+}
+
+// ── Utilidades ──────────────────────────────────────────────────────────
+
+const inputCls = "w-full border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-900 placeholder:text-gray-400 outline-none focus:border-blue-400 transition-colors bg-white";
+
+const ESTADO_ROTULO: Record<Estado, string> = {
+  na_fila: "Na fila", executando: "Executando", concluido: "Concluída", falhou: "Falhou", recusado: "Recusada",
+};
+const ESTADO_COR: Record<Estado, string> = {
+  na_fila: "bg-gray-100 text-gray-600",
+  executando: "bg-blue-100 text-blue-700",
+  concluido: "bg-emerald-100 text-emerald-700",
+  falhou: "bg-red-100 text-red-700",
+  recusado: "bg-amber-100 text-amber-700",
+};
+const ETAPA_PIPELINE: Record<string, string> = {
+  novo_lead: "Novo lead", pre_qualificacao: "Pré-qualificação", contato_feito: "Contato feito",
+  reuniao_agendada: "Reunião agendada", diagnostico_realizado: "Diagnóstico realizado",
+  proposta_enviada: "Proposta enviada", negociacao: "Negociação", fechado: "Fechado", perdido: "Perdido", onboarding: "Onboarding",
+};
+
+function dataHora(iso: string | null) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+function anuncia(e: Empresa) {
+  return Boolean(e.sinais && (e.sinais.meta_pixel || e.sinais.google_ads));
+}
+
+function sinaisTexto(s: Sinais | null): string {
+  if (!s) return "não verificado";
+  const lista = [
+    s.meta_pixel && "Pixel Meta", s.google_ads && "Google Ads", s.tiktok_pixel && "TikTok",
+    s.linkedin_insight && "LinkedIn", s.bing_ads && "Bing", s.google_analytics && "Analytics",
+  ].filter(Boolean);
+  return lista.length ? lista.join(", ") : "nenhum detectado";
+}
+
+function dominio(url: string) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+}
+
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) }, cache: "no-store" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.ok === false) throw new Error(j.error ?? `Erro ${r.status}`);
+  return j as T;
+}
+
+const chaveRevisao = (id: string) => `lokat-prospeccao-revisao:${id}`;
+
+// ── Nova busca ──────────────────────────────────────────────────────────
+
+function NovaBusca({ lista, onCriada }: { lista: Lista; onCriada: (id: string) => void }) {
+  const [localId, setLocalId] = useState(lista.locais[0]?.id ?? "");
+  const [termos, setTermos] = useState(["", "", "", "", ""]);
+  const [profundidade, setProfundidade] = useState(1);
+  const [analisarSites, setAnalisarSites] = useState(true);
+  const [detectarPixel, setDetectarPixel] = useState(true);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  const ativo = lista.pedidos.some((p) => p.estado === "na_fila" || p.estado === "executando");
+  const esgotado = lista.limite.usadas_24h >= lista.limite.maximo;
+  const bloqueio = !lista.ponte_configurada ? "A ponte com o Mac não está configurada neste ambiente."
+    : esgotado ? `Limite de ${lista.limite.maximo} buscas em 24 h atingido.`
+    : ativo ? "Já existe uma busca na fila ou em execução." : "";
+
+  async function criar(ev: React.FormEvent) {
+    ev.preventDefault();
+    const lista5 = termos.map((t) => t.trim()).filter(Boolean);
+    if (!lista5.length) { setErro("Informe pelo menos um termo."); return; }
+    setEnviando(true); setErro("");
+    try {
+      const r = await api<{ pedido: Pedido }>("/api/prospeccao/pedidos", {
+        method: "POST",
+        body: JSON.stringify({ local_id: localId, termos: lista5, profundidade, analisar_sites: analisarSites, detectar_pixel: detectarPixel }),
+      });
+      setTermos(["", "", "", "", ""]);
+      onCriada(r.pedido.pedido_id);
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <form onSubmit={criar} className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-black text-gray-900">Nova busca</h2>
+          <p className="text-[11px] text-gray-500 mt-0.5">A coleta roda no Mac da Lokat. O resultado volta aqui para revisão; nada entra no CRM sem você escolher.</p>
+        </div>
+        <span className="text-[11px] text-gray-500 whitespace-nowrap">{lista.limite.usadas_24h} de {lista.limite.maximo} buscas em 24 h</span>
+      </div>
+
+      <div className="grid sm:grid-cols-3 gap-3">
+        <div>
+          <label className="block text-xs font-bold text-gray-700 mb-1.5">Área</label>
+          <select value={localId} onChange={(e) => setLocalId(e.target.value)} className={inputCls}>
+            {lista.locais.map((l) => <option key={l.id} value={l.id}>{l.rotulo}</option>)}
+          </select>
+          <p className="text-[10px] text-gray-400 mt-1">Outras cidades só com autorização.</p>
+        </div>
+        <div>
+          <label className="block text-xs font-bold text-gray-700 mb-1.5">Profundidade</label>
+          <select value={profundidade} onChange={(e) => setProfundidade(Number(e.target.value))} className={inputCls}>
+            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? "página" : "páginas"} (~{n * 20} por termo)</option>)}
+          </select>
+        </div>
+        <div className="space-y-2 sm:pt-6">
+          <label className="flex items-center gap-2 text-xs text-gray-700">
+            <input type="checkbox" checked={analisarSites} onChange={(e) => setAnalisarSites(e.target.checked)} /> Ler sites (e-mail e redes)
+          </label>
+          <label className="flex items-center gap-2 text-xs text-gray-700">
+            <input type="checkbox" checked={detectarPixel} onChange={(e) => setDetectarPixel(e.target.checked)} /> Detectar sinais de anúncio
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-bold text-gray-700 mb-1.5">Termos de busca (1 a 5)</label>
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+          {termos.map((t, i) => (
+            <input
+              key={i}
+              value={t}
+              maxLength={120}
+              onChange={(e) => setTermos((xs) => xs.map((x, j) => (j === i ? e.target.value : x)))}
+              placeholder={["Ex.: clínica", "academia", "restaurante", "", ""][i]}
+              aria-label={`Termo ${i + 1}`}
+              className={inputCls}
+            />
+          ))}
+        </div>
+      </div>
+
+      {(erro || bloqueio) && (
+        <p className={cn("text-xs", erro ? "text-red-600" : "text-amber-700")}>{erro || bloqueio}</p>
+      )}
+
+      <button
+        type="submit"
+        disabled={enviando || Boolean(bloqueio)}
+        className="flex items-center justify-center gap-1.5 text-xs font-bold px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50"
+      >
+        {enviando ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+        Criar busca
+      </button>
+    </form>
+  );
+}
+
+// ── Resultado ───────────────────────────────────────────────────────────
+
+type Tri = "todos" | "com" | "sem";
+
+function FiltroTri({ rotulo, valor, onChange, opcoes }: { rotulo: string; valor: string; onChange: (v: string) => void; opcoes?: [string, string][] }) {
+  const ops = opcoes ?? [["todos", "Todos"], ["com", "Com"], ["sem", "Sem"]];
+  return (
+    <label className="text-[11px] text-gray-600">
+      <span className="block font-bold mb-1">{rotulo}</span>
+      <select value={valor} onChange={(e) => onChange(e.target.value)} className={cn(inputCls, "py-1.5")}>
+        {ops.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function Resultado({ detalhe, onAtualizar }: { detalhe: Detalhe; onAtualizar: () => void }) {
+  const res = detalhe.resultado!;
+  const id = detalhe.pedido.pedido_id;
+  const [texto, setTexto] = useState("");
+  const [categoria, setCategoria] = useState("todas");
+  const [fTel, setFTel] = useState<Tri>("todos");
+  const [fWa, setFWa] = useState<Tri>("todos");
+  const [fEmail, setFEmail] = useState<Tri>("todos");
+  const [fSite, setFSite] = useState<Tri>("todos");
+  const [fAds, setFAds] = useState("todos");
+  const [fCrm, setFCrm] = useState("todos");
+  const [soRevisao, setSoRevisao] = useState(false);
+  // Marcação de revisão é pessoal e fica neste navegador (não altera dado nenhum).
+  const [revisao, setRevisao] = useState<Set<string>>(() => {
+    if (typeof window === "undefined") return new Set();
+    try {
+      const salvo = JSON.parse(localStorage.getItem(chaveRevisao(id)) ?? "[]");
+      return new Set(Array.isArray(salvo) ? salvo.filter((x) => typeof x === "string") : []);
+    } catch { return new Set(); }
+  });
+  const [selecao, setSelecao] = useState<Set<string>>(new Set());
+  const [confirmando, setConfirmando] = useState(false);
+  const [gravando, setGravando] = useState(false);
+  const [retorno, setRetorno] = useState<null | { resumo: { criados: number; duplicados: number; falhas: number; recusados: number }; itens: { nome: string; resultado: string; erro?: string }[] }>(null);
+  const [erro, setErro] = useState("");
+
+  const alternarRevisao = (chave: string) => setRevisao((atual) => {
+    const novo = new Set(atual);
+    if (novo.has(chave)) novo.delete(chave); else novo.add(chave);
+    localStorage.setItem(chaveRevisao(id), JSON.stringify([...novo]));
+    return novo;
+  });
+
+  const categorias = useMemo(
+    () => [...new Set(res.empresas.map((e) => e.categoria).filter((c): c is string => Boolean(c)))].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [res.empresas],
+  );
+
+  const tri = (f: Tri, tem: boolean) => f === "todos" || (f === "com" ? tem : !tem);
+  const visiveis = useMemo(() => res.empresas.filter((e) => {
+    const t = texto.trim().toLowerCase();
+    if (t && !`${e.nome} ${e.endereco ?? ""} ${e.categoria ?? ""}`.toLowerCase().includes(t)) return false;
+    if (categoria === "sem" ? e.categoria : categoria !== "todas" && e.categoria !== categoria) return false;
+    if (!tri(fTel, Boolean(e.telefone)) || !tri(fWa, Boolean(e.whatsapp)) || !tri(fEmail, Boolean(e.email)) || !tri(fSite, Boolean(e.site))) return false;
+    if (fAds === "com" && !anuncia(e)) return false;
+    if (fAds === "sem" && (!e.sinais || anuncia(e))) return false;
+    if (fAds === "nao_verificado" && e.sinais) return false;
+    const noCrm = Boolean(e.no_crm || e.incluida);
+    if (fCrm === "novas" && noCrm) return false;
+    if (fCrm === "no_crm" && !noCrm) return false;
+    if (soRevisao && !revisao.has(e.chave)) return false;
+    return true;
+  }), [res.empresas, texto, categoria, fTel, fWa, fEmail, fSite, fAds, fCrm, soRevisao, revisao]);
+
+  const selecionavel = (e: Empresa) => Boolean((e.telefone || e.email) && !e.no_crm && !e.incluida);
+  const alternarSelecao = (chave: string) => setSelecao((s) => {
+    const n = new Set(s);
+    if (n.has(chave)) n.delete(chave); else n.add(chave);
+    return n;
+  });
+  const visiveisSelecionaveis = visiveis.filter(selecionavel);
+  const todasVisiveisMarcadas = visiveisSelecionaveis.length > 0 && visiveisSelecionaveis.every((e) => selecao.has(e.chave));
+  const selecionadas = res.empresas.filter((e) => selecao.has(e.chave));
+
+  async function incluir() {
+    setGravando(true); setErro("");
+    try {
+      const r = await api<NonNullable<typeof retorno>>(`/api/prospeccao/pedidos/${id}/crm`, {
+        method: "POST",
+        body: JSON.stringify({ chaves: [...selecao], confirmar: true }),
+      });
+      setRetorno(r);
+      setSelecao(new Set());
+      setConfirmando(false);
+      onAtualizar();
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setGravando(false);
+    }
+  }
+
+  const ra = res.resumo_adaptador;
+  const divergente = ra && (Object.keys(res.resumo) as (keyof Resumo)[]).some((k) => ra[k] !== undefined && ra[k] !== res.resumo[k]);
+  const cards: [string, number][] = [
+    ["Empresas", res.resumo.empresas],
+    ["Com telefone", res.resumo.com_telefone],
+    ["Com WhatsApp*", res.resumo.com_whatsapp],
+    ["Com e-mail", res.resumo.com_email],
+    ["Sem site", res.resumo.sem_site],
+    ["Com sinal de anúncio", res.resumo.anunciam],
+    ["Enviadas ao CRM pelo adaptador", res.envio_adaptador?.criados ?? 0],
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+        {cards.map(([rotulo, n]) => (
+          <div key={rotulo} className="bg-white border border-gray-200 rounded-2xl p-3">
+            <p className="text-lg font-black text-gray-900">{n}</p>
+            <p className="text-[10px] text-gray-500 leading-tight">{rotulo}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-[10px] text-gray-500">
+        * WhatsApp = número de celular. Não confirma que a empresa atende por WhatsApp.
+        {" "}Sinal de anúncio = Pixel Meta ou Google Ads encontrado no site.
+        {divergente && <span className="text-amber-700"> O resumo informado pelo adaptador difere da contagem desta tela; vale a contagem da tela.</span>}
+        {!res.duplicados_verificados && <span className="text-amber-700"> Não foi possível checar duplicados no CRM agora.</span>}
+      </p>
+
+      {retorno && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs text-emerald-900 space-y-1">
+          <p className="font-bold flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Inclusão no CRM concluída</p>
+          <p>{retorno.resumo.criados} criadas em Novo lead · {retorno.resumo.duplicados} já estavam no CRM · {retorno.resumo.falhas} falharam · {retorno.resumo.recusados} recusadas</p>
+          {retorno.itens.filter((i) => i.resultado === "falhou" || i.resultado === "recusado").map((i) => (
+            <p key={i.nome} className="text-red-700">{i.nome}: {i.erro}</p>
+          ))}
+        </div>
+      )}
+
+      <div className="bg-white border border-gray-200 rounded-2xl p-3 sm:p-4 space-y-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-2 items-end">
+          <label className="col-span-2 text-[11px] text-gray-600">
+            <span className="block font-bold mb-1">Buscar</span>
+            <span className="relative block">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-gray-400" />
+              <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nome, endereço…" className={cn(inputCls, "py-1.5 pl-8")} />
+            </span>
+          </label>
+          <FiltroTri rotulo="Categoria" valor={categoria} onChange={setCategoria} opcoes={[["todas", "Todas"], ["sem", "Sem categoria"], ...categorias.map((c) => [c, c] as [string, string])]} />
+          <FiltroTri rotulo="Telefone" valor={fTel} onChange={(v) => setFTel(v as Tri)} />
+          <FiltroTri rotulo="WhatsApp" valor={fWa} onChange={(v) => setFWa(v as Tri)} />
+          <FiltroTri rotulo="E-mail" valor={fEmail} onChange={(v) => setFEmail(v as Tri)} />
+          <FiltroTri rotulo="Site" valor={fSite} onChange={(v) => setFSite(v as Tri)} />
+          <FiltroTri rotulo="Anúncios" valor={fAds} onChange={setFAds} opcoes={[["todos", "Todos"], ["com", "Com sinal"], ["sem", "Sem sinal"], ["nao_verificado", "Não verificado"]]} />
+          <FiltroTri rotulo="CRM" valor={fCrm} onChange={setFCrm} opcoes={[["todos", "Todas"], ["novas", "Fora do CRM"], ["no_crm", "Já no CRM"]]} />
+        </div>
+        <div className="flex flex-wrap items-center gap-3 justify-between">
+          <label className="flex items-center gap-2 text-xs text-gray-700">
+            <input type="checkbox" checked={soRevisao} onChange={(e) => setSoRevisao(e.target.checked)} />
+            Só marcadas para revisão ({revisao.size})
+          </label>
+          <span className="text-[11px] text-gray-500" data-testid="contagem-visiveis">{visiveis.length} de {res.empresas.length} empresas</span>
+        </div>
+      </div>
+
+      <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="bg-gray-50 text-[10px] uppercase tracking-wide text-gray-500">
+              <tr>
+                <th className="p-2 w-8">
+                  <input
+                    type="checkbox"
+                    aria-label="Selecionar todas as visíveis que podem ir ao CRM"
+                    checked={todasVisiveisMarcadas}
+                    onChange={() => setSelecao((s) => {
+                      const n = new Set(s);
+                      for (const e of visiveisSelecionaveis) { if (todasVisiveisMarcadas) n.delete(e.chave); else n.add(e.chave); }
+                      return n;
+                    })}
+                  />
+                </th>
+                <th className="p-2 w-8" title="Marcar para revisão"><Flag className="w-3 h-3" /></th>
+                <th className="p-2 text-left">Empresa</th>
+                <th className="p-2 text-left">Contato</th>
+                <th className="p-2 text-left hidden md:table-cell">Site e anúncios</th>
+                <th className="p-2 text-left hidden lg:table-cell">Google</th>
+                <th className="p-2 text-left">Situação</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 text-gray-800">
+              {visiveis.map((e) => (
+                <tr key={e.chave} className={cn("align-top", selecao.has(e.chave) && "bg-blue-50/50")}>
+                  <td className="p-2">
+                    <input
+                      type="checkbox"
+                      aria-label={`Selecionar ${e.nome}`}
+                      disabled={!selecionavel(e)}
+                      checked={selecao.has(e.chave)}
+                      onChange={() => alternarSelecao(e.chave)}
+                    />
+                  </td>
+                  <td className="p-2">
+                    <button
+                      type="button"
+                      onClick={() => alternarRevisao(e.chave)}
+                      aria-label={revisao.has(e.chave) ? `Desmarcar revisão de ${e.nome}` : `Marcar ${e.nome} para revisão`}
+                      className={cn("p-1 rounded-lg", revisao.has(e.chave) ? "text-amber-600 bg-amber-50" : "text-gray-300 hover:text-gray-500")}
+                    >
+                      <Flag className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
+                  <td className="p-2 min-w-[180px]">
+                    <p className="font-bold text-gray-900">{e.nome}</p>
+                    <p className="text-[11px] text-gray-500">{e.categoria ?? <span className="text-amber-700">categoria pendente</span>}</p>
+                    <p className="text-[11px] text-gray-400">{e.endereco ?? <span className="text-amber-700">endereço pendente</span>}</p>
+                  </td>
+                  <td className="p-2 min-w-[160px] space-y-0.5">
+                    <p>{e.telefone ?? <span className="text-amber-700">telefone pendente</span>}</p>
+                    {e.whatsapp && (
+                      <a href={e.whatsapp} target="_blank" rel="noopener noreferrer" className="text-[11px] text-emerald-700 hover:underline block" title="Abre o WhatsApp; nada é enviado automaticamente">
+                        celular · WhatsApp não confirmado
+                      </a>
+                    )}
+                    {e.email ? <p className="text-[11px] text-gray-600 break-all">{e.email}</p> : <p className="text-[11px] text-gray-400">sem e-mail</p>}
+                  </td>
+                  <td className="p-2 hidden md:table-cell min-w-[150px]">
+                    {e.site
+                      ? <a href={e.site} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline inline-flex items-center gap-1">{dominio(e.site)} <ExternalLink className="w-3 h-3" /></a>
+                      : <span className="text-gray-400">sem site</span>}
+                    <p className={cn("text-[11px]", anuncia(e) ? "text-violet-700 font-bold" : e.sinais ? "text-gray-500" : "text-amber-700")}>
+                      Sinais no site: {sinaisTexto(e.sinais)}
+                    </p>
+                  </td>
+                  <td className="p-2 hidden lg:table-cell whitespace-nowrap">
+                    <p>{e.nota_google !== null ? `★ ${e.nota_google.toLocaleString("pt-BR")}` : "sem nota"}{e.avaliacoes !== null ? ` · ${e.avaliacoes} aval.` : ""}</p>
+                    {e.google_maps && (
+                      <a href={e.google_maps} target="_blank" rel="noopener noreferrer" className="text-[11px] text-blue-700 hover:underline inline-flex items-center gap-1">
+                        Google Maps <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </td>
+                  <td className="p-2 min-w-[150px] space-y-1">
+                    {e.incluida ? (
+                      <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                        {e.incluida.resultado === "criado" ? "Incluída no CRM" : "Já estava no CRM"}
+                      </span>
+                    ) : e.no_crm ? (
+                      <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">
+                        Já no CRM · {ETAPA_PIPELINE[e.no_crm.pipeline_stage ?? ""] ?? e.no_crm.pipeline_stage ?? "—"}
+                      </span>
+                    ) : (
+                      <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Fora do CRM</span>
+                    )}
+                    {e.pendencias.length > 0 && (
+                      <ul className="text-[10px] text-amber-700 space-y-0.5">
+                        {e.pendencias.map((p) => <li key={p}>• {p}</li>)}
+                      </ul>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {visiveis.length === 0 && (
+                <tr><td colSpan={7} className="p-6 text-center text-xs text-gray-400">Nenhuma empresa com esses filtros.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {selecao.size > 0 && (
+        <div className="sticky bottom-3 z-10 bg-gray-900 text-white rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 shadow-xl">
+          <span className="text-xs">{selecao.size} {selecao.size === 1 ? "empresa selecionada" : "empresas selecionadas"}</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setSelecao(new Set())} className="text-xs px-3 py-2 rounded-xl hover:bg-white/10">Limpar</button>
+            <button type="button" onClick={() => setConfirmando(true)} className="flex items-center gap-1.5 text-xs font-bold px-3 py-2 bg-blue-600 rounded-xl hover:bg-blue-500">
+              <UserPlus className="w-3.5 h-3.5" /> Adicionar ao CRM
+            </button>
+          </div>
+        </div>
+      )}
+
+      {confirmando && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" onClick={() => !gravando && setConfirmando(false)}>
+          <div role="dialog" aria-modal="true" className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[85vh] overflow-y-auto" onClick={(ev) => ev.stopPropagation()}>
+            <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-gray-100">
+              <h2 className="text-sm font-black text-gray-900">Adicionar {selecionadas.length} ao CRM?</h2>
+              <button onClick={() => setConfirmando(false)} disabled={gravando} className="p-1.5 rounded-xl hover:bg-gray-100"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="p-5 space-y-3 text-xs text-gray-700">
+              <p>Cada empresa entra em <b>Novo lead</b> no pipeline comercial. Se o telefone ou o e-mail já estiver no CRM, nada é duplicado.</p>
+              <p>Nenhuma mensagem é enviada. O contato continua manual, pelo pipeline.</p>
+              <ul className="max-h-48 overflow-y-auto border border-gray-100 rounded-xl divide-y divide-gray-100">
+                {selecionadas.map((e) => <li key={e.chave} className="px-3 py-1.5">{e.nome} <span className="text-gray-400">· {e.telefone ?? e.email}</span></li>)}
+              </ul>
+              {erro && <p className="text-red-600">{erro}</p>}
+              <div className="flex gap-2 pt-1">
+                <button type="button" onClick={() => setConfirmando(false)} disabled={gravando} className="flex-1 text-xs font-bold py-2.5 border border-gray-200 rounded-xl text-gray-600 hover:bg-gray-50">Cancelar</button>
+                <button type="button" onClick={incluir} disabled={gravando} className="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-60">
+                  {gravando ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />} Confirmar inclusão
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Página ──────────────────────────────────────────────────────────────
+
+export function ProspeccaoContent() {
+  const [lista, setLista] = useState<Lista | null>(null);
+  const [erroLista, setErroLista] = useState("");
+  const [selecionado, setSelecionado] = useState<string | null>(null);
+  const [detalhe, setDetalhe] = useState<Detalhe | null>(null);
+  const [carregandoDetalhe, setCarregandoDetalhe] = useState(false);
+  const [erroDetalhe, setErroDetalhe] = useState("");
+
+  const carregarLista = useCallback(async () => {
+    try {
+      const l = await api<Lista>("/api/prospeccao/pedidos");
+      setLista(l);
+      setErroLista("");
+      setSelecionado((s) => s ?? l.pedidos[0]?.pedido_id ?? null);
+    } catch (e) {
+      setErroLista((e as Error).message);
+    }
+  }, []);
+
+  const carregarDetalhe = useCallback(async (id: string) => {
+    setCarregandoDetalhe(true);
+    try {
+      setDetalhe(await api<Detalhe>(`/api/prospeccao/pedidos/${id}`));
+      setErroDetalhe("");
+    } catch (e) {
+      setErroDetalhe((e as Error).message);
+    } finally {
+      setCarregandoDetalhe(false);
+    }
+  }, []);
+
+  // Carga inicial vinda das rotas da API (sistema externo ao React).
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void carregarLista(); }, [carregarLista]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { if (selecionado) void carregarDetalhe(selecionado); }, [selecionado, carregarDetalhe]);
+
+  // Acompanha o andamento enquanto houver busca ativa.
+  const haAtivo = Boolean(lista?.pedidos.some((p) => p.estado === "na_fila" || p.estado === "executando"));
+  useEffect(() => {
+    if (!haAtivo) return;
+    const t = setInterval(() => {
+      void carregarLista();
+      if (selecionado) void carregarDetalhe(selecionado);
+    }, 5000);
+    return () => clearInterval(t);
+  }, [haAtivo, selecionado, carregarLista, carregarDetalhe]);
+
+  const p = detalhe?.pedido;
+
+  return (
+    <div className="space-y-5 max-w-7xl text-gray-900">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-black text-gray-900 flex items-center gap-2"><MapPinned className="w-5 h-5 text-blue-600" /> Prospecção</h1>
+          <p className="text-xs text-gray-500">Encontre empresas por cidade e termo, revise e escolha quem entra no pipeline.</p>
+        </div>
+        <button type="button" onClick={() => { void carregarLista(); if (selecionado) void carregarDetalhe(selecionado); }} className="p-2 rounded-xl hover:bg-gray-100 text-gray-500" aria-label="Atualizar">
+          <RefreshCw className="w-4 h-4" />
+        </button>
+      </div>
+
+      {erroLista && <p className="text-xs text-red-600 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {erroLista}</p>}
+      {!lista && !erroLista && <p className="text-xs text-gray-400 flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Carregando…</p>}
+
+      {lista && (
+        <>
+          <NovaBusca lista={lista} onCriada={(id) => { setSelecionado(id); void carregarLista(); }} />
+
+          <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-gray-100 text-xs font-bold text-gray-700">Buscas</div>
+            {lista.pedidos.length === 0 && <p className="p-4 text-xs text-gray-400">Nenhuma busca ainda.</p>}
+            <ul className="divide-y divide-gray-100 max-h-72 overflow-y-auto">
+              {lista.pedidos.map((x) => (
+                <li key={x.pedido_id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelecionado(x.pedido_id)}
+                    className={cn("w-full text-left px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 hover:bg-gray-50", selecionado === x.pedido_id && "bg-blue-50/60")}
+                  >
+                    <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full", ESTADO_COR[x.estado])}>
+                      {ESTADO_ROTULO[x.estado]}{x.estado === "executando" && x.progresso?.percentual != null ? ` ${x.progresso.percentual}%` : ""}
+                    </span>
+                    <span className="text-xs font-bold text-gray-900">{(x.busca.termos ?? []).join(", ") || x.pedido_id}</span>
+                    <span className="text-[11px] text-gray-500">{x.busca.local ?? ""}</span>
+                    <span className="text-[11px] text-gray-400 ml-auto">
+                      {dataHora(x.criado_em)} · {x.origem === "manual" ? `terminal (${x.criado_por.nome ?? "?"})` : x.criado_por.email ?? "—"}
+                      {x.resumo ? ` · ${x.resumo.empresas} empresas` : ""}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+
+      {erroDetalhe && <p className="text-xs text-red-600">{erroDetalhe}</p>}
+
+      {p && (
+        <section className="space-y-4" aria-label="Busca selecionada">
+          <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full", ESTADO_COR[p.estado])}>{ESTADO_ROTULO[p.estado]}</span>
+              <span className="text-xs font-bold text-gray-900">{(p.busca.termos ?? []).join(", ")}</span>
+              <span className="text-[11px] text-gray-500">{p.busca.local} · profundidade {p.busca.profundidade ?? "—"}</span>
+              {carregandoDetalhe && <Loader2 className="w-3.5 h-3.5 animate-spin text-gray-400" />}
+              <span className="text-[10px] text-gray-400 ml-auto font-mono">{p.pedido_id}</span>
+            </div>
+            {(p.estado === "na_fila" || p.estado === "executando") && (
+              <div className="space-y-1">
+                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-blue-600 transition-all" style={{ width: `${p.progresso?.percentual ?? 0}%` }} />
+                </div>
+                <p className="text-[11px] text-gray-500">
+                  {p.estado === "na_fila"
+                    ? "Esperando o Mac buscar o pedido. Ele precisa estar ligado com a ponte rodando."
+                    : `${p.progresso?.etapa ?? "executando"}${p.progresso?.detalhe ? ` (${p.progresso.detalhe})` : ""} · ${p.progresso?.empresas ?? 0} empresas · atualizado ${dataHora(p.progresso?.atualizado_em ?? null)}`}
+                </p>
+              </div>
+            )}
+            {(p.estado === "falhou" || p.estado === "recusado") && <p className="text-xs text-red-600">{p.motivo ?? "Sem motivo informado."}</p>}
+          </div>
+
+          {p.estado === "concluido" && detalhe?.resultado && <Resultado key={p.pedido_id} detalhe={detalhe} onAtualizar={() => selecionado && void carregarDetalhe(selecionado)} />}
+          {p.estado === "concluido" && !detalhe?.resultado && !carregandoDetalhe && <p className="text-xs text-amber-700">Busca concluída, mas o resultado ainda não está disponível.</p>}
+        </section>
+      )}
+    </div>
+  );
+}

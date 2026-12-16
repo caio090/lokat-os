@@ -10,6 +10,9 @@
 //   node scripts/prospeccao/adaptador.mjs executar envelope.json [--enviar]
 //   node scripts/prospeccao/adaptador.mjs processar-entrada [--enviar]
 //   node scripts/prospeccao/adaptador.mjs status <pedido_id>
+//   node scripts/prospeccao/adaptador.mjs configurar-ponte      # cria o segredo da ponte com o site
+//   node scripts/prospeccao/adaptador.mjs ponte [--uma-vez]     # busca pedidos criados na tela do site
+//   node scripts/prospeccao/adaptador.mjs publicar-resultado <pedido_id>  # leva um resultado local à tela, sem CRM
 //
 // Regras: nunca abre porta de rede; fala com o motor só em 127.0.0.1; só
 // executa pedido assinado; só envia ao CRM se o pedido pedir E houver
@@ -24,6 +27,7 @@ import { assinar, validarPedido, LIMITES } from "./lib/pedido.mjs";
 import { argumentosScrape, desligarMotor, kitInfo, ligarMotor, motorNoAr, rodarScrape } from "./lib/kit.mjs";
 import { montarResultado } from "./lib/normalizar.mjs";
 import { enviarAoCrm } from "./lib/envio.mjs";
+import { chamarPonte, rodadaDaPonte, urlDaPonte } from "./lib/ponte.mjs";
 import {
   carregarEnv, gravarStatus, jaProcessado, lerStatus, moverParaProcessados, pastas,
   pedidosNaEntrada, pedidosUltimas24h, registrar, travar,
@@ -31,6 +35,7 @@ import {
 
 const SEGREDO_PEDIDO = "LOKAT_PROSPECCAO_PEDIDO_SECRET";
 const SEGREDO_CRM = "LOKAT_PROSPECCAO_WEBHOOK_SECRET";
+const SEGREDO_PONTE = "LOKAT_PROSPECCAO_PONTE_SECRET";
 
 function lerJson(arq) {
   return JSON.parse(readFileSync(resolve(arq), "utf8"));
@@ -46,6 +51,7 @@ export async function executarPedido(envelope, opcoes = {}) {
   const kit = opcoes.kit ?? kitInfo(env.LOKAT_KIT_DIR || undefined);
   const enviar = opcoes.enviar === true;
   const rodar = opcoes.rodarScrape ?? rodarScrape;
+  const aoStatus = typeof opcoes.aoStatus === "function" ? opcoes.aoStatus : () => {};
 
   const v = validarPedido(envelope, env[SEGREDO_PEDIDO], opcoes.agora);
   if (!v.ok) {
@@ -58,6 +64,7 @@ export async function executarPedido(envelope, opcoes = {}) {
   const recusar = (motivo) => {
     registrar(p, { evento: "recusado", pedido_id: id, motivo });
     gravarStatus(p, id, { estado: "recusado", motivo });
+    aoStatus(id, { estado: "recusado", motivo });
     return { ok: false, estado: "recusado", pedido_id: id, motivo };
   };
 
@@ -71,7 +78,10 @@ export async function executarPedido(envelope, opcoes = {}) {
 
   const inicio = new Date().toISOString();
   let liguei = false;
-  const status = (s) => gravarStatus(p, id, { autorizado_por: pedido.autorizado_por, origem: pedido.origem, iniciado_em: inicio, ...s });
+  const status = (s) => {
+    gravarStatus(p, id, { autorizado_por: pedido.autorizado_por, origem: pedido.origem, iniciado_em: inicio, ...s });
+    aoStatus(id, s);
+  };
 
   try {
     registrar(p, { evento: "iniciado", pedido_id: id, autorizado_por: pedido.autorizado_por, origem: pedido.origem, termos: pedido.busca.termos });
@@ -162,6 +172,7 @@ async function diagnostico() {
     ["Segredo dos pedidos", env[SEGREDO_PEDIDO] ? "configurado" : "FALTA (rode: configurar)"],
     ["Segredo do CRM", env[SEGREDO_CRM] ? "configurado" : "não configurado (envio ao CRM desligado)"],
     ["LOKAT OS", env.LOKAT_OS_URL || "não configurado"],
+    ["Segredo da ponte", env[SEGREDO_PONTE] ? "configurado" : "não configurado (rode: configurar-ponte)"],
     ["Buscas nas últimas 24 h", `${pedidosUltimas24h(p)} de ${Number(env.LOKAT_PROSPECCAO_PEDIDOS_DIA) || LIMITES.pedidosPorDia}`],
     ["Pedidos na entrada", String(pedidosNaEntrada(p).length)],
   ];
@@ -238,6 +249,66 @@ async function cmdProcessarEntrada(args) {
   }
 }
 
+function configurarPonte() {
+  const p = pastas();
+  const env = carregarEnv(p);
+  if (env[SEGREDO_PONTE]) {
+    console.log(`Segredo da ponte já existe em ${p.env}. Nada mudou.`);
+    return;
+  }
+  const atual = existsSync(p.env) ? readFileSync(p.env, "utf8") : "";
+  const linha = `${SEGREDO_PONTE}=${randomBytes(32).toString("hex")}\n`;
+  writeFileSync(p.env, (atual && !atual.endsWith("\n") ? `${atual}\n` : atual) + linha, { mode: 0o600 });
+  console.log(`Segredo da ponte criado em ${p.env}. O site precisa do mesmo valor em ${SEGREDO_PONTE}. O valor não foi exibido.`);
+}
+
+function conexaoDaPonte(env) {
+  return { url: urlDaPonte(env.LOKAT_OS_URL), segredo: env[SEGREDO_PONTE] };
+}
+
+async function cmdPonte(args) {
+  const p = pastas();
+  const umaVez = args.includes("--uma-vez");
+  const intervaloMs = Math.max(15, Number(carregarEnv(p).LOKAT_PROSPECCAO_PONTE_INTERVALO) || 30) * 1000;
+  const log = (m) => console.log(`[${new Date().toISOString()}] ${m}`);
+  let parar = false;
+  process.on("SIGINT", () => { parar = true; log("encerrando depois da rodada atual…"); });
+  log(`ponte ligada${umaVez ? " (uma rodada)" : `, consultando a cada ${intervaloMs / 1000} s`}`);
+  do {
+    const env = carregarEnv(p);
+    try {
+      const r = await rodadaDaPonte({
+        conexao: conexaoDaPonte(env),
+        executar: (envelope, o) => executarPedido(envelope, { pastas: p, ...o }),
+        lerResultado: (arq) => lerJson(arq),
+        log,
+      });
+      if (!r.pedido && umaVez) log("nenhum pedido na fila");
+      if (r.pedido) continue; // pode haver outro na fila: consulta de novo já
+    } catch (e) {
+      log(`erro: ${e.message}`);
+      if (e.status === 401) {
+        process.exitCode = 1;
+        log("site recusou a assinatura: confira LOKAT_PROSPECCAO_PONTE_SECRET aqui e no site");
+        return;
+      }
+    }
+    if (umaVez || parar) break;
+    await new Promise((ok) => setTimeout(ok, intervaloMs));
+  } while (!parar);
+}
+
+async function cmdPublicarResultado(id) {
+  if (!id || !/^[A-Za-z0-9._-]{6,80}$/.test(id)) throw new Error("informe o pedido_id");
+  const p = pastas();
+  const arq = join(p.resultados, `${id}.json`);
+  if (!existsSync(arq)) throw new Error(`sem resultado local em ${arq}`);
+  const resultado = lerJson(arq);
+  const r = await chamarPonte(conexaoDaPonte(carregarEnv(p)), { acao: "importar", resultado });
+  registrar(p, { evento: "publicado_no_site", pedido_id: id, resumo: r.resumo });
+  console.log(`Resultado ${id} publicado para revisão na tela (nada foi gravado no CRM): ${JSON.stringify(r.resumo)}`);
+}
+
 function cmdStatus(id) {
   const s = lerStatus(pastas(), id);
   console.log(s ? JSON.stringify(s, null, 2) : `Sem status para ${id}.`);
@@ -254,8 +325,11 @@ async function main() {
     case "executar": return cmdExecutar(alvo, args);
     case "processar-entrada": return cmdProcessarEntrada(args);
     case "status": return cmdStatus(alvo);
+    case "configurar-ponte": return configurarPonte();
+    case "ponte": return cmdPonte(args);
+    case "publicar-resultado": return cmdPublicarResultado(alvo);
     default:
-      console.log("Comandos: diagnostico | configurar | assinar <pedido.json> [--entrada] | verificar <envelope.json> | executar <envelope.json> [--enviar] | processar-entrada [--enviar] | status <pedido_id>");
+      console.log("Comandos: diagnostico | configurar | assinar <pedido.json> [--entrada] | verificar <envelope.json> | executar <envelope.json> [--enviar] | processar-entrada [--enviar] | status <pedido_id> | configurar-ponte | ponte [--uma-vez] | publicar-resultado <pedido_id>");
       process.exitCode = cmd ? 1 : 0;
   }
 }

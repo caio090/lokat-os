@@ -18,7 +18,8 @@ testada.
 | Conversão lead → cliente | LOKAT OS (`src/lib/commercial-leads/convert-to-client.ts`) | ✅ Real, mas com corrida de concorrência documentada e não resolvida (sem UNIQUE em `clients.email/phone`; migration 102 preparada, não aplicada). |
 | Ingestão de lead externo (este documento) | LOKAT OS (`POST /api/commercial-leads/ingest`) | ✅ Novo nesta missão, implementado e testado. Ainda não chamado por nada automaticamente. |
 | Busca de empresas (scraper) | `~/google-maps-scraper-kit` (Google Maps Scraper Kit, AGPL-3.0) | ✅ Real, 100% local. Auditado e validado com coleta real em 2026-12-15 (seção 9). Não confundir com `~/lkt-scraper`, o fork próprio em Go (MazyOS/gosom, MIT), que ainda não está ligado a este contrato. |
-| Adaptador scraper ↔ LOKAT OS | `scripts/prospeccao/` (lokat-os, fora do app e do deploy) | ✅ Novo (seção 9). Recebe pedido assinado, executa no kit, informa progresso, devolve resultado normalizado e, se autorizado, envia ao endpoint da seção 3. |
+| Adaptador scraper ↔ LOKAT OS | `scripts/prospeccao/` (lokat-os, fora do app e do deploy) | ✅ Novo (seção 9). Recebe pedido assinado, executa no kit, informa progresso, devolve resultado normalizado e, se autorizado, envia ao endpoint da seção 3. Desde 2026-12-16 também busca pedidos da tela pela ponte (seção 10). |
+| Tela de Prospecção | LOKAT OS (`/operacional/comercial/prospeccao`) | 🟡 Implementada e testada localmente em 2026-12-16 (seção 10). Estado em produção: ver 10.8. |
 | Agentes conversacionais / WhatsApp | `~/lokat-openbot-deploy` (deployment próprio do Caio sobre `nightly-labs/openbot`) | ✅ Real em produção (um número de WhatsApp, 9 agentes-setor como personas Claude Code). ❌ Sem fila de tarefas, sem conexão real com Supabase, **sem sistema de consentimento/opt-out para contato ativo**. |
 | Automação externa (n8n) | Instância separada, operada por um agente baseado em ChatGPT | ✅ Real, mas deliberadamente reduzida desde 2026-12-08 por conflito de respostas duplicadas com o OpenBot. Acesso via MCP (`n8n-lokat`), credenciais no Keychain — não acessadas nesta sessão. |
 | CRM "oficial" do menu (`/admin/leads`) | LOKAT OS | ⚠️ Não é o CRM comercial. É o funil de cadastro da própria LOKAT (`launch_waitlist`) — nunca usar para leads de prospecção. |
@@ -96,17 +97,18 @@ manual da equipe até um dispatcher real existir.
 Em ordem do que a missão pede, com o estado real de cada peça:
 
 1. **Disparo do scraper por critério configurável** (segmento, região,
-   meta) — 🟡 parcial desde 2026-12-15: o adaptador (seção 9) executa
-   pedidos assinados que cheguem na pasta de entrada local. Falta quem
-   gere esses pedidos a partir do LOKAT OS (interface ou rotina) — a
-   decisão de critério continua humana. O scraper roda hoje só por comando manual
+   meta) — 🟡 parcial: desde 2026-12-16 a equipe cria a busca na tela de
+   Prospecção (seção 10) e o Mac a executa pela ponte. A decisão de
+   critério continua humana; não há rotina automática. O scraper roda hoje só por comando manual
    (CLI, skill ou sua própria API local em `localhost:8080`); nada em
    LOKAT OS ou n8n o aciona. Caminho mais direto: um workflow n8n (ou um
    cron/job no próprio LOKAT OS) chamando a API local do scraper — exige
    o scraper rodando numa máquina acessível pela automação, o que ele não
    está hoje (roda só localmente, sob demanda).
 2. **Fila persistente, histórico, monitoramento, interrupção** — 🟡
-   parcial e só local: pasta de entrada (fila), `registro.jsonl`
+   parcial: desde 2026-12-16 a fila, o estado e o resultado de cada busca
+   da tela ficam num bucket privado do Supabase Storage (seção 10); não há
+   cancelamento remoto. Antes disso, só local: pasta de entrada (fila), `registro.jsonl`
    (histórico), `status/<id>.json` (monitoramento). Interrupção: matar o
    processo do adaptador; não há cancelamento remoto. Nada disso está no
    Supabase ainda (depende de migration). Não existe fila nenhuma ainda ligando as peças; o único
@@ -289,9 +291,9 @@ Estados: `executando` → `concluido` | `falhou` | `recusado`. A coleta no
 Maps vai de 0 a 70%; e-mail, redes e pixel, de 70 a 99%. Histórico
 completo em `registro.jsonl`.
 
-**Limitação**: o progresso fica na máquina local. Levar o progresso ao
-LOKAT OS depende da ponte de eventos (`/api/integrations/events`), cuja
-migration 100 não foi aplicada.
+**Progresso no site**: pedidos criados pela tela têm o progresso enviado
+pela ponte da seção 10 (no máximo 1 envio a cada 3 s). Pedidos feitos pelo
+terminal continuam com o progresso só na máquina local.
 
 ### 9.6 Como cada sistema usa
 
@@ -299,7 +301,7 @@ migration 100 não foi aplicada.
 |---|---|
 | Caio / equipe | `node scripts/prospeccao/adaptador.mjs assinar pedido.json --entrada` e depois `processar-entrada` (ou `executar envelope.json`). |
 | OpenBot | Roda na mesma máquina: grava o envelope assinado em `~/.lokat-prospeccao/entrada/` e lê `status/<id>.json`. Só cria pedido com selo do Caio (`autorizado_por`). Nunca usa o resultado para contato ativo enquanto a seção 5.4 estiver aberta. |
-| LOKAT OS | Hoje recebe só o resultado, pela seção 3. Gerar pedidos pela interface depende de tabela de pedidos (migration). |
+| LOKAT OS | Cria pedidos pela tela de Prospecção e recebe progresso e resultado pela ponte (seção 10). A inclusão no CRM é manual, empresa por empresa. |
 | Agendamento | `processar-entrada` é idempotente e seguro de rodar por launchd/cron; pedido em andamento fica na entrada para a próxima rodada. |
 
 Segredos, em `~/.lokat-prospeccao/.env` (chmod 600, fora do Git):
@@ -347,3 +349,130 @@ www.lokat.com.br e segredo configurado; smoke test sem gravação (401 /
 adaptador; nenhum agendamento (launchd/cron) instalado; nada alterado no
 OpenBot.
 
+
+## 10. Tela de Prospecção e ponte com o Mac (2026-12-16)
+
+A equipe cria a busca no site, acompanha o andamento, revisa o resultado e
+escolhe quem entra no CRM. A coleta continua no Mac, pelo adaptador e pelo
+kit da seção 9. Nenhum scraper novo, nenhum CRM novo.
+
+### 10.1 Arquitetura
+
+```
+Navegador (sessão + papel)          Site (Vercel)                               Mac da Lokat
+/operacional/comercial/prospeccao → /api/prospeccao/pedidos      ┐
+                                    /api/prospeccao/pedidos/[id]  ├ bucket privado
+                                    /api/prospeccao/pedidos/[id]/crm → ingestProspect → commercial_leads
+                                    /api/prospeccao/ponte  ◀── HTTPS de saída, assinado ── adaptador.mjs ponte
+```
+
+- O site nunca chama o Mac. O Mac pergunta ao site (`acao: proximo`) a
+  cada 30 s (`LOKAT_PROSPECCAO_PONTE_INTERVALO`, mínimo 15 s). Nenhuma
+  porta é aberta no Mac.
+- **Armazenamento**: bucket privado `lkt-prospeccao` do Supabase Storage
+  (`LOKAT_PROSPECCAO_BUCKET` para mudar), criado pelo próprio servidor na
+  primeira escrita. Sem políticas, o RLS de `storage.objects` nega tudo a
+  anon/authenticated: só o servidor (service role) lê e grava, e só depois
+  de conferir sessão e papel. Um arquivo por pedido (`pedidos/<id>.json`) e
+  um por resultado (`resultados/<id>.json`). Motivo de não ser tabela:
+  tabela nova exige migration, e migration só com aprovação explícita
+  (`docs/DECISIONS.md`). O formato já é o de uma linha por pedido.
+- **Papéis**: `admin`, `super_admin`, `comercial`, `sdr`, `closer`
+  (`src/lib/prospeccao/acesso.ts`). O proxy deixa papel desconhecido
+  passar, então cada rota confere de novo.
+
+### 10.2 Segredos (três, todos diferentes)
+
+| Variável | Onde | Para quê |
+|---|---|---|
+| `LOKAT_PROSPECCAO_PEDIDO_SECRET` | Vercel + `~/.lokat-prospeccao/.env` | O site assina o envelope do pedido (§9.2) na entrega; o adaptador confere antes de executar. |
+| `LOKAT_PROSPECCAO_PONTE_SECRET` | Vercel + `~/.lokat-prospeccao/.env` (criado por `configurar-ponte`) | Assina cada chamada do Mac à ponte: `HMAC-SHA256(segredo, timestamp + "." + corpo)` em `x-lokat-assinatura`, `x-lokat-timestamp`, janela de 5 min. |
+| `LOKAT_PROSPECCAO_WEBHOOK_SECRET` | Vercel (+ Mac só para `--enviar`) | Rota pública de ingestão (§3). A tela não usa: chama o mesmo núcleo dentro do servidor. |
+
+Sem `PEDIDO` e `PONTE` no ambiente, a tela não cria busca (503) e a ponte
+responde 401 sempre. Nenhum segredo vai ao navegador.
+
+### 10.3 Regras da busca pela tela
+
+- Área: **só Floriano, PI** (`LOCAIS_PERMITIDOS` em
+  `src/lib/prospeccao/pedido.ts`). Grade fixa em 0, para não ampliar a
+  área. Outra cidade exige autorização e uma entrada nova na lista.
+- 1 a 5 termos (repetidos são removidos), profundidade 1 a 5, tempo máximo
+  de 1 a 30 min.
+- **10 buscas em 24 h** contadas no site (só as criadas pela tela) e,
+  de novo, no Mac (todas as executadas na máquina). Uma busca ativa por vez
+  (409 enquanto houver uma na fila ou em execução).
+- Pedido que fica mais de 24 h na fila é encerrado como `falhou`.
+- O pedido da tela sempre vai com `destino.enviar_ao_crm: false`, e a ponte
+  roda o adaptador sem `--enviar`. **A busca nunca cria lead.**
+- Rate limit em memória por usuário: 5 criações e 10 inclusões por minuto.
+
+### 10.4 Ponte (`POST /api/prospeccao/ponte`)
+
+| `acao` | Corpo | Efeito |
+|---|---|---|
+| `proximo` | — | Entrega o pedido mais antigo da fila como envelope assinado e o marca `executando`. `{pedido: null}` se não houver. |
+| `status` | `pedido_id`, `status{estado, etapa, percentual, empresas, detalhe, motivo}` | Atualiza o progresso. `falhou`/`recusado` encerram. `concluido` por status é ignorado: só o resultado encerra. |
+| `resultado` | `pedido_id`, `resultado` (§9.4) | Saneia (só links http/https, tipos conferidos, até 3 000 empresas), grava e encerra como `concluido`. Repetido é ignorado. |
+| `importar` | `resultado` | Publica para revisão um resultado já coletado pelo terminal (`origem: manual`). 409 se o `pedido_id` já existe. Não conta no limite da tela. Nunca grava no CRM. |
+
+Lado do Mac:
+
+```
+node scripts/prospeccao/adaptador.mjs configurar-ponte          # uma vez
+node scripts/prospeccao/adaptador.mjs ponte                     # fica consultando
+node scripts/prospeccao/adaptador.mjs ponte --uma-vez           # uma rodada
+node scripts/prospeccao/adaptador.mjs publicar-resultado <id>   # leva resultado local à tela
+```
+
+`LOKAT_OS_URL` precisa ser https (ou localhost em teste). 401 da ponte
+encerra o processo com aviso.
+
+### 10.5 Revisão e inclusão no CRM
+
+- Resumo recalculado no servidor com as mesmas regras do adaptador; se
+  divergir do que o adaptador informou, a tela avisa e vale a contagem do
+  servidor.
+- "WhatsApp" = número de celular (link `wa.me`). A tela diz "WhatsApp não
+  confirmado". "Sinal de anúncio" = Pixel Meta ou Google Ads no site.
+  Site não analisado aparece como "não verificado".
+- Campo ausente aparece como pendente (telefone, categoria, endereço,
+  anúncios não verificados). Nada é completado ou deduzido.
+- Duplicados: antes de gravar, o servidor consulta `commercial_leads`
+  (só leitura) pela mesma chave da ingestão (telefone em dígitos, depois
+  e-mail). A tela mostra "Já no CRM · etapa" e não deixa selecionar.
+- Marcação "para revisão" fica no navegador de quem marcou (localStorage).
+- Inclusão: só as empresas marcadas, com confirmação explícita
+  (`confirmar: true`), no máximo 100 por vez, pelo mesmo núcleo da rota de
+  ingestão (`src/lib/commercial-leads/ingest-prospect.ts`). Lead nasce em
+  `novo_lead`. Resultado por empresa: criada, já estava no CRM, falhou ou
+  recusada (sem contato). Quem incluiu o quê fica em `inclusoes` do pedido.
+- Nada envia mensagem, abre WhatsApp sozinho, cria site ou proposta.
+
+### 10.6 Testes automatizados
+
+- `src/lib/prospeccao/__tests__/prospeccao.behavioral.test.ts` (11):
+  sessão/papel, área e limites, fila, limite diário, ponte (assinatura,
+  relógio, entrega, progresso, resultado, falha, vencimento, importação),
+  duplicados, inclusão seletiva com confirmação, reinclusão sem duplicar,
+  links perigosos descartados, envelope do site aceito pelo `validarPedido`
+  real do adaptador.
+- `scripts/prospeccao/__tests__/adaptador.test.mjs` (23, 4 novos de ponte).
+- Rota de ingestão (10) e proxy (3, 1 novo para a ponte) seguem passando
+  depois da extração do núcleo.
+
+### 10.7 Validação local de 2026-12-16 (ambiente isolado)
+
+Cópia limpa do repositório (HEAD + só esta mudança), `next dev` sem
+Supabase, armazenamento em pasta local, segredos de teste, pasta do
+adaptador separada de `~/.lokat-prospeccao`.
+
+| Teste | Resultado observado |
+|---|---|
+| Chamada à ponte sem assinatura | 401 |
+| `publicar-resultado floriano-pi-sites-20261216-01` (arquivo real) | Aceito; resumo do site = do adaptador: 99 empresas, 80 com telefone, 61 com WhatsApp, 8 com e-mail, 58 sem site, 4 com sinal de anúncio; 0 enviadas ao CRM. Repetir: 409. |
+| Duplicados no CRM real (SELECT só leitura pelos 80 telefones e 8 e-mails) | 0 das 99 já estavam em `commercial_leads`. |
+| Tela real no Chromium (Playwright) com as respostas das rotas reais | 34 de 34 checagens: 7 cartões com os números acima; filtros telefone 80/19, WhatsApp 61, e-mail 8, sem site 58, com site 41, anúncios 4, não verificado 78, categoria; duplicado simulado com selo e caixa bloqueada; 19 "telefone pendente"; 61 "WhatsApp não confirmado"; revisão; seleção de 2 → confirmação → POST com `confirmar: true` e 2 chaves (interceptado, nada gravado); área só "Floriano, PI"; celular 390 px sem rolagem horizontal; sem erro de JavaScript. |
+| Pedido criado pela rota real → `ponte --uma-vez` → kit real (`padaria`, Floriano, profundidade 1) | na fila → executando (preparando, coletando) → concluído em 14 s; 20 empresas, todas com endereço em Floriano; 13 com telefone; `envio: enviado false`; 0 inclusões. |
+
+Build de produção, TypeScript e lint dos arquivos alterados: sem erro.

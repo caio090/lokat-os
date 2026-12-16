@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, Users, KanbanSquare, CalendarDays, FileText, Clock } from "lucide-react";
+import { LayoutDashboard, Users, KanbanSquare, CalendarDays, FileText, Clock, MapPinned } from "lucide-react";
 
 const NAV = [
   { href: "/operacional/comercial",              label: "Dashboard",  icon: LayoutDashboard, exact: true },
@@ -11,6 +11,7 @@ const NAV = [
   { href: "/operacional/comercial/reunioes",     label: "Reuniões",   icon: CalendarDays },
   { href: "/operacional/comercial/propostas",    label: "Propostas",  icon: FileText },
   { href: "/operacional/comercial/follow-ups",   label: "Follow-ups", icon: Clock },
+  { href: "/operacional/comercial/prospeccao",   label: "Prospecção", icon: MapPinned },
 ];
 
 export default function ComercialLayout({ children }: { children: React.ReactNode }) {
