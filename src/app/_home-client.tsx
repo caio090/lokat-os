@@ -1,11 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-header";
 import { Zap, Building2, Briefcase, Users, Sparkles, ArrowRight, FolderKanban, Target, CalendarDays, Clapperboard, Wand2 } from "lucide-react";
 import { MIN_PUBLIC_PRICE } from "@/lib/billing/plans";
 import { LAUNCH_MODE } from "@/lib/launch/config";
 import { LeadConversationModal } from "@/components/lead-conversation-modal";
+import { HeroIntro } from "./_hero-intro";
+import { Storytelling } from "./_storytelling";
 
 /**
  * Sprint Public Home + Brand SEO V1 — os 7 módulos reais já implementados
@@ -45,50 +47,6 @@ const FAQ = [
   { q: "WhatsApp está disponível?", a: "A integração de WhatsApp está em preparação. Quando disponível, funcionará como canal de atendimento, CRM e automação — não como produto principal." },
   { q: "Como funciona o diagnóstico gratuito?", a: "O diagnóstico analisa a presença digital do negócio e entrega um relatório de pontos de melhoria em marketing, dados e operação. É público, sem login e sem custo." },
 ];
-
-// ── Ecosystem Cycle ───────────────────────────────────────────
-const CYCLE_STEPS = [
-  { label: "Diagnóstico",  icon: "◈", color: "#7b6ef6", desc: "Entenda o estado atual" },
-  { label: "Estratégia",   icon: "◉", color: "#6366f1", desc: "Defina objetivos e plano" },
-  { label: "Conteúdo",     icon: "◐", color: "#a855f7", desc: "Crie e aprove materiais" },
-  { label: "Produção",     icon: "◑", color: "#8b5cf6", desc: "Audiovisual e execução" },
-  { label: "Operação",     icon: "◒", color: "#3b82f6", desc: "Tarefas, equipe e prazos" },
-  { label: "Dados",        icon: "◓", color: "#0ea5e9", desc: "Métricas e relatórios" },
-  { label: "Insights",     icon: "◔", color: "#10b981", desc: "Interprete os resultados" },
-  { label: "Próxima ação", icon: "◕", color: "#059669", desc: "Decida com clareza" },
-];
-
-function EcosystemCycle() {
-  return (
-    <div>
-      {/* Desktop: horizontal flow */}
-      <div className="hidden md:flex items-stretch gap-0 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
-        {CYCLE_STEPS.map((step, i) => (
-          <div key={step.label} className="flex items-stretch" style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ flex: 1, background: `${step.color}09`, border: `1px solid ${step.color}20`, padding: "1.25rem .75rem", textAlign: "center", position: "relative" }}>
-              <div style={{ fontSize: "1.1rem", color: step.color, marginBottom: ".5rem", lineHeight: 1 }} aria-hidden="true">{step.icon}</div>
-              <p style={{ fontFamily: "'Space Mono', monospace", fontSize: ".55rem", letterSpacing: ".1em", textTransform: "uppercase", color: step.color, marginBottom: ".3rem", fontWeight: 700 }}>{step.label}</p>
-              <p style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: ".68rem", color: "#555566", lineHeight: 1.4 }}>{step.desc}</p>
-            </div>
-            {i < CYCLE_STEPS.length - 1 && (
-              <div style={{ display: "flex", alignItems: "center", padding: "0 2px", color: "#333340", fontSize: ".7rem", flexShrink: 0 }} aria-hidden="true">→</div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Mobile: 2-column grid */}
-      <div className="grid grid-cols-2 gap-3 md:hidden">
-        {CYCLE_STEPS.map((step) => (
-          <div key={step.label} style={{ background: `${step.color}09`, border: `1px solid ${step.color}20`, padding: "1rem", textAlign: "center" }}>
-            <div style={{ fontSize: ".95rem", color: step.color, marginBottom: ".4rem" }} aria-hidden="true">{step.icon}</div>
-            <p style={{ fontFamily: "'Space Mono', monospace", fontSize: ".55rem", letterSpacing: ".1em", textTransform: "uppercase", color: step.color, fontWeight: 700 }}>{step.label}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 // ── Product Demo (Fase 47-49) ─────────────────────────────────
 // Sequência controlada de estados (Empresa → Jarvis → Projetos →
@@ -281,26 +239,30 @@ export default function HomeClient() {
   const closeModal = () => setModalOpen(false);
   const [openFaq, setOpenFaq]     = useState<number | null>(null);
 
-  // PROMPT LKT 28 (Etapa 6) — resposta discreta ao cursor na gota do hero.
-  // Só em ponteiro fino (mouse) e só sem prefers-reduced-motion; em touch
-  // ou com a preferência ativa, fica sempre em (0,0) e a transição CSS
-  // suaviza (nunca um loop de rAF).
-  const [dropTilt, setDropTilt] = useState({ x: 0, y: 0 });
-  const handleDropMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)").matches) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const relX = (e.clientX - rect.left) / rect.width - 0.5;
-    const relY = (e.clientY - rect.top) / rect.height - 0.5;
-    setDropTilt({ x: relX * 14, y: relY * 10 });
-  };
-  const handleDropMouseLeave = () => setDropTilt({ x: 0, y: 0 });
+  // Reescrita da abertura da Home pública — o cabeçalho fica visualmente
+  // oculto (mas presente no DOM, para leitores de tela e SEO) enquanto a
+  // cena de abertura (_hero-intro.tsx) está na tela, e aparece assim que a
+  // pessoa rola além dela. Um IntersectionObserver (não scroll listener)
+  // porque só precisamos saber se a cena ainda está visível, não a
+  // posição exata do scroll.
+  const introRef = useRef<HTMLElement>(null);
+  const [headerVisible, setHeaderVisible] = useState(false);
+  useEffect(() => {
+    const el = introRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(([entry]) => setHeaderVisible(entry.intersectionRatio < 0.6), { threshold: [0, 0.6, 1] });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   const betaHref = LAUNCH_MODE.publicSignupMode === "waitlist" ? "/pre-acesso" : "/criar-conta";
   const betaLabel = LAUNCH_MODE.publicSignupMode === "waitlist" ? "Entrar na lista beta" : "Criar conta grátis";
 
   return (
     <div style={{ background: S.bg, color: S.text, minHeight: "100vh" }}>
-      <PublicHeader />
+      <PublicHeader style={{ opacity: headerVisible ? 1 : 0, pointerEvents: headerVisible ? "auto" : "none", transition: "opacity .45s ease" }} />
+
+      <HeroIntro introRef={introRef} />
 
       {/* ── Hero ─────────────────────────────────────────────── */}
       {/* PROMPT LKT 28 (Etapa 5, revisão) — a primeira tentativa só trocou
@@ -333,87 +295,10 @@ export default function HomeClient() {
         ))}
 
         <div className="max-w-3xl mx-auto w-full flex flex-col items-center relative z-10">
-          {/* Gota — agora a peça central da cena, não um ícone ao lado do
-              texto. Forma, gradiente e proporção (viewBox 200x260)
-              preservados; o que muda é escala, posição e movimento. */}
-          <div
-            className="relative hero-robot-in flex items-center justify-center"
-            style={{ width: "clamp(150px, 32vw, 280px)", aspectRatio: "200 / 260", marginBottom: "1.25rem" }}
-            onMouseMove={handleDropMouseMove}
-            onMouseLeave={handleDropMouseLeave}
-          >
-            <div className="glow-pulse pointer-events-none" style={{ position: "absolute", left: "50%", top: "46%", width: "230%", height: "190%", transform: "translate(-50%, -50%)", background: "radial-gradient(ellipse at center, rgba(123,110,246,0.3) 0%, rgba(103,80,220,0.13) 40%, rgba(66,47,160,0.05) 64%, transparent 80%)", borderRadius: "999px", filter: "blur(16px)" }} />
-            <div className="absolute inset-0 hidden sm:flex items-center justify-center pointer-events-none">
-              <svg width="150%" height="150%" viewBox="0 0 370 220" fill="none" className="orbit-slow" style={{ opacity: 0.2, overflow: "visible" }}>
-                <ellipse cx="185" cy="110" rx="170" ry="62" stroke="#7b6ef6" strokeWidth="1" strokeDasharray="5 9" />
-                <circle cx="355" cy="110" r="4" fill="#7b6ef6" className="orbit-signal" />
-              </svg>
-            </div>
-            <div className="absolute inset-0 hidden sm:flex items-center justify-center pointer-events-none" style={{ transform: "rotate(58deg)" }}>
-              <svg width="130%" height="130%" viewBox="0 0 290 290" fill="none" className="orbit-rev" style={{ opacity: 0.14, overflow: "visible" }}>
-                <ellipse cx="145" cy="145" rx="128" ry="46" stroke="#a855f7" strokeWidth="0.8" strokeDasharray="3 11" />
-                <circle cx="17" cy="145" r="3" fill="#a855f7" className="orbit-signal" />
-              </svg>
-            </div>
-            {/* Partículas leves — mesma técnica de "ponto que respira" das
-                órbitas acima (orbit-signal), só soltas perto da gota em
-                vez de presas numa elipse. */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
-              <svg width="100%" height="100%" viewBox="0 0 200 260" style={{ overflow: "visible" }}>
-                <circle cx="22"  cy="95"  r="2.4" fill="#c4baff" className="orbit-signal" style={{ animationDelay: "0.4s" }} />
-                <circle cx="182" cy="55"  r="1.8" fill="#a855f7" className="orbit-signal" style={{ animationDelay: "1.1s" }} />
-                <circle cx="168" cy="200" r="2.2" fill="#7b6ef6" className="orbit-signal" style={{ animationDelay: "1.8s" }} />
-                <circle cx="24"  cy="205" r="1.6" fill="#8b5cf6" className="orbit-signal" style={{ animationDelay: "2.3s" }} />
-              </svg>
-            </div>
-            <div
-              className="relative z-10 lk-drop-float"
-              style={{ width: "100%", height: "100%", transform: `translate(${dropTilt.x}px, ${dropTilt.y}px)` }}
-            >
-              <svg viewBox="0 0 200 260" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: "100%", height: "100%", filter: "drop-shadow(0 0 36px rgba(123,110,246,0.6)) drop-shadow(0 0 80px rgba(123,110,246,0.22))" }}>
-                <defs>
-                  <linearGradient id="dg" x1="0.3" y1="0" x2="0.7" y2="1">
-                    <stop offset="0%" stopColor="#c4baff" />
-                    <stop offset="45%" stopColor="#7b6ef6" />
-                    <stop offset="100%" stopColor="#3a2a9a" />
-                  </linearGradient>
-                  <linearGradient id="dshine" x1="0" y1="0" x2="0.6" y2="0.6">
-                    <stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
-                    <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-                  </linearGradient>
-                  <linearGradient id="dborder" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#b8aeff" stopOpacity="0.6" />
-                    <stop offset="100%" stopColor="#5040c0" stopOpacity="0.4" />
-                  </linearGradient>
-                  <clipPath id="dropClip">
-                    <path d="M100 22 C146 80 174 123 174 164 C174 215 141 247 100 247 C59 247 26 215 26 164 C26 123 54 80 100 22Z" />
-                  </clipPath>
-                </defs>
-                <path d="M100 18 C148 78 178 122 178 165 C178 218 143 250 100 250 C57 250 22 218 22 165 C22 122 52 78 100 18Z" fill="#7b6ef6" opacity="0.18" />
-                <path d="M100 22 C146 80 174 123 174 164 C174 215 141 247 100 247 C59 247 26 215 26 164 C26 123 54 80 100 22Z" fill="url(#dg)" />
-                <path d="M100 22 C146 80 174 123 174 164 C174 215 141 247 100 247 C59 247 26 215 26 164 C26 123 54 80 100 22Z" fill="none" stroke="url(#dborder)" strokeWidth="1.5" />
-                <path d="M70 58 C78 46 92 38 104 37 C92 78 74 112 63 143 C50 114 56 76 70 58Z" fill="url(#dshine)" />
-                <ellipse cx="80" cy="82" rx="6" ry="9" fill="rgba(255,255,255,0.18)" />
-                {/* Brilho líquido que atravessa a gota de tempos em tempos —
-                    inspirado em referências de "liquid glass logo" (Framer
-                    Liquid Logo / Fluid Glass Logo), nunca copiado como
-                    componente. CSS puro, para/desaparece com reduced-motion. */}
-                <g clipPath="url(#dropClip)">
-                  <rect x="-60" y="-20" width="50" height="300" fill="rgba(255,255,255,0.4)" className="lk-drop-shine" style={{ transformBox: "fill-box", transformOrigin: "center" }} />
-                </g>
-              </svg>
-            </div>
-          </div>
-
-          {/* PROMPT LKT 28 (Etapa 5) — "para quem" explícito no hero, em
-              vez de só na seção "O que é" mais abaixo. Mesmo texto já
-              aprovado na FAQ ("Para quem serve a LOKAT OS?"), não é
-              claim nova. */}
-          {/* Bloco/texto-align em vez de flex: este <p> é item direto da
-              coluna flex acima, e um flex item com display inline-flex é
-              "blockificado" pelo navegador (vira display:flex de verdade,
-              largura cheia) -- achado real nesta revisão. Elemento normal
-              (bloco) com texto centrado evita o problema por completo. */}
+          {/* A gota já apareceu na cena de abertura (_hero-intro.tsx),
+              preenchendo o nome da marca -- repeti-la aqui, flutuando ao
+              lado do título, seria o mesmo motivo duas vezes seguidas.
+              Esta seção carrega só a frase "para quem", o título e o CTA. */}
           <p
             className="hero-fade-up"
             style={{ ...S.mono, textAlign: "center", fontSize: ".62rem", letterSpacing: ".16em", textTransform: "uppercase", color: S.accent, marginBottom: "1.1rem" }}
@@ -593,20 +478,13 @@ export default function HomeClient() {
           </div>
         </section>
 
-        {/* ── Ciclo do ecossistema ── */}
-        <section className="py-14 md:py-20" style={{ background: "#111" }}>
-          <div className="max-w-5xl mx-auto px-4 md:px-8">
-            <div className="text-center mb-10">
-              <h2 style={{ ...S.grotesk, fontSize: "clamp(1.4rem, 3.5vw, 2.4rem)", fontWeight: 800, color: "#f0f0f0", marginBottom: ".75rem" }}>
-                Do diagnóstico à próxima decisão
-              </h2>
-              <p style={{ ...S.grotesk, fontSize: ".9rem", color: "#888899", maxWidth: "440px", margin: "0 auto", lineHeight: 1.6 }}>
-                Cada etapa conectada à próxima — sem planilha avulsa, sem retrabalho.
-              </p>
-            </div>
-            <EcosystemCycle />
-          </div>
-        </section>
+        {/* ── Como a Lokat OS acompanha um cliente (storytelling) ──
+            Substitui as duas seções que repetiam o mesmo conceito em
+            grade de cards ("Ciclo do ecossistema" e, mais abaixo, "Jornada:
+            como a Lokat OS resolve") por uma sequência única ligada à
+            rolagem: conversa → registro/contexto → diagnóstico → decisão
+            vira trabalho → execução acompanhada → nova oportunidade. */}
+        <Storytelling />
 
         {/* ── Como começa em 3 passos ── */}
         <section className="max-w-5xl mx-auto px-4 md:px-8 py-16 md:py-24">
@@ -632,39 +510,6 @@ export default function HomeClient() {
             <Link href="/diagnostico" style={{ display: "inline-block", background: "#7b6ef6", color: "#fff", padding: ".85rem 2rem", ...S.mono, fontSize: ".68rem", letterSpacing: ".14em", textTransform: "uppercase", textDecoration: "none", fontWeight: 700 }}>
               Fazer diagnóstico →
             </Link>
-          </div>
-        </section>
-
-        {/* ── Jornada: Como a Lokat OS resolve ── */}
-        <section className="py-14 md:py-22">
-          <div className="max-w-5xl mx-auto px-4 md:px-8">
-            <div className="text-center mb-10">
-              <h2 style={{ ...S.grotesk, fontSize: "clamp(1.4rem, 3.5vw, 2.4rem)", fontWeight: 800, color: "#111", marginBottom: ".75rem" }}>
-                Do caos ao resultado — em um fluxo só
-              </h2>
-              <p style={{ ...S.grotesk, fontSize: ".9rem", color: "#666", maxWidth: "400px", margin: "0 auto", lineHeight: 1.6 }}>
-                Cada etapa conectada à próxima. Sem exportar, sem copiar, sem retrabalho.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-              {[
-                { label: "Captar",      desc: "Leads e contatos",         color: "#7b6ef6" },
-                { label: "Diagnosticar",desc: "Dados do negócio",         color: "#8b5cf6" },
-                { label: "Planejar",    desc: "Calendário e briefings",   color: "#a855f7" },
-                { label: "Produzir",    desc: "Conteúdo com IA",          color: "#6366f1" },
-                { label: "Aprovar",     desc: "Cliente por link",         color: "#3b82f6" },
-                { label: "Medir",       desc: "Resultados reais",         color: "#10b981" },
-                { label: "Vender melhor",desc: "Decisões com dados",      color: "#059669" },
-              ].map((step, i) => (
-                <div key={step.label} className="lk-card-hover flex flex-col items-center text-center p-4 rounded-2xl border" style={{ borderColor: "#ebebf7", background: i % 2 === 0 ? "#fff" : "#fafafe" }}>
-                  <div style={{ width: 32, height: 32, borderRadius: "50%", background: `${step.color}18`, border: `1px solid ${step.color}30`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: ".6rem" }}>
-                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: step.color }} />
-                  </div>
-                  <p style={{ ...S.grotesk, fontSize: ".78rem", fontWeight: 700, color: "#111", marginBottom: ".2rem", lineHeight: 1.2 }}>{step.label}</p>
-                  <p style={{ ...S.grotesk, fontSize: ".7rem", color: "#aaa", lineHeight: 1.4 }}>{step.desc}</p>
-                </div>
-              ))}
-            </div>
           </div>
         </section>
 

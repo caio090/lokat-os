@@ -237,6 +237,28 @@ body {
   will-change: transform, opacity;
 }
 
+/* Abertura cinematográfica da Home (_hero-intro.tsx) — indicador discreto
+   de rolagem, sem texto. Some/aparece devagar; não "pula" (evita o visual
+   de seta animada genérica que o pedido original rejeitou). */
+@keyframes lk-scroll-hint-fade {
+  0%, 100% { opacity: .35; }
+  50%      { opacity: .9; }
+}
+.lk-scroll-hint { animation: lk-scroll-hint-fade 2.4s ease-in-out infinite; }
+
+/* Storytelling da Home pública (_storytelling.tsx) — duas versões no DOM;
+   CSS puro decide qual aparece, sem depender de JS/hidratação pra alternar
+   (evita qualquer flash/mismatch entre servidor e cliente). */
+/* `display` tem que morar aqui (não inline) -- um style inline tem
+   especificidade maior que a classe e a media query abaixo nunca
+   conseguiria desligar `display:flex` escrito como inline style. */
+.motion-safe-only       { display: flex; }
+.lk-storytelling-static { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .motion-safe-only       { display: none; }
+  .lk-storytelling-static { display: block; }
+}
+
 /* Sprint Command Center + Jarvis Context V1 — mesma Gota do Home (identidade
    preservada: gradiente/formato inalterados), só reação de escala/opacidade
    por estado no avatar do painel do Jarvis. Nunca GIF, nunca lib nova. */
@@ -328,6 +350,7 @@ body {
      outras animações do hero já paravam, esta tinha ficado de fora. */
   .lk-drop-float { animation: none; }
   .lk-drop-shine { animation: none; opacity: 0; }
+  .lk-scroll-hint { animation: none; opacity: .5; }
   .lk-ticker-track,
   .lk-scroll-track {
     animation: none;

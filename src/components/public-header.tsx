@@ -17,14 +17,14 @@ const navLinks = [
   { href: "/planos",      label: "Planos" },
 ];
 
-export function PublicHeader() {
+export function PublicHeader({ style }: { style?: React.CSSProperties } = {}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   return (
     <header
       className="sticky top-0 z-50"
-      style={{ background: "rgba(10,10,12,0.92)", backdropFilter: "blur(12px)", borderBottom: "1px solid #222230" }}
+      style={{ background: "rgba(10,10,12,0.92)", backdropFilter: "blur(12px)", borderBottom: "1px solid #222230", ...style }}
     >
       <div className="max-w-6xl mx-auto px-6 h-[52px] flex items-center justify-between gap-6">
         {/* Logo */}
