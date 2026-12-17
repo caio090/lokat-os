@@ -303,11 +303,27 @@ export default function HomeClient() {
       <PublicHeader />
 
       {/* ── Hero ─────────────────────────────────────────────── */}
+      {/* PROMPT LKT 28 (Etapa 5, revisão) — a primeira tentativa só trocou
+          uma linha de texto acima do título; composição, escala e posição
+          da gota continuaram as mesmas, e por isso continuou "parecendo
+          igual". Esta versão troca a composição de duas colunas lado a
+          lado (clichê de hero SaaS) por uma coluna central, com a gota
+          grande, acima do título, como a fonte de luz da cena — é a
+          mudança visível que faltava, mantendo forma/gradiente da gota. */}
       <section
-        className="px-4 md:px-8 pt-12 pb-10 md:py-[5rem]"
-        style={{ minHeight: "clamp(auto, 72vh, 88vh)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden", textAlign: "center" }}
+        className="px-4 md:px-8 pt-16 pb-12 md:py-24"
+        style={{ minHeight: "clamp(auto, 78vh, 92vh)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden", textAlign: "center" }}
       >
-        <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 70% 60% at 50% 55%, rgba(59,47,160,.13) 0%, transparent 70%)", pointerEvents: "none" }} />
+        <div
+          style={{
+            position: "absolute", inset: 0, pointerEvents: "none",
+            background: [
+              "radial-gradient(ellipse 55% 40% at 50% 14%, rgba(123,110,246,.26) 0%, transparent 72%)",
+              "radial-gradient(ellipse 70% 50% at 50% 62%, rgba(99,102,241,.10) 0%, transparent 70%)",
+              "radial-gradient(ellipse 90% 60% at 50% 100%, transparent 0%, rgba(10,10,12,.55) 100%)",
+            ].join(", "),
+          }}
+        />
 
         {/* Corner marks */}
         {(["tl","tr","bl","br"] as const).map((pos) => (
@@ -316,80 +332,25 @@ export default function HomeClient() {
           </div>
         ))}
 
-        <div className="max-w-6xl mx-auto flex flex-col-reverse lg:flex-row items-center gap-8 lg:gap-12 w-full">
-          {/* Text column */}
-          <div className="flex-1 text-center lg:text-left">
-            {/* PROMPT LKT 28 (Etapa 5) — "para quem" explícito no hero, em
-                vez de só na seção "O que é" mais abaixo. Mesmo texto já
-                aprovado na FAQ ("Para quem serve a LOKAT OS?"), não é
-                claim nova. */}
-            <p
-              className="hero-fade-up justify-center lg:justify-start"
-              style={{ ...S.mono, display: "inline-flex", alignItems: "center", gap: ".5rem", fontSize: ".62rem", letterSpacing: ".16em", textTransform: "uppercase", color: S.accent, marginBottom: "1.1rem" }}
-            >
-              <span style={{ width: 5, height: 5, borderRadius: "50%", background: S.accent, flexShrink: 0 }} />
-              Para empresas, agências e equipes de marketing
-            </p>
-            <h1
-              className="hero-fade-up-d1"
-              style={{ ...S.grotesk, fontSize: "clamp(2rem, 8vw, 6.2rem)", fontWeight: 700, lineHeight: 1.05, letterSpacing: "-.03em", color: S.text, marginBottom: "1.2rem", textWrap: "balance" } as React.CSSProperties}
-            >
-              Sua empresa trabalhando como um <em style={{ fontStyle: "italic", color: S.accent }}>sistema</em>.
-            </h1>
-
-            <p className="hero-fade-up-d2 mx-auto lg:mx-0" style={{ ...S.grotesk, maxWidth: "500px", fontSize: "clamp(.85rem, 2.5vw, 1rem)", lineHeight: 1.7, color: S.muted, marginBottom: "2rem" }}>
-              Centralize projetos, clientes, conteúdo, calendário e operação. Trabalhe com o Jarvis conectado ao contexto da sua empresa.
-            </p>
-
-            {/* CTA primário + secundário — Final Home CTA Refinement.
-                Beta é o CTA dominante do Hero (destino/label canônicos,
-                mesmos já usados mais abaixo na página); demonstração é a
-                alternativa de baixo contraste, reaproveitando o mesmo
-                modal já existente (openModal/LeadConversationModal).
-                "Entrar" some daqui -- já vive no header, não precisa
-                competir de novo no hero. */}
-            <div className="hero-fade-up-d3 flex flex-col sm:flex-row gap-3">
-              <Link
-                href={betaHref}
-                className="w-full sm:w-auto text-center"
-                style={{ background: S.accent, color: "#fff", padding: ".85rem 2rem", ...S.mono, fontSize: ".7rem", letterSpacing: ".14em", textTransform: "uppercase", textDecoration: "none", display: "inline-block", fontWeight: 700, transition: "background .2s, box-shadow .2s" }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = "#8f84f8"; e.currentTarget.style.boxShadow = `0 0 28px ${S.accent}55`; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = S.accent; e.currentTarget.style.boxShadow = "none"; }}
-              >
-                ■ {betaLabel}
-              </Link>
-              <button
-                type="button"
-                onClick={openModal}
-                className="w-full sm:w-auto text-center"
-                style={{ background: "transparent", color: S.text, border: `1px solid ${S.border}`, padding: ".85rem 2rem", ...S.mono, fontSize: ".7rem", letterSpacing: ".14em", textTransform: "uppercase", cursor: "pointer", display: "inline-block", fontWeight: 700, transition: "border-color .2s, color .2s" }}
-                onMouseEnter={(e) => { e.currentTarget.style.borderColor = "#44445a"; e.currentTarget.style.color = "#fff"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.borderColor = S.border; e.currentTarget.style.color = S.text; }}
-              >
-                Agendar demonstração
-              </button>
-            </div>
-          </div>
-
-          {/* Drop visual — PROMPT LKT 28 (Etapa 5): antes ficava escondida
-              em telas menores que lg (hidden lg:flex); agora aparece em
-              todo tamanho, menor no celular, e vem primeiro visualmente
-              (flex-col-reverse acima) em vez de só depois do texto. */}
+        <div className="max-w-3xl mx-auto w-full flex flex-col items-center relative z-10">
+          {/* Gota — agora a peça central da cena, não um ícone ao lado do
+              texto. Forma, gradiente e proporção (viewBox 200x260)
+              preservados; o que muda é escala, posição e movimento. */}
           <div
-            className="relative hero-robot-in flex-shrink-0 w-full lg:w-[340px] h-[200px] sm:h-[260px] lg:h-[480px] flex items-center justify-center"
+            className="relative hero-robot-in flex items-center justify-center"
+            style={{ width: "clamp(150px, 32vw, 280px)", aspectRatio: "200 / 260", marginBottom: "1.25rem" }}
             onMouseMove={handleDropMouseMove}
             onMouseLeave={handleDropMouseLeave}
-            style={{ transition: "transform 0.3s ease-out" }}
           >
-            <div className="glow-pulse pointer-events-none" style={{ position: "absolute", left: "50%", top: "45%", width: "180%", height: "160%", transform: "translate(-50%, -50%)", background: "radial-gradient(ellipse at center, rgba(123,110,246,0.24) 0%, rgba(103,80,220,0.1) 38%, rgba(66,47,160,0.04) 62%, transparent 80%)", borderRadius: "999px", filter: "blur(12px)" }} />
+            <div className="glow-pulse pointer-events-none" style={{ position: "absolute", left: "50%", top: "46%", width: "230%", height: "190%", transform: "translate(-50%, -50%)", background: "radial-gradient(ellipse at center, rgba(123,110,246,0.3) 0%, rgba(103,80,220,0.13) 40%, rgba(66,47,160,0.05) 64%, transparent 80%)", borderRadius: "999px", filter: "blur(16px)" }} />
             <div className="absolute inset-0 hidden sm:flex items-center justify-center pointer-events-none">
-              <svg width="370" height="220" viewBox="0 0 370 220" fill="none" className="orbit-slow" style={{ opacity: 0.2 }}>
+              <svg width="150%" height="150%" viewBox="0 0 370 220" fill="none" className="orbit-slow" style={{ opacity: 0.2, overflow: "visible" }}>
                 <ellipse cx="185" cy="110" rx="170" ry="62" stroke="#7b6ef6" strokeWidth="1" strokeDasharray="5 9" />
                 <circle cx="355" cy="110" r="4" fill="#7b6ef6" className="orbit-signal" />
               </svg>
             </div>
             <div className="absolute inset-0 hidden sm:flex items-center justify-center pointer-events-none" style={{ transform: "rotate(58deg)" }}>
-              <svg width="290" height="290" viewBox="0 0 290 290" fill="none" className="orbit-rev" style={{ opacity: 0.13 }}>
+              <svg width="130%" height="130%" viewBox="0 0 290 290" fill="none" className="orbit-rev" style={{ opacity: 0.14, overflow: "visible" }}>
                 <ellipse cx="145" cy="145" rx="128" ry="46" stroke="#a855f7" strokeWidth="0.8" strokeDasharray="3 11" />
                 <circle cx="17" cy="145" r="3" fill="#a855f7" className="orbit-signal" />
               </svg>
@@ -399,16 +360,17 @@ export default function HomeClient() {
                 vez de presas numa elipse. */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
               <svg width="100%" height="100%" viewBox="0 0 200 260" style={{ overflow: "visible" }}>
-                <circle cx="40"  cy="90"  r="2.2" fill="#c4baff" className="orbit-signal" style={{ animationDelay: "0.4s" }} />
-                <circle cx="165" cy="60"  r="1.6" fill="#a855f7" className="orbit-signal" style={{ animationDelay: "1.1s" }} />
-                <circle cx="150" cy="190" r="2"   fill="#7b6ef6" className="orbit-signal" style={{ animationDelay: "1.8s" }} />
+                <circle cx="22"  cy="95"  r="2.4" fill="#c4baff" className="orbit-signal" style={{ animationDelay: "0.4s" }} />
+                <circle cx="182" cy="55"  r="1.8" fill="#a855f7" className="orbit-signal" style={{ animationDelay: "1.1s" }} />
+                <circle cx="168" cy="200" r="2.2" fill="#7b6ef6" className="orbit-signal" style={{ animationDelay: "1.8s" }} />
+                <circle cx="24"  cy="205" r="1.6" fill="#8b5cf6" className="orbit-signal" style={{ animationDelay: "2.3s" }} />
               </svg>
             </div>
             <div
               className="relative z-10 lk-drop-float"
-              style={{ width: "100px", height: "132px", transform: `translate(${dropTilt.x}px, ${dropTilt.y}px)`, transition: "transform 0.3s ease-out" }}
+              style={{ width: "100%", height: "100%", transform: `translate(${dropTilt.x}px, ${dropTilt.y}px)` }}
             >
-              <svg viewBox="0 0 200 260" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: "100%", height: "100%", filter: "drop-shadow(0 0 28px rgba(123,110,246,0.55)) drop-shadow(0 0 60px rgba(123,110,246,0.2))" }}>
+              <svg viewBox="0 0 200 260" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: "100%", height: "100%", filter: "drop-shadow(0 0 36px rgba(123,110,246,0.6)) drop-shadow(0 0 80px rgba(123,110,246,0.22))" }}>
                 <defs>
                   <linearGradient id="dg" x1="0.3" y1="0" x2="0.7" y2="1">
                     <stop offset="0%" stopColor="#c4baff" />
@@ -423,14 +385,80 @@ export default function HomeClient() {
                     <stop offset="0%" stopColor="#b8aeff" stopOpacity="0.6" />
                     <stop offset="100%" stopColor="#5040c0" stopOpacity="0.4" />
                   </linearGradient>
+                  <clipPath id="dropClip">
+                    <path d="M100 22 C146 80 174 123 174 164 C174 215 141 247 100 247 C59 247 26 215 26 164 C26 123 54 80 100 22Z" />
+                  </clipPath>
                 </defs>
                 <path d="M100 18 C148 78 178 122 178 165 C178 218 143 250 100 250 C57 250 22 218 22 165 C22 122 52 78 100 18Z" fill="#7b6ef6" opacity="0.18" />
                 <path d="M100 22 C146 80 174 123 174 164 C174 215 141 247 100 247 C59 247 26 215 26 164 C26 123 54 80 100 22Z" fill="url(#dg)" />
                 <path d="M100 22 C146 80 174 123 174 164 C174 215 141 247 100 247 C59 247 26 215 26 164 C26 123 54 80 100 22Z" fill="none" stroke="url(#dborder)" strokeWidth="1.5" />
                 <path d="M70 58 C78 46 92 38 104 37 C92 78 74 112 63 143 C50 114 56 76 70 58Z" fill="url(#dshine)" />
                 <ellipse cx="80" cy="82" rx="6" ry="9" fill="rgba(255,255,255,0.18)" />
+                {/* Brilho líquido que atravessa a gota de tempos em tempos —
+                    inspirado em referências de "liquid glass logo" (Framer
+                    Liquid Logo / Fluid Glass Logo), nunca copiado como
+                    componente. CSS puro, para/desaparece com reduced-motion. */}
+                <g clipPath="url(#dropClip)">
+                  <rect x="-60" y="-20" width="50" height="300" fill="rgba(255,255,255,0.4)" className="lk-drop-shine" style={{ transformBox: "fill-box", transformOrigin: "center" }} />
+                </g>
               </svg>
             </div>
+          </div>
+
+          {/* PROMPT LKT 28 (Etapa 5) — "para quem" explícito no hero, em
+              vez de só na seção "O que é" mais abaixo. Mesmo texto já
+              aprovado na FAQ ("Para quem serve a LOKAT OS?"), não é
+              claim nova. */}
+          {/* Bloco/texto-align em vez de flex: este <p> é item direto da
+              coluna flex acima, e um flex item com display inline-flex é
+              "blockificado" pelo navegador (vira display:flex de verdade,
+              largura cheia) -- achado real nesta revisão. Elemento normal
+              (bloco) com texto centrado evita o problema por completo. */}
+          <p
+            className="hero-fade-up"
+            style={{ ...S.mono, textAlign: "center", fontSize: ".62rem", letterSpacing: ".16em", textTransform: "uppercase", color: S.accent, marginBottom: "1.1rem" }}
+          >
+            <span style={{ display: "inline-block", width: 5, height: 5, borderRadius: "50%", background: S.accent, marginRight: ".5rem", verticalAlign: "middle" }} />
+            Para empresas, agências e equipes de marketing
+          </p>
+          <h1
+            className="hero-fade-up-d1"
+            style={{ ...S.grotesk, fontSize: "clamp(2rem, 7vw, 5rem)", fontWeight: 700, lineHeight: 1.05, letterSpacing: "-.03em", color: S.text, marginBottom: "1.2rem", textWrap: "balance" } as React.CSSProperties}
+          >
+            Sua empresa trabalhando como um <em style={{ fontStyle: "italic", color: S.accent }}>sistema</em>.
+          </h1>
+
+          <p className="hero-fade-up-d2 mx-auto" style={{ ...S.grotesk, maxWidth: "500px", fontSize: "clamp(.85rem, 2.5vw, 1rem)", lineHeight: 1.7, color: S.muted, marginBottom: "2rem" }}>
+            Centralize projetos, clientes, conteúdo, calendário e operação. Trabalhe com o Jarvis conectado ao contexto da sua empresa.
+          </p>
+
+          {/* CTA primário + secundário — Final Home CTA Refinement.
+              Beta é o CTA dominante do Hero (destino/label canônicos,
+              mesmos já usados mais abaixo na página); demonstração é a
+              alternativa de baixo contraste, reaproveitando o mesmo
+              modal já existente (openModal/LeadConversationModal).
+              "Entrar" some daqui -- já vive no header, não precisa
+              competir de novo no hero. */}
+          <div className="hero-fade-up-d3 flex flex-col sm:flex-row gap-3 justify-center">
+            <Link
+              href={betaHref}
+              className="w-full sm:w-auto text-center"
+              style={{ background: S.accent, color: "#fff", padding: ".85rem 2rem", ...S.mono, fontSize: ".7rem", letterSpacing: ".14em", textTransform: "uppercase", textDecoration: "none", display: "inline-block", fontWeight: 700, transition: "background .2s, box-shadow .2s" }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = "#8f84f8"; e.currentTarget.style.boxShadow = `0 0 28px ${S.accent}55`; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = S.accent; e.currentTarget.style.boxShadow = "none"; }}
+            >
+              ■ {betaLabel}
+            </Link>
+            <button
+              type="button"
+              onClick={openModal}
+              className="w-full sm:w-auto text-center"
+              style={{ background: "transparent", color: S.text, border: `1px solid ${S.border}`, padding: ".85rem 2rem", ...S.mono, fontSize: ".7rem", letterSpacing: ".14em", textTransform: "uppercase", cursor: "pointer", display: "inline-block", fontWeight: 700, transition: "border-color .2s, color .2s" }}
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor = "#44445a"; e.currentTarget.style.color = "#fff"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.borderColor = S.border; e.currentTarget.style.color = S.text; }}
+            >
+              Agendar demonstração
+            </button>
           </div>
         </div>
       </section>

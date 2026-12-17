@@ -222,6 +222,21 @@ body {
   will-change: transform;
 }
 
+/* PROMPT LKT 28 (Etapa 5/6, revisão) — faixa de brilho que atravessa a
+   gota do hero público de tempos em tempos, recortada pela própria forma
+   da gota (clipPath). Referência: "liquid glass" das pesquisas de hero
+   (Framer Liquid Logo / Fluid Glass Logo), nunca copiado como componente. */
+@keyframes lk-drop-shine {
+  0%   { transform: translateX(-20px) rotate(18deg); opacity: 0; }
+  12%  { opacity: .85; }
+  38%  { opacity: 0; }
+  100% { transform: translateX(260px) rotate(18deg); opacity: 0; }
+}
+.lk-drop-shine {
+  animation: lk-drop-shine 6.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 /* Sprint Command Center + Jarvis Context V1 — mesma Gota do Home (identidade
    preservada: gradiente/formato inalterados), só reação de escala/opacidade
    por estado no avatar do painel do Jarvis. Nunca GIF, nunca lib nova. */
@@ -312,6 +327,7 @@ body {
      subindo/descendo infinitamente mesmo com reduced-motion ativo; as
      outras animações do hero já paravam, esta tinha ficado de fora. */
   .lk-drop-float { animation: none; }
+  .lk-drop-shine { animation: none; opacity: 0; }
   .lk-ticker-track,
   .lk-scroll-track {
     animation: none;
