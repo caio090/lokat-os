@@ -74,6 +74,7 @@ export const configs: Record<SidebarVariant, {
 
       { href: "/admin/marketing/meta",    label: "Meta",              icon: TrendingUp,    group: "Marketing" },
 
+      { href: "/operacional/comercial",    label: "Central Comercial", icon: TrendingUp,    group: "Comercial" },
       { href: "/admin/leads",             label: "CRM",               icon: Target,        group: "Comercial" },
       // Sistema diferente do CRM acima: Prospecção lê/escreve commercial_leads
       // (pipeline de prospects da própria LOKAT), não waitlist_entries. A tag
