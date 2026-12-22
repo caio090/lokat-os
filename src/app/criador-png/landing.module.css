@@ -165,6 +165,74 @@
 .miniChecklist li { display: flex; align-items: center; gap: .6rem; font-size: .85rem; font-weight: 600; }
 .miniChecklist li::before { content: "✓"; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; font-size: .75rem; color: #fff; background: #2f8f4e; border-radius: .35rem; }
 
+/* Conversas ilustrativas em carrossel horizontal finito */
+.proof { max-width: 80rem; }
+.proofHead { max-width: 48rem; margin: 0 auto 2.25rem; }
+.proofIntro { max-width: 38rem; margin: .9rem auto 0; color: var(--muted); font-size: .98rem; }
+.proofCarousel { position: relative; }
+.proofTrack {
+  display: flex;
+  align-items: center;
+  gap: clamp(.85rem, 2.4vw, 1.5rem);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 1.1rem max(1rem, calc((100% - 19rem) / 2)) 1.5rem;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scroll-padding-inline: max(1rem, calc((100% - 19rem) / 2));
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.proofTrack::-webkit-scrollbar { display: none; }
+.proofSlide {
+  position: relative;
+  flex: 0 0 clamp(15.5rem, 29vw, 19rem);
+  scroll-snap-align: center;
+  display: grid;
+  justify-items: center;
+  gap: .65rem;
+  opacity: .62;
+  transform: scale(.91);
+  transition: opacity .28s ease, transform .28s ease;
+}
+.proofSlideActive { opacity: 1; transform: scale(1); }
+.proofScreenshot {
+  width: 100%;
+  aspect-ratio: 260 / 563;
+  border-radius: 1.15rem;
+  background-color: #f4f0ea;
+  background-repeat: no-repeat;
+  background-size: 100% 900%;
+  box-shadow: 0 22px 48px -24px rgb(43 28 24 / .58);
+  outline: 1px solid rgb(43 28 24 / .08);
+}
+.proofNumber { color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .12em; }
+.proofControls { display: flex; align-items: center; justify-content: center; gap: 1.1rem; margin-top: .4rem; }
+.proofArrow {
+  display: grid; place-items: center; width: 2.8rem; height: 2.8rem;
+  border: 1px solid var(--rule); border-radius: 50%; color: var(--ink);
+  background: #fff; font-size: 1.2rem; transition: background .2s ease, opacity .2s ease;
+}
+.proofArrow:hover:not(:disabled) { background: #f4e9df; }
+.proofArrow:disabled { opacity: .28; cursor: not-allowed; }
+.proofProgress { display: flex; align-items: center; gap: .7rem; width: min(12rem, 36vw); color: var(--muted); font-size: .7rem; font-variant-numeric: tabular-nums; }
+.proofProgressTrack { height: 2px; flex: 1; overflow: hidden; background: var(--rule); }
+.proofProgressTrack i { display: block; height: 100%; background: var(--accent); transition: width .25s ease; }
+.proofDisclaimer { max-width: 42rem; margin: 1.25rem auto 0; color: var(--muted); font-size: .76rem; line-height: 1.5; text-align: center; }
+@media (max-width: 600px) {
+  .proof { padding-inline: 0; }
+  .proofHead { padding-inline: 1.25rem; }
+  .proofTrack { padding-inline: 10vw; scroll-padding-inline: 10vw; }
+  .proofSlide { flex-basis: 76vw; }
+  .proofControls { margin-top: .15rem; }
+  .proofDisclaimer { padding-inline: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .proofTrack { scroll-behavior: auto; }
+  .proofSlide, .proofProgressTrack i { transition: none; }
+}
+
 /* Depoimentos reais (abaixo do recibo) */
 .proof { max-width: 72rem; margin: auto; padding: 0 1.25rem clamp(3.5rem, 8vw, 6rem); }
 .proofHead { margin-bottom: 2rem; text-align: center; }
