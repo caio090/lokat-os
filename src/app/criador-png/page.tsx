@@ -5,7 +5,6 @@ import styles from "./landing.module.css";
 import { LandingMotion } from "./landing-motion";
 import { StickyCta } from "./sticky-cta";
 import { DepoimentosSection } from "./depoimentos-section";
-import { depoimentos, depoimentosDeTeste } from "./depoimentos";
 
 // Títulos em serifa editorial; texto em Space Grotesk. Carregadas só nesta landing.
 const display = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-display", display: "swap" });
@@ -60,7 +59,6 @@ export default async function CriadorPngPage({
 }) {
   const checkout = new URL("https://pay.cakto.com.br/qxyu3q2_1278315");
   const params = await searchParams;
-  const modoTesteDepoimentos = params.teste === "depoimentos";
   for (const [key, values] of Object.entries(params)) {
     if (!/^utm_[a-z0-9_]+$/i.test(key) || values === undefined) continue;
     for (const value of typeof values === "string" ? [values] : values) {
@@ -221,7 +219,7 @@ export default async function CriadorPngPage({
             </div>
           </div>
         </section>
-        <DepoimentosSection itens={depoimentos.length ? depoimentos : modoTesteDepoimentos ? depoimentosDeTeste : []} teste={!depoimentos.length && modoTesteDepoimentos} />
+        <DepoimentosSection />
         <section className={styles.faq} aria-labelledby="duvidas">
           <h2 id="duvidas">Dúvidas frequentes</h2>
           {[
