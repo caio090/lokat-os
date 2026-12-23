@@ -20,7 +20,7 @@
 .cover { max-width: 840px; margin: 2rem auto 0; overflow: hidden; border-radius: 1.5rem; }
 .cover img { display: block; width: 100%; height: auto; }
 .gallery { padding: 2.5rem 0 clamp(2rem, 5vw, 3.5rem); text-align: center; }
-.gallery h2, .demo h2, .faq h2, .offer h2, .why h2, .proof h2, .conv h2 { font-family: var(--display); font-size: clamp(2rem, 4.8vw, 3.75rem); line-height: 1.06; letter-spacing: -.01em; font-weight: 400; text-wrap: balance; }
+.gallery h2, .demo h2, .faq h2, .offer h2, .why h2, .proof h2, .conv h2, .forYou h2, .steps h2, .choice h2 { font-family: var(--display); font-size: clamp(2rem, 4.8vw, 3.75rem); line-height: 1.06; letter-spacing: -.01em; font-weight: 400; text-wrap: balance; }
 .gallery p { margin: .9rem 1rem 1.6rem; }
 .rail { overflow-x: auto; }
 .track, .strip { display: flex; width: max-content; }
@@ -291,3 +291,44 @@
 .convCard { position: relative; width: clamp(13rem, 22vw, 15.5rem); margin: 0; }
 .convImg { display: block; width: 100%; height: auto; border-radius: 1.2rem; box-shadow: 0 20px 40px -24px rgb(43 28 24 / .6); }
 @media (min-width: 760px) { .accent { white-space: nowrap; } }
+
+/* "Eu sei…": identificação */
+.know { max-width: 40rem; margin: auto; padding: clamp(3.5rem, 8vw, 6rem) 1.25rem; text-align: center; }
+.knowMark { color: var(--accent); font-size: 1.4rem; }
+.knowLead { margin-top: .5rem; font-family: var(--display); font-style: italic; font-size: clamp(2rem, 5vw, 3rem); color: var(--accent); }
+.knowText { margin-top: 1rem; font-family: var(--display); font-size: clamp(1.45rem, 3.4vw, 2.1rem); line-height: 1.25; text-wrap: balance; }
+.knowAsk { margin-top: 1.25rem; font-size: 1.1rem; font-weight: 700; }
+.knowClose { margin-top: .5rem; color: var(--muted); }
+
+/* Para você que */
+.forYou { max-width: 44rem; margin: auto; padding: clamp(3.5rem, 8vw, 5.5rem) 1.25rem 0; }
+.forYou h2 { margin-bottom: 1.5rem; text-align: center; }
+.forYou ul { display: grid; gap: .6rem; }
+.forYou li { display: flex; align-items: flex-start; gap: .75rem; padding: .9rem 1.1rem; background: #fffdf9; border: 1px solid var(--rule); border-radius: .9rem; }
+.forYou li::before { content: "✓"; display: grid; place-items: center; flex-shrink: 0; width: 1.4rem; height: 1.4rem; font-size: .8rem; font-weight: 700; color: #fff; background: #2f8f4e; border-radius: 50%; }
+.forYou > p { margin-top: 1.25rem; text-align: center; font-weight: 600; }
+
+/* 3 passos */
+.steps { max-width: 72rem; margin: auto; padding: clamp(3.5rem, 8vw, 5.5rem) 1.25rem 0; }
+.steps h2 { margin-bottom: 1.75rem; text-align: center; }
+.steps ol { display: grid; gap: 1rem; }
+@media (min-width: 760px) { .steps ol { grid-template-columns: repeat(3, 1fr); } }
+.steps li { padding: 1.25rem; background: #fffdf9; border: 1px solid var(--rule); border-radius: 1rem; }
+.steps b { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; font-family: var(--display); font-weight: 400; font-size: 1.2rem; color: #fff; background: var(--accent); border-radius: 50%; }
+.steps h3 { margin-top: .85rem; font-family: var(--display); font-weight: 400; font-size: 1.35rem; }
+.steps li p { margin-top: .3rem; color: var(--muted); }
+
+/* Duas opções + preço repetido */
+.choice { max-width: 52rem; margin: auto; padding: 0 1.25rem clamp(3.5rem, 8vw, 6rem); text-align: center; }
+.choice h2 { margin-bottom: 1.5rem; }
+.choiceGrid { display: grid; gap: 1rem; text-align: left; }
+@media (min-width: 760px) { .choiceGrid { grid-template-columns: 1fr 1fr; } }
+.choiceBad, .choiceGood { padding: 1.25rem 1.35rem; border-radius: 1rem; }
+.choiceBad { color: var(--muted); background: #efe7df; }
+.choiceGood { color: #fff6ec; background: var(--ink); }
+.choiceBad span, .choiceGood span { display: block; margin-bottom: .45rem; font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.choiceGood span { color: #ffcf4a; }
+.choiceClose { margin: 1.5rem auto 0; max-width: 32rem; font-family: var(--display); font-style: italic; font-size: clamp(1.25rem, 3vw, 1.6rem); }
+.choicePrice { display: grid; justify-items: center; gap: .6rem; max-width: 24rem; margin: 1.75rem auto 0; }
+.choiceNote { font-size: .78rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.choiceSafe { font-size: .85rem; color: var(--muted); }

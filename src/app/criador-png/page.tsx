@@ -101,6 +101,13 @@ export default async function CriadorPngPage({
           </figure>
         </section>
         <ConversasSection />
+        <section className={styles.know} aria-label="Para quem é">
+          <p className={styles.knowMark} aria-hidden="true">✦</p>
+          <p className={styles.knowLead} data-motion="reveal">Eu sei…</p>
+          <p className={styles.knowText} data-motion="reveal">Você precisa divulgar o seu negócio, mas toda vez que tenta fazer a arte, ela sai genérica ou leva horas.</p>
+          <p className={styles.knowAsk} data-motion="reveal">Estou certo?</p>
+          <p className={styles.knowClose} data-motion="reveal">Se esse é o seu caso, o Criador PNG foi feito para você.</p>
+        </section>
         <section className={styles.gallery} aria-labelledby="exemplos-png">
           <h2 id="exemplos-png" data-motion="reveal">O que você precisa divulgar?</h2>
           <p>Peças de divulgação feitas para negócios diferentes.</p>
@@ -214,6 +221,29 @@ export default async function CriadorPngPage({
             </li>
           </ul>
         </section>
+        <section className={styles.forYou} aria-labelledby="para-voce">
+          <h2 id="para-voce" data-motion="reveal">O Criador PNG é para você que:</h2>
+          <ul>
+            {[
+              "Divulga o próprio negócio e não tem designer",
+              "Já tentou fazer arte no ChatGPT e saiu genérica",
+              "Perde tempo demais montando cada post",
+              "Quer que o post passe uma imagem mais profissional",
+              "Posta pelo celular, no Instagram e no WhatsApp",
+            ].map((item) => (
+              <li key={item} data-motion="offer-item">{item}</li>
+            ))}
+          </ul>
+          <p>Se você se identificou com algum item, o Criador PNG é para você.</p>
+        </section>
+        <section className={styles.steps} aria-labelledby="passos">
+          <h2 id="passos" data-motion="reveal">3 passos para começar</h2>
+          <ol>
+            <li data-motion="offer-item"><b>1</b><h3>Faça o pagamento</h3><p>Pix ou cartão, no checkout seguro da Cakto.</p></li>
+            <li data-motion="offer-item"><b>2</b><h3>Receba o link por e-mail</h3><p>Com o guia ilustrado, os prompts e o checklist.</p></li>
+            <li data-motion="offer-item"><b>3</b><h3>Crie a sua arte</h3><p>Siga o guia no ChatGPT e revise com o checklist antes de postar.</p></li>
+          </ol>
+        </section>
         <section id="oferta" className={styles.offer} aria-labelledby="recebe">
           <header className={styles.offerHead}>
             <p className={styles.eyebrow}>Acesse o Criador PNG</p>
@@ -251,6 +281,26 @@ export default async function CriadorPngPage({
               </div>
               <p className={styles.totalNote}>O link para os materiais é enviado por e-mail após a compra. O pagamento é feito no checkout da Cakto.</p>
             </div>
+          </div>
+        </section>
+        <section className={styles.choice} aria-labelledby="opcoes">
+          <h2 id="opcoes" data-motion="reveal">Agora você tem duas opções</h2>
+          <div className={styles.choiceGrid}>
+            <div className={styles.choiceBad}>
+              <span>Opção 1</span>
+              <p>Continuar improvisando cada post e torcer para a arte não sair com cara de amadora.</p>
+            </div>
+            <div className={styles.choiceGood}>
+              <span>Opção 2</span>
+              <p>Seguir um método pronto e criar as suas artes com direção de arte no ChatGPT.</p>
+            </div>
+          </div>
+          <p className={styles.choiceClose}>Você já sabe qual das duas faz mais sentido para o seu negócio.</p>
+          <div className={styles.choicePrice}>
+            <p className={styles.price}><small>R$</small>20,89</p>
+            <p className={styles.choiceNote}>Pagamento único · Pix ou cartão</p>
+            <a className={`${button} ${styles.buy}`} href={checkout.href}>Quero o Criador PNG</a>
+            <p className={styles.choiceSafe}>🔒 Pagamento seguro pela Cakto · 7 dias para pedir reembolso</p>
           </div>
         </section>
         <DepoimentosSection itens={depoimentos.length ? depoimentos : modoTesteDepoimentos ? depoimentosDeTeste : []} teste={!depoimentos.length && modoTesteDepoimentos} />
