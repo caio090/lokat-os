@@ -1,14 +1,13 @@
 import Image from "next/image";
 import styles from "./landing.module.css";
 
-// Conversas ILUSTRATIVAS (simulações de uso), não depoimentos de compradores.
-// Devem sempre aparecer identificadas como exemplo. Depoimentos reais ficam em depoimentos.ts.
+// Conversas ilustrativas (simulações de uso), não depoimentos de compradores.
+// A identificação permanece no texto introdutório da seção. Depoimentos reais ficam em depoimentos.ts.
 const exemplos = Array.from({ length: 9 }, (_, i) => `/criador-png/conversas/exemplo-${String(i + 1).padStart(2, "0")}.webp`);
 
 function Card({ src, i }: { src: string; i: number }) {
   return (
     <figure className={styles.convCard}>
-      <span className={styles.convBadge}>Exemplo ilustrativo</span>
       <Image src={src} alt={`Conversa ilustrativa de WhatsApp sobre o uso do Criador PNG, exemplo ${i + 1}`} width={560} height={1213} sizes="250px" className={styles.convImg} />
     </figure>
   );
