@@ -15,7 +15,9 @@
     "qa:doctor": "node scripts/qa-doctor.ts",
     "qa:studio-native": "node --import ./.tmp/preload-ts-loader.mjs scripts/qa/studio-native-runtime-smoke.ts",
     "qa:studio-trace": "node --import ./.tmp/preload-ts-loader.mjs scripts/qa/verify-studio-function-trace.ts",
-    "lkt:record": "node scripts/lkt-record.ts"
+    "lkt:record": "node scripts/lkt-record.ts",
+    "check:criador-png-conversas": "node scripts/check-criador-png-conversas.ts",
+    "prebuild": "npm run check:criador-png-conversas"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
