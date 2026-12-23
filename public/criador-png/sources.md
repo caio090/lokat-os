@@ -25,3 +25,11 @@ Peças de divulgação enviadas pelo responsável pelo produto, exibidas como re
 | `01-aniversario-duh.webp` | 1080 × 1920 | 506 × 900 |
 
 Os recortes `detalhe-*.webp` saíram da faixa (baixa resolução) e ficam na pasta só como histórico.
+
+## Seção "Por que usar"
+
+| Arquivo | Origem |
+| --- | --- |
+| `porque-2-celular.webp` | [Pexels, foto 7662057](https://www.pexels.com/photo/a-person-holding-a-smartphone-7662057/), recortada em 16:10 ([licença do Pexels](https://www.pexels.com/license/)) |
+| `porque-antes-improviso.webp` | Arte de exemplo criada para a página (HTML renderizado), usando a foto `combo.webp`. Representa uma peça improvisada; sem marca real. |
+| `porque-depois-combo.webp` | Captura da peça demonstrativa "Combo da casa" desta mesma página. |

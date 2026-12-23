@@ -88,16 +88,16 @@ export function LandingMotion({ className, children }: { className: string; chil
             if (pop) tl.from(pop, { scale: 0.7, opacity: 0, rotate: -6, duration: 0.6, ease: "back.out(1.7)" }, "-=0.2");
             const tags = card.querySelectorAll('[data-motion="why-tag"]');
             if (tags.length) tl.from(tags, { x: -10, opacity: 0, duration: 0.4, stagger: 0.18 }, "-=0.1");
+            const chats = card.querySelectorAll('[data-motion="why-chat"]');
+            const typing = card.querySelector('[data-motion="why-typing"]');
+            if (chats.length === 2 && typing) {
+              tl.from(chats[0], { y: 10, opacity: 0, duration: 0.4 }, "-=0.1")
+                .fromTo(typing, { display: "flex", opacity: 0 }, { opacity: 1, duration: 0.25 })
+                .to(typing, { opacity: 0, display: "none", duration: 0.2, delay: 0.9 })
+                .from(chats[1], { y: 12, scale: 0.94, opacity: 0, transformOrigin: "left bottom", duration: 0.5, ease: "back.out(1.6)" });
+            }
             const ticks = card.querySelectorAll('[data-motion="why-tick"]');
             if (ticks.length) tl.from(ticks, { x: -8, opacity: 0.15, duration: 0.35, stagger: 0.22 }, "-=0.1");
-          });
-
-          // Depoimentos: cards em sequência e balões chegando como mensagem.
-          q("proof-card").forEach((card, i) => {
-            const tl = gsap.timeline({ scrollTrigger: { trigger: card, start: "top 88%" }, defaults: { ease: "power2.out" } });
-            tl.from(card, { y: 36, opacity: 0, duration: 0.7, delay: i * 0.12 });
-            const bubbles = card.querySelectorAll('[data-motion="proof-bubble"]');
-            if (bubbles.length) tl.from(bubbles, { y: 10, scale: 0.92, opacity: 0, transformOrigin: "left top", duration: 0.35, stagger: 0.28, ease: "back.out(1.6)" }, "-=0.2");
           });
 
           // 3. Oferta: valor antes do preço.

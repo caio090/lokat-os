@@ -7,9 +7,43 @@ function iniciais(nome: string) {
   return (letras.slice(0, 2) || "?").toUpperCase();
 }
 
-/** Seção de depoimentos reais. Recebe a lista pronta; não renderiza nada se estiver vazia. */
+function Card({ d }: { d: Depoimento }) {
+  return (
+    <figure className={styles.proofCard}>
+      {d.print ? (
+        <Image src={d.print.src} alt={d.print.alt} width={d.print.width} height={d.print.height} sizes="260px" className={styles.proofPrint} />
+      ) : (
+        <div className={styles.proofChat}>
+          <div className={styles.proofChatHead}>
+            <span className={styles.proofAvatar}>{iniciais(d.nome)}</span>
+            <span>
+              <b>{d.nome}</b>
+              <small>{d.negocio}</small>
+            </span>
+          </div>
+          <div className={styles.proofChatBody}>
+            {d.mensagens.map((m, j) => (
+              <p key={j} className={styles.proofBubble}>{m}</p>
+            ))}
+          </div>
+        </div>
+      )}
+      <figcaption className={styles.proofWho}>
+        <b>{d.nome}</b> · {d.negocio}
+        {d.cidade ? ` · ${d.cidade}` : ""}
+      </figcaption>
+    </figure>
+  );
+}
+
+/**
+ * Depoimentos reais em faixa infinita (2ª seção da página).
+ * Não renderiza nada enquanto a lista estiver vazia.
+ */
 export function DepoimentosSection({ itens, teste }: { itens: Depoimento[]; teste: boolean }) {
   if (itens.length === 0) return null;
+  // Repete a lista até ter itens suficientes para a faixa não "acabar" em telas largas.
+  const base = itens.length < 6 ? Array.from({ length: Math.ceil(6 / itens.length) }, () => itens).flat() : itens;
   return (
     <section className={styles.proof} aria-labelledby="depoimentos">
       <header className={styles.proofHead}>
@@ -17,34 +51,12 @@ export function DepoimentosSection({ itens, teste }: { itens: Depoimento[]; test
         <p className={styles.eyebrow}>Depoimentos</p>
         <h2 id="depoimentos" data-motion="reveal">Quem já usou</h2>
       </header>
-      <ul className={styles.proofGrid}>
-        {itens.map((d, i) => (
-          <li key={i} className={styles.proofCard} data-motion="proof-card">
-            {d.print ? (
-              <Image src={d.print.src} alt={d.print.alt} width={d.print.width} height={d.print.height} sizes="(min-width: 900px) 320px, 90vw" className={styles.proofPrint} />
-            ) : (
-              <div className={styles.proofChat}>
-                <div className={styles.proofChatHead}>
-                  <span className={styles.proofAvatar}>{iniciais(d.nome)}</span>
-                  <span>
-                    <b>{d.nome}</b>
-                    <small>{d.negocio}</small>
-                  </span>
-                </div>
-                <div className={styles.proofChatBody}>
-                  {d.mensagens.map((m, j) => (
-                    <p key={j} className={styles.proofBubble} data-motion="proof-bubble">{m}</p>
-                  ))}
-                </div>
-              </div>
-            )}
-            <p className={styles.proofWho}>
-              <b>{d.nome}</b> · {d.negocio}
-              {d.cidade ? ` · ${d.cidade}` : ""}
-            </p>
-          </li>
-        ))}
-      </ul>
+      <div className={styles.proofRail} tabIndex={0} role="region" aria-label="Depoimentos com rolagem horizontal">
+        <div className={styles.proofTrack}>
+          <div className={styles.proofStrip}>{base.map((d, i) => <Card key={i} d={d} />)}</div>
+          <div className={`${styles.proofStrip} ${styles.proofCopy}`} aria-hidden="true">{base.map((d, i) => <Card key={i} d={d} />)}</div>
+        </div>
+      </div>
     </section>
   );
 }

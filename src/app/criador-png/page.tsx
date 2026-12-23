@@ -5,6 +5,7 @@ import styles from "./landing.module.css";
 import { LandingMotion } from "./landing-motion";
 import { StickyCta } from "./sticky-cta";
 import { DepoimentosSection } from "./depoimentos-section";
+import { ConversasSection } from "./conversas-section";
 import { depoimentos, depoimentosDeTeste } from "./depoimentos";
 
 // Títulos em serifa editorial; texto em Space Grotesk. Carregadas só nesta landing.
@@ -82,18 +83,24 @@ export default async function CriadorPngPage({
       <main>
         <section className={styles.hero} data-motion-hero>
             <h1>
-              <span className={styles.line} data-motion="hero-line">Sua ideia vira</span>{" "}
-              <span className={`${styles.line} ${styles.accent}`} data-motion="hero-line">direção de arte.<span className={styles.mark} data-motion="hero-mark" aria-hidden="true" /></span>
+              <span className={styles.line} data-motion="hero-line">Pare de postar arte</span>{" "}
+              <span className={`${styles.line} ${styles.accent}`} data-motion="hero-line">com cara de amadora.<span className={styles.mark} data-motion="hero-mark" aria-hidden="true" /></span>
             </h1>
             <p className="my-5 text-lg" data-motion="hero-fade">Um guia ilustrado, prompts e um checklist para você criar artes de divulgação no ChatGPT. Da oferta, do evento ou da ideia até a peça pronta para revisar e publicar.</p>
             <div className="flex flex-wrap items-center justify-center gap-5" data-motion="hero-fade">
               <a className={button} href="#oferta">Quero o Criador PNG · R$ 20,89</a>
               <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href="#demonstracao">Ver demonstração</a>
             </div>
+            <ul className={styles.trust} data-motion="hero-fade">
+              <li>Pagamento único</li>
+              <li>Acesso por e-mail</li>
+              <li>7 dias para pedir reembolso</li>
+            </ul>
           <figure className={styles.cover} data-motion="hero-cover">
             <Image src="/criador-png/capa.png" alt="Capa do Criador PNG com artes de alimentação, esporte e eventos ao redor de um notebook" width={1200} height={1000} sizes="(min-width: 900px) 840px, 95vw" preload />
           </figure>
         </section>
+        <ConversasSection />
         <section className={styles.gallery} aria-labelledby="exemplos-png">
           <h2 id="exemplos-png" data-motion="reveal">O que você precisa divulgar?</h2>
           <p>Peças de divulgação feitas para negócios diferentes.</p>
@@ -136,6 +143,10 @@ export default async function CriadorPngPage({
             </div>
           </div>
         </section>
+        <aside className={styles.midCta} aria-label="Comprar o Criador PNG">
+          <p><strong>Faça a sua primeira arte hoje.</strong><span>R$ 20,89 · pagamento único · 7 dias para pedir reembolso</span></p>
+          <a className={button} href="#oferta">Quero o Criador PNG</a>
+        </aside>
         <section className={styles.why} aria-labelledby="por-que">
           <header className={styles.whyHead}>
             <p className={styles.eyebrow}>Por que usar</p>
@@ -144,17 +155,24 @@ export default async function CriadorPngPage({
           </header>
           <ul className={styles.whyGrid}>
             <li data-motion="why-card">
-              <div className={`${styles.illo} ${styles.illoCompare}`} aria-hidden="true">
-                <div className={styles.miniBad}><span>PROMOÇÃO!!!</span><span>combo</span><span>só hoje</span><i /><i /></div>
-                <span className={styles.illoArrow}>→</span>
-                <div className={styles.miniGood} data-motion="why-pop"><i /><b>COMBO</b><em>da casa</em><small>Peça pelo WhatsApp →</small></div>
+              <div className={`${styles.illo} ${styles.illoCompare}`}>
+                <figure className={styles.artBefore}>
+                  <Image src="/criador-png/porque-antes-improviso.webp" alt="Arte poluída de promoção, com muitas fontes, cores, emojis e preço gritando" width={720} height={900} sizes="200px" />
+                  <figcaption>Antes</figcaption>
+                </figure>
+                <span className={styles.illoArrow} aria-hidden="true">→</span>
+                <figure className={styles.artAfter} data-motion="why-pop">
+                  <Image src="/criador-png/porque-depois-combo.webp" alt="Arte organizada do Combo da casa, com foto em destaque, nome grande e chamada para o WhatsApp" width={720} height={900} sizes="200px" />
+                  <figcaption>Depois</figcaption>
+                </figure>
               </div>
               <h3>Chega de arte com cara de improviso</h3>
               <p>Letras tortas, cores brigando e informação demais fazem o negócio parecer amador, mesmo quando o produto é bom.</p>
             </li>
             <li data-motion="why-card">
-              <div className={`${styles.illo} ${styles.illoOrder}`} aria-hidden="true">
-                <div className={styles.miniStory}>
+              <div className={`${styles.illo} ${styles.illoOrder}`}>
+                <Image src="/criador-png/porque-2-celular.webp" alt="Mão segurando um celular com um perfil de comida no Instagram" fill sizes="(min-width: 760px) 520px, 92vw" className={styles.illoPhoto} />
+                <div className={`${styles.illoFloat} ${styles.miniTags}`} aria-hidden="true">
                   <span data-motion="why-tag"><b>1</b>Produto</span>
                   <span data-motion="why-tag"><b>2</b>Nome</span>
                   <span data-motion="why-tag"><b>3</b>Como pedir</span>
@@ -165,19 +183,30 @@ export default async function CriadorPngPage({
             </li>
             <li data-motion="why-card">
               <div className={`${styles.illo} ${styles.illoChat}`} aria-hidden="true">
-                <span className={styles.miniBubble}>Quero divulgar meu combo hoje</span>
-                <span className={styles.illoArrow}>→</span>
-                <div className={styles.miniGood} data-motion="why-pop"><i /><b>COMBO</b><em>da casa</em><small>Peça pelo WhatsApp →</small></div>
+                <div className={styles.chatWindow}>
+                  <div className={styles.chatTop}><i /><i /><i /><span>ChatGPT</span></div>
+                  <div className={styles.chatBody}>
+                    <p className={styles.chatUser} data-motion="why-chat">Quero divulgar meu combo hoje nos Stories. Usa o guia do Criador PNG.</p>
+                    <p className={styles.chatTyping} data-motion="why-typing"><i /><i /><i /></p>
+                    <div className={styles.chatReply} data-motion="why-chat">
+                      <Image src="/criador-png/porque-depois-combo.webp" alt="" width={720} height={900} sizes="90px" />
+                      <span>Aqui está o seu story: foto em destaque, nome grande e chamada para o WhatsApp.</span>
+                    </div>
+                  </div>
+                </div>
               </div>
               <h3>Você não precisa saber design</h3>
               <p>Você descreve o que quer divulgar e segue o guia. O ChatGPT monta a peça seguindo uma direção de arte.</p>
             </li>
             <li data-motion="why-card">
               <div className={`${styles.illo} ${styles.illoCheck}`} aria-hidden="true">
-                <ul className={styles.miniChecklist}>
-                  <li data-motion="why-tick">Preço conferido</li>
-                  <li data-motion="why-tick">Texto sem erro</li>
-                  <li data-motion="why-tick">Legível no celular</li>
+                <div className={styles.reviewPhone}>
+                  <Image src="/criador-png/porque-depois-combo.webp" alt="" width={720} height={900} sizes="140px" />
+                </div>
+                <ul className={styles.reviewNotes}>
+                  <li data-motion="why-tick" style={{ top: "22%" }}>Texto sem erro</li>
+                  <li data-motion="why-tick" style={{ top: "47%" }}>Legível no celular</li>
+                  <li data-motion="why-tick" style={{ top: "72%" }}>Chamada clara</li>
                 </ul>
               </div>
               <h3>Revise antes de postar</h3>
@@ -216,7 +245,10 @@ export default async function CriadorPngPage({
                 <p className={styles.price}><small>R$</small>20,89</p>
               </div>
               <a className={`${button} ${styles.buy}`} href={checkout.href}>Ir para o checkout</a>
-              <p className={styles.guarantee}>Você tem 7 dias após a compra para pedir reembolso.</p>
+              <div className={styles.seal}>
+                <span className={styles.sealBadge} aria-hidden="true"><b>7</b>dias</span>
+                <p><strong>Garantia de 7 dias</strong>Se não for para você, peça o reembolso em até 7 dias após a compra.</p>
+              </div>
               <p className={styles.totalNote}>O link para os materiais é enviado por e-mail após a compra. O pagamento é feito no checkout da Cakto.</p>
             </div>
           </div>
