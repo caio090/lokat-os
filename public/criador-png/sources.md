@@ -33,3 +33,7 @@ Os recortes `detalhe-*.webp` saíram da faixa (baixa resolução) e ficam na pas
 | `porque-2-celular.webp` | [Pexels, foto 7662057](https://www.pexels.com/photo/a-person-holding-a-smartphone-7662057/), recortada em 16:10 ([licença do Pexels](https://www.pexels.com/license/)) |
 | `porque-antes-improviso.webp` | Arte de exemplo criada para a página (HTML renderizado), usando a foto `combo.webp`. Representa uma peça improvisada; sem marca real. |
 | `porque-depois-combo.webp` | Captura da peça demonstrativa "Combo da casa" desta mesma página. |
+
+## Estilos por nicho
+
+`estilos/01…12-*.webp` (720 × 900) foram geradas pela Lokat com IA (ElevenLabs, modelo gpt-image-2) em 24/12/2026, a partir das regras de estilo do estudo interno de referências. Negócios fictícios, sem nome, marca ou rosto de pessoa real. Nenhuma imagem de terceiros foi usada.
