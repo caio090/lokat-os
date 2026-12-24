@@ -1,0 +1,193 @@
+{
+  "config": {
+    "mobile": {
+      "rows": [
+        {
+          "id": "m-row-1",
+          "type": "row",
+          "layout": [
+            12
+          ],
+          "columns": [
+            {
+              "id": "m-col-1",
+              "type": "column",
+              "components": [
+                {
+                  "id": "m-texto",
+                  "type": "text",
+                  "attributes": {
+                    "text": "✅ Acesso na hora pelo e-mail   ·   🛡️ Garantia de 7 dias   ·   📱 Funciona no celular",
+                    "color": "#2B1C18",
+                    "backgroundColor": "#F2E7DD",
+                    "borderColor": "#E6D8CD",
+                    "borderWidth": 1,
+                    "borderRadius": 12
+                  }
+                },
+                {
+                  "id": "m-checkout",
+                  "type": "checkout",
+                  "attributes": {}
+                },
+                {
+                  "id": "m-lista",
+                  "type": "list",
+                  "attributes": {
+                    "title": "O que você recebe",
+                    "showTitle": true,
+                    "style": "check",
+                    "alignment": "left",
+                    "backgroundColor": "#FFFFFF",
+                    "textColor": "#2B1C18",
+                    "iconColor": "#15803D",
+                    "fontSize": 15,
+                    "items": [
+                      {
+                        "id": "m-lista-1",
+                        "text": "Guia ilustrado, passo a passo"
+                      },
+                      {
+                        "id": "m-lista-2",
+                        "text": "Prompts prontos para tabela de preço, agenda aberta e combos"
+                      },
+                      {
+                        "id": "m-lista-3",
+                        "text": "Checklist para revisar cada arte antes de postar"
+                      },
+                      {
+                        "id": "m-lista-4",
+                        "text": "Artes ilimitadas, feitas do seu celular"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "m-img",
+                  "type": "image",
+                  "attributes": {
+                    "image": "https://www.lokat.com.br/criador-png/checkout-artes.jpg",
+                    "alignment": "center",
+                    "width": 100
+                  }
+                },
+                {
+                  "id": "m-garantia",
+                  "type": "advantage",
+                  "attributes": {
+                    "icon": "verified",
+                    "size": "original",
+                    "title": "Garantia de 7 dias",
+                    "subtitle": "Não gostou? Peça o reembolso e receba tudo de volta.",
+                    "darkMode": false,
+                    "vertical": false,
+                    "primaryColor": "#15803D",
+                    "titleTextColor": "#2B1C18"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "desktop": {
+      "rows": [
+        {
+          "id": "d-row-1",
+          "type": "row",
+          "layout": [
+            8,
+            4
+          ],
+          "columns": [
+            {
+              "id": "d-col-1",
+              "type": "column",
+              "components": [
+                {
+                  "id": "d-texto",
+                  "type": "text",
+                  "attributes": {
+                    "text": "✅ Acesso na hora pelo e-mail   ·   🛡️ Garantia de 7 dias   ·   📱 Funciona no celular",
+                    "color": "#2B1C18",
+                    "backgroundColor": "#F2E7DD",
+                    "borderColor": "#E6D8CD",
+                    "borderWidth": 1,
+                    "borderRadius": 12
+                  }
+                },
+                {
+                  "id": "d-checkout",
+                  "type": "checkout",
+                  "attributes": {}
+                }
+              ]
+            },
+            {
+              "id": "d-col-2",
+              "type": "column",
+              "components": [
+                {
+                  "id": "d-img",
+                  "type": "image",
+                  "attributes": {
+                    "image": "https://www.lokat.com.br/criador-png/checkout-artes.jpg",
+                    "alignment": "center",
+                    "width": 100
+                  }
+                },
+                {
+                  "id": "d-lista",
+                  "type": "list",
+                  "attributes": {
+                    "title": "O que você recebe",
+                    "showTitle": true,
+                    "style": "check",
+                    "alignment": "left",
+                    "backgroundColor": "#FFFFFF",
+                    "textColor": "#2B1C18",
+                    "iconColor": "#15803D",
+                    "fontSize": 15,
+                    "items": [
+                      {
+                        "id": "d-lista-1",
+                        "text": "Guia ilustrado, passo a passo"
+                      },
+                      {
+                        "id": "d-lista-2",
+                        "text": "Prompts prontos para tabela de preço, agenda aberta e combos"
+                      },
+                      {
+                        "id": "d-lista-3",
+                        "text": "Checklist para revisar cada arte antes de postar"
+                      },
+                      {
+                        "id": "d-lista-4",
+                        "text": "Artes ilimitadas, feitas do seu celular"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "d-garantia",
+                  "type": "advantage",
+                  "attributes": {
+                    "icon": "verified",
+                    "size": "original",
+                    "title": "Garantia de 7 dias",
+                    "subtitle": "Não gostou? Peça o reembolso e receba tudo de volta.",
+                    "darkMode": false,
+                    "vertical": false,
+                    "primaryColor": "#15803D",
+                    "titleTextColor": "#2B1C18"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
