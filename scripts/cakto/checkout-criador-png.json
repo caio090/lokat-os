@@ -1,0 +1,420 @@
+{
+  "config": {
+    "mobile": {
+      "rows": [
+        {
+          "id": "e431ffd9-5d3c-46f0-a13b-4e18af642dff",
+          "type": "row",
+          "layout": [
+            12
+          ],
+          "columns": [
+            {
+              "id": "7c703bd6-33dc-4209-9cb5-f2fad8403f36",
+              "type": "column",
+              "components": [
+                {
+                  "id": "619009f3-c6d7-4764-ab88-aacc8205a2bc",
+                  "type": "checkout",
+                  "attributes": {}
+                },
+                {
+                  "id": "448ee793-8603-4411-96bd-8e8ba99c0832",
+                  "type": "advantage",
+                  "attributes": {
+                    "icon": "verified",
+                    "size": "original",
+                    "title": "Garantia de 7 dias",
+                    "darkMode": false,
+                    "subtitle": "Não gostou? Peça o reembolso e recebe tudo de volta.",
+                    "vertical": false,
+                    "primaryColor": "#B91C1C",
+                    "titleTextColor": "#2B1C18"
+                  }
+                },
+                {
+                  "id": "0f9ae0b8-4166-4e52-bf1e-e599fecad170",
+                  "type": "advantage",
+                  "attributes": {
+                    "icon": "mail",
+                    "size": "original",
+                    "title": "Acesso na hora",
+                    "darkMode": false,
+                    "subtitle": "O link chega no seu e-mail logo depois do pagamento.",
+                    "vertical": false,
+                    "primaryColor": "#B91C1C",
+                    "titleTextColor": "#2B1C18"
+                  }
+                },
+                {
+                  "id": "01cc9362-38dd-4593-b890-9ddd0c38a2bb",
+                  "type": "advantage",
+                  "attributes": {
+                    "icon": "smartphone",
+                    "size": "original",
+                    "title": "Feito para o celular",
+                    "darkMode": false,
+                    "subtitle": "Crie suas artes de qualquer lugar, quantas quiser.",
+                    "vertical": false,
+                    "primaryColor": "#B91C1C",
+                    "titleTextColor": "#2B1C18"
+                  }
+                },
+                {
+                  "id": "d1d1d762-7fc0-4ca1-ba7b-2d3f828af40f",
+                  "type": "advantage",
+                  "attributes": {
+                    "icon": "lock",
+                    "size": "original",
+                    "title": "Pagamento seguro",
+                    "darkMode": false,
+                    "subtitle": "Seus dados ficam protegidos pela Cakto.",
+                    "vertical": false,
+                    "primaryColor": "#B91C1C",
+                    "titleTextColor": "#2B1C18"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "settings": {
+        "box": {
+          "default": {
+            "text": {
+              "color": {
+                "primary": "#2B1C18",
+                "secondary": "#2B1C18"
+              }
+            },
+            "header": {
+              "text": {
+                "color": {
+                  "primary": "#2B1C18",
+                  "secondary": "#2B1C18"
+                }
+              },
+              "background": {
+                "color": "#F2E7DD"
+              }
+            },
+            "background": {
+              "color": "#FBF3EA"
+            }
+          },
+          "selected": {
+            "text": {
+              "color": {
+                "primary": "#654F47",
+                "secondary": "#654F47"
+              }
+            },
+            "header": {
+              "text": {
+                "color": {
+                  "primary": "#ffffff",
+                  "secondary": "#ffffff"
+                }
+              },
+              "background": {
+                "color": "#B91C1C"
+              }
+            },
+            "background": {
+              "color": "#ffffff"
+            }
+          },
+          "unselected": {
+            "text": {
+              "color": {
+                "primary": "#654F47",
+                "secondary": "#654F47"
+              }
+            },
+            "header": {
+              "text": {
+                "color": {
+                  "primary": "#2B1C18",
+                  "secondary": "#2B1C18"
+                }
+              },
+              "background": {
+                "color": "#F2E7DD"
+              }
+            },
+            "background": {
+              "color": "#FBF3EA"
+            }
+          }
+        },
+        "font": {
+          "family": "Roboto"
+        },
+        "form": {
+          "background": {
+            "color": "#ffffff"
+          }
+        },
+        "icon": {
+          "color": "#2B1C18"
+        },
+        "text": {
+          "color": {
+            "active": "#B91C1C",
+            "primary": "#2B1C18",
+            "secondary": "#654F47"
+          }
+        },
+        "payButton": {
+          "text": {
+            "text": "QUERO MEU CRIADOR PNG",
+            "color": "#ffffff"
+          },
+          "color": "#15803D"
+        },
+        "background": {
+          "color": "#FFFAF4",
+          "cover": false,
+          "fixed": false,
+          "image": null,
+          "repeat": false
+        },
+        "paymentOptions": {
+          "button": {
+            "selected": {
+              "icon": {
+                "color": "#ffffff"
+              },
+              "text": {
+                "color": "#ffffff"
+              },
+              "background": {
+                "color": "#B91C1C"
+              }
+            },
+            "unselected": {
+              "icon": {
+                "color": "#2B1C18"
+              },
+              "text": {
+                "color": "#654F47"
+              },
+              "background": {
+                "color": "#ffffff"
+              }
+            }
+          }
+        }
+      }
+    },
+    "desktop": {
+      "rows": [
+        {
+          "id": "6aa3a661-77dd-4b04-9062-799e79d1e6f2",
+          "type": "row",
+          "layout": [
+            12
+          ],
+          "columns": [
+            {
+              "id": "b2d2e10e-73b9-45d3-9a07-6c4ea3fb0b5c",
+              "type": "column",
+              "components": [
+                {
+                  "id": "22064c58-c852-4e7b-9ed4-eb753e9734b3",
+                  "type": "checkout",
+                  "attributes": {}
+                },
+                {
+                  "id": "e89e759d-07e2-47a5-889c-334db747f9aa",
+                  "type": "advantage",
+                  "attributes": {
+                    "icon": "verified",
+                    "size": "original",
+                    "title": "Garantia de 7 dias",
+                    "darkMode": false,
+                    "subtitle": "Não gostou? Peça o reembolso e recebe tudo de volta.",
+                    "vertical": false,
+                    "primaryColor": "#B91C1C",
+                    "titleTextColor": "#2B1C18"
+                  }
+                },
+                {
+                  "id": "0d1ede8f-51df-4a19-bc10-30234069bb8f",
+                  "type": "advantage",
+                  "attributes": {
+                    "icon": "mail",
+                    "size": "original",
+                    "title": "Acesso na hora",
+                    "darkMode": false,
+                    "subtitle": "O link chega no seu e-mail logo depois do pagamento.",
+                    "vertical": false,
+                    "primaryColor": "#B91C1C",
+                    "titleTextColor": "#2B1C18"
+                  }
+                },
+                {
+                  "id": "ec76da76-aaee-4fc6-a451-da2afeee468a",
+                  "type": "advantage",
+                  "attributes": {
+                    "icon": "smartphone",
+                    "size": "original",
+                    "title": "Feito para o celular",
+                    "darkMode": false,
+                    "subtitle": "Crie suas artes de qualquer lugar, quantas quiser.",
+                    "vertical": false,
+                    "primaryColor": "#B91C1C",
+                    "titleTextColor": "#2B1C18"
+                  }
+                },
+                {
+                  "id": "53054625-05d3-43bd-881f-a632dbf245ff",
+                  "type": "advantage",
+                  "attributes": {
+                    "icon": "lock",
+                    "size": "original",
+                    "title": "Pagamento seguro",
+                    "darkMode": false,
+                    "subtitle": "Seus dados ficam protegidos pela Cakto.",
+                    "vertical": false,
+                    "primaryColor": "#B91C1C",
+                    "titleTextColor": "#2B1C18"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "settings": {
+        "box": {
+          "default": {
+            "text": {
+              "color": {
+                "primary": "#2B1C18",
+                "secondary": "#2B1C18"
+              }
+            },
+            "header": {
+              "text": {
+                "color": {
+                  "primary": "#2B1C18",
+                  "secondary": "#2B1C18"
+                }
+              },
+              "background": {
+                "color": "#F2E7DD"
+              }
+            },
+            "background": {
+              "color": "#FBF3EA"
+            }
+          },
+          "selected": {
+            "text": {
+              "color": {
+                "primary": "#654F47",
+                "secondary": "#654F47"
+              }
+            },
+            "header": {
+              "text": {
+                "color": {
+                  "primary": "#ffffff",
+                  "secondary": "#ffffff"
+                }
+              },
+              "background": {
+                "color": "#B91C1C"
+              }
+            },
+            "background": {
+              "color": "#ffffff"
+            }
+          },
+          "unselected": {
+            "text": {
+              "color": {
+                "primary": "#654F47",
+                "secondary": "#654F47"
+              }
+            },
+            "header": {
+              "text": {
+                "color": {
+                  "primary": "#2B1C18",
+                  "secondary": "#2B1C18"
+                }
+              },
+              "background": {
+                "color": "#F2E7DD"
+              }
+            },
+            "background": {
+              "color": "#FBF3EA"
+            }
+          }
+        },
+        "font": {
+          "family": "Roboto"
+        },
+        "form": {
+          "background": {
+            "color": "#ffffff"
+          }
+        },
+        "icon": {
+          "color": "#2B1C18"
+        },
+        "text": {
+          "color": {
+            "active": "#B91C1C",
+            "primary": "#2B1C18",
+            "secondary": "#654F47"
+          }
+        },
+        "payButton": {
+          "text": {
+            "text": "QUERO MEU CRIADOR PNG",
+            "color": "#ffffff"
+          },
+          "color": "#15803D"
+        },
+        "background": {
+          "color": "#FFFAF4",
+          "cover": false,
+          "fixed": false,
+          "image": null,
+          "repeat": false
+        },
+        "paymentOptions": {
+          "button": {
+            "selected": {
+              "icon": {
+                "color": "#ffffff"
+              },
+              "text": {
+                "color": "#ffffff"
+              },
+              "background": {
+                "color": "#B91C1C"
+              }
+            },
+            "unselected": {
+              "icon": {
+                "color": "#2B1C18"
+              },
+              "text": {
+                "color": "#654F47"
+              },
+              "background": {
+                "color": "#ffffff"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
