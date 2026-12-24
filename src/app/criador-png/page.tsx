@@ -32,28 +32,6 @@ const button = "inline-flex min-h-12 items-center justify-center rounded-full bg
 
 // Peças de clientes exibidas como referência visual. Preços e datas impressos
 // nelas pertencem às próprias peças, nunca à oferta do Criador PNG.
-const examples = [
-  { file: "04-dia-da-consciencia-negra", label: "Data comemorativa", alt: "Cartaz do Dia da Consciência Negra com retrato de mulher de turbante", width: 720, height: 900 },
-  { file: "03-natacao-gracy", label: "Aulas e horários", alt: "Story de academia com nadadora na piscina e três opções de horário", width: 506, height: 900 },
-  { file: "05-caminhada-conscientizacao", label: "Evento", alt: "Story de caminhada com mulheres de camiseta rosa correndo ao ar livre", width: 506, height: 900 },
-  { file: "01-aniversario-duh", label: "Lanchonete", alt: "Story amarelo de lanchonete com hambúrguer, batata e refrigerante", width: 506, height: 900 },
-] as const;
-
-function Poster({ example }: { example: (typeof examples)[number] }) {
-  return (
-    <figure className={styles.preview}>
-      <Image
-        src={`/criador-png/${example.file}.webp`}
-        alt={example.alt}
-        width={example.width}
-        height={example.height}
-        sizes={`${Math.round((352 * example.width) / example.height)}px`}
-      />
-      <figcaption>{example.label}</figcaption>
-    </figure>
-  );
-}
-
 export default async function CriadorPngPage({
   searchParams,
 }: {
@@ -74,6 +52,15 @@ export default async function CriadorPngPage({
     <link rel="preconnect" href="https://pay.cakto.com.br" />
     <link rel="dns-prefetch" href="https://cdn-checkout.cakto.com.br" />
     <LandingMotion className={`${styles.landing} ${display.variable} ${text.variable} ${poster.variable}`}>
+      <div className={styles.topBar} role="region" aria-label="Destaques da oferta">
+        <div className={styles.topTrack}>
+          {[0, 1].map((k) => (
+            <p key={k} aria-hidden={k === 1}>
+              {["Artes ilimitadas por R$ 20,89", "Prompts para tabela de preço, agenda aberta e combos", "Acesso imediato por e-mail", "Funciona no celular", "7 dias para pedir reembolso", "Serve para qualquer nicho"].map((t) => <span key={t}>{t}</span>)}
+            </p>
+          ))}
+        </div>
+      </div>
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
         <div className="flex flex-wrap items-center gap-3">
           <span className="hidden text-sm font-black tracking-widest min-[400px]:inline">O CRIADOR</span>
@@ -103,7 +90,7 @@ export default async function CriadorPngPage({
             <div className={styles.nicheTrack}>
               {[0, 1].map((k) => (
                 <p key={k} aria-hidden={k === 1}>
-                  {["Unhas", "Salão de beleza", "Estética", "Confeitaria", "Moda", "Maquiagem", "Lanchonete", "Consultório", "Fotografia", "Academia", "Pet shop", "Serviços"].map((n) => <span key={n}>{n}</span>)}
+                  {["Manicure", "Salão de beleza", "Trancista", "Estética", "Maquiagem e cosméticos", "Confeitaria", "Moda", "Delivery", "Barbearia", "Oficina", "Academia", "Suplementos"].map((n) => <span key={n}>{n}</span>)}
                 </p>
               ))}
             </div>
@@ -120,15 +107,49 @@ export default async function CriadorPngPage({
           <p className={styles.knowAsk} data-motion="reveal">Estou certo?</p>
           <p className={styles.knowClose} data-motion="reveal">Se esse é o seu caso, o Criador PNG foi feito para você.</p>
         </section>
-        <section className={styles.gallery} aria-labelledby="exemplos-png">
-          <h2 id="exemplos-png" data-motion="reveal">O que você precisa divulgar?</h2>
-          <p>Exemplos de artes para negócios diferentes.</p>
-          <div className={styles.rail} tabIndex={0} role="region" aria-label="Exemplos visuais com rolagem horizontal">
-            <div className={styles.track}>
-              <div className={styles.strip}>{examples.map(example => <Poster key={example.file} example={example} />)}</div>
-              <div className={`${styles.strip} ${styles.copy}`} aria-hidden="true">{examples.map(example => <Poster key={example.file} example={example} />)}</div>
-            </div>
+        <section className={styles.vende} aria-labelledby="posts-que-vendem">
+          <div className={styles.alerta} role="note" data-motion="reveal">
+            <span className={styles.alertaIcone} aria-hidden="true">!</span>
+            <p><b>Atenção:</b> post bonito sem preço e sem horário quase nunca vira cliente. A pessoa curte, pensa em perguntar e esquece.</p>
           </div>
+          <h2 id="posts-que-vendem" data-motion="reveal">Os 3 posts que mais trazem cliente</h2>
+          <p className={styles.vendeIntro}>Quem vende pelo Instagram posta estes três toda semana. No Criador PNG você tem o passo a passo e o prompt pronto para fazer cada um.</p>
+          <ol className={styles.vendeLista}>
+            <li data-motion="reveal">
+              <div className={styles.igPost}>
+                <div className={styles.igTopo}><span className={styles.igAvatar} aria-hidden="true" /><b>seu.negocio</b><span aria-hidden="true">•••</span></div>
+                <Image src="/criador-png/estilos/43-manicure-tabela-retrato.webp" alt="Exemplo de post com tabela de preços de manicure" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
+                <div className={styles.igAcoes} aria-hidden="true"><span>♡</span><span>◯</span><span>➤</span><span className={styles.igSalvar}>⌑</span></div>
+              </div>
+              <span className={styles.vendeNum}>1</span>
+              <h3>Tabela de preço</h3>
+              <p><b>A dor:</b> todo dia alguém pergunta “quanto é?” e some quando você responde.</p>
+              <p><b>O post:</b> deixa o valor à vista e já chama para agendar. Quem chega no seu direct já sabe o preço.</p>
+            </li>
+            <li data-motion="reveal">
+              <div className={styles.igPost}>
+                <div className={styles.igTopo}><span className={styles.igAvatar} aria-hidden="true" /><b>seu.negocio</b><span aria-hidden="true">•••</span></div>
+                <Image src="/criador-png/estilos/36-manicure-agenda.webp" alt="Exemplo de post de agenda aberta para manicure" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
+                <div className={styles.igAcoes} aria-hidden="true"><span>♡</span><span>◯</span><span>➤</span><span className={styles.igSalvar}>⌑</span></div>
+              </div>
+              <span className={styles.vendeNum}>2</span>
+              <h3>Agenda aberta</h3>
+              <p><b>A dor:</b> horário vago é dinheiro que não volta.</p>
+              <p><b>O post:</b> mostra os dias livres e os que já lotaram. Ver a agenda enchendo faz a cliente correr para garantir o dela.</p>
+            </li>
+            <li data-motion="reveal">
+              <div className={styles.igPost}>
+                <div className={styles.igTopo}><span className={styles.igAvatar} aria-hidden="true" /><b>seu.negocio</b><span aria-hidden="true">•••</span></div>
+                <Image src="/criador-png/estilos/24-salao-combos.webp" alt="Exemplo de post de combos da semana para salão de beleza" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
+                <div className={styles.igAcoes} aria-hidden="true"><span>♡</span><span>◯</span><span>➤</span><span className={styles.igSalvar}>⌑</span></div>
+              </div>
+              <span className={styles.vendeNum}>3</span>
+              <h3>Combo com preço</h3>
+              <p><b>A dor:</b> semana fraca e ninguém pedindo.</p>
+              <p><b>O post:</b> junta dois ou três itens num preço fechado. Fica mais fácil decidir e cada venda rende mais.</p>
+            </li>
+          </ol>
+          <a className={button} href="#oferta">Quero fazer os meus</a>
         </section>
         <EstilosSection />
         <section id="demonstracao" className={styles.demo} data-motion="demo">

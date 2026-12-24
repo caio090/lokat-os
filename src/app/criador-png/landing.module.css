@@ -348,7 +348,7 @@
 /* Faixa de nichos no topo */
 .nicheTicker { margin: 1.5rem -1.25rem 0; overflow: hidden; border-block: 1px solid var(--rule); }
 .nicheTrack { display: flex; width: max-content; }
-.nicheTrack p { display: flex; gap: 1.6rem; padding: .7rem .8rem; white-space: nowrap; }
+.nicheTrack p { display: flex; flex: none; gap: 1.6rem; max-width: none; margin: 0; padding: .7rem .8rem; white-space: nowrap; }
 .nicheTrack span { font-size: .82rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .nicheTrack span::after { content: "✦"; margin-left: 1.6rem; color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) { .nicheTrack { animation: ribbon 40s linear infinite; } }
@@ -362,7 +362,7 @@
 .estilosTabs button:hover { border-color: var(--ink); }
 .estilosTabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .estilosTabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.estilosGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.25rem; max-width: 64rem; margin: auto; text-align: left; }
+.estilosGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 20rem)); justify-content: center; gap: 1.25rem; max-width: 64rem; margin: auto; text-align: left; }
 .estiloCard { display: grid; grid-template-rows: auto 1fr; overflow: hidden; background: #fff; border: 1px solid var(--rule); border-radius: 1.1rem; box-shadow: 0 18px 36px -28px rgb(43 28 24 / .45); }
 .estiloAmostra { aspect-ratio: 4 / 5; background: #f2e7dd; }
 .estiloAmostra img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -372,3 +372,56 @@
 .estiloServe b { color: var(--ink); }
 .estiloPaleta { display: flex; gap: .35rem; list-style: none; padding: 0; margin: 0; }
 .estiloPaleta li { width: 1.35rem; height: 1.35rem; border-radius: 50%; border: 1px solid rgb(0 0 0 / .12); }
+.estiloAmostra[data-story] img { object-fit: contain; }
+.estiloAmostra[data-story] img { object-fit: contain; }
+@media (max-width: 640px) {
+  .estilosTabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin-inline: -1rem; padding: 0 1rem .4rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .estilosTabs::-webkit-scrollbar { display: none; }
+  .estilosTabs button { flex: none; }
+}
+
+/* Faixa rodando no topo */
+.topBar { overflow: hidden; background: var(--accent); color: #fff6ec; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.topTrack { display: flex; width: max-content; animation: ribbon 32s linear infinite; }
+.topTrack p { display: flex; flex: none; gap: 2.4rem; margin: 0; padding: .55rem 1.2rem; white-space: nowrap; }
+.topTrack span::before { content: "★"; margin-right: 2.4rem; opacity: .7; }
+.topTrack span:first-child::before { content: none; }
+
+/* Alerta + 3 posts que vendem */
+.vende { max-width: 72rem; margin: auto; padding: clamp(2.5rem, 7vw, 5rem) 1.25rem; text-align: center; }
+.vende h2 { font-family: var(--display); font-size: clamp(2rem, 4.8vw, 3.5rem); line-height: 1.06; font-weight: 400; text-wrap: balance; margin-top: 2.2rem; }
+.vendeIntro { max-width: 46ch; margin: .8rem auto 2rem; color: var(--muted); text-wrap: pretty; }
+.alerta { display: flex; align-items: flex-start; gap: .9rem; max-width: 40rem; margin: auto; padding: 1rem 1.2rem; text-align: left; background: #fff0e0; border: 2px solid #e8a13a; border-radius: 1rem; box-shadow: 0 12px 30px -22px rgb(159 37 36 / .6); }
+.alerta p { margin: 0; line-height: 1.45; }
+.alertaIcone { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: #e8a13a; color: #2b1c18; font-weight: 900; font-size: 1.1rem; animation: alertaPulse 2.2s ease-in-out infinite; }
+@keyframes alertaPulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(232 161 58 / .55); } 50% { box-shadow: 0 0 0 .5rem rgb(232 161 58 / 0); } }
+.vendeLista { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.4rem; margin: 0 0 2.2rem; padding: 0; list-style: none; text-align: left; }
+.vendeLista li { position: relative; padding: .8rem .8rem 1.2rem; background: #fffdf9; border: 1px solid var(--rule); border-radius: 1.2rem; box-shadow: 0 18px 40px -30px rgb(43 28 24 / .55); }
+.vendeLista img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: .8rem; }
+.vendeLista h3 { margin: 1rem .3rem .5rem; font-family: var(--display); font-size: 1.6rem; font-weight: 400; }
+.vendeLista p { margin: .35rem .3rem 0; color: var(--muted); line-height: 1.45; }
+.vendeLista p b { color: var(--ink); }
+.vendeNum { position: absolute; top: 1.2rem; left: 1.2rem; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 900; box-shadow: 0 6px 16px -6px rgb(0 0 0 / .5); }
+
+/* Dor do nicho + selo no card */
+.estilosDor { max-width: 44rem; margin: 0 auto 1.6rem; padding: .8rem 1.1rem; border-left: 4px solid var(--accent); background: #fff0e6; border-radius: .6rem; text-align: left; font-weight: 600; line-height: 1.45; }
+.estiloAmostra { position: relative; }
+.estiloTag { position: absolute; z-index: 1; top: .7rem; left: .7rem; padding: .3rem .7rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 4px 12px -4px rgb(0 0 0 / .45); }
+.estiloTag[data-tag="Agenda"] { background: #1f5130; }
+.estiloTag[data-tag="Combo"] { background: #e8a13a; color: #2b1c18; }
+.estiloTag[data-tag="Promoção"] { background: #2b1c18; }
+
+@media (prefers-reduced-motion: reduce) {
+  .topTrack, .alertaIcone { animation: none; }
+}
+
+/* Moldura de post do Instagram */
+.igPost { overflow: hidden; background: #fff; border: 1px solid #e9e1da; border-radius: .9rem; }
+.igTopo { display: flex; align-items: center; gap: .5rem; padding: .55rem .7rem; font-size: .8rem; color: #262626; }
+.igTopo b { flex: 1; font-weight: 700; }
+.igTopo span:last-child { color: #8e8e8e; letter-spacing: .05em; }
+.igAvatar { width: 1.7rem; height: 1.7rem; border-radius: 50%; background: conic-gradient(#feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5, #feda75); box-shadow: inset 0 0 0 2px #fff; }
+.vendeLista .igPost img { border-radius: 0; }
+.igAcoes { display: flex; gap: .9rem; padding: .5rem .8rem .6rem; font-size: 1.15rem; line-height: 1; color: #262626; }
+.igSalvar { margin-left: auto; }
+.vendeNum { top: 3.4rem; }

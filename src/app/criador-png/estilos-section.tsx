@@ -4,66 +4,156 @@ import Image from "next/image";
 import { useState } from "react";
 import styles from "./landing.module.css";
 
-type Estilo = {
-  img: string;
-  nome: string;
-  exemplo: [string, string, string?];
-  fonte: "display" | "poster" | "text";
-  italico?: boolean;
-  fundo: string;
-  tinta: string;
-  acento: string;
-  como: string;
-  serve: string;
-};
+type Tag = "Preço" | "Agenda" | "Combo" | "Promoção";
 
-type Nicho = { nicho: string; estilos: Estilo[] };
+type Estilo = { img: string; story?: boolean; tag?: Tag; nome: string; como: string; serve: string };
+
+type Nicho = { nicho: string; dor: string; estilos: Estilo[] };
 
 const nichos: Nicho[] = [
   {
-    nicho: "Unhas",
+    nicho: "Manicure",
+    dor: "Cliente pergunta preço no direct e some? Tabela no feed responde antes e já leva para o agendamento.",
     estilos: [
-      { img: "01-unhas-editorial", nome: "Editorial vermelho", exemplo: ["Unhas", "que duram", "3 semanas"], fonte: "display", italico: true, fundo: "#7d1418", tinta: "#fbeee6", acento: "#f2b6b0", como: "Foto de perto das unhas, título grande com letra de revista e muito espaço vazio.", serve: "Divulgar um serviço novo ou a cor da estação." },
-      { img: "02-unhas-rosa", nome: "Rosa elegante", exemplo: ["Agenda", "de dezembro", "aberta"], fonte: "display", fundo: "#f6d6de", tinta: "#5b1f33", acento: "#c2347a", como: "Fundo rosa claro, letra fina e um detalhe em cursiva. Visual delicado.", serve: "Abrir agenda, avisar horários e datas." },
+      { img: "43-manicure-tabela-retrato", tag: "Preço", nome: "Tabela com a sua foto", como: "Você na foto, ao lado de um cartão com cada serviço e o preço em destaque.", serve: "Fixar no perfil e mandar quando perguntarem valor." },
+      { img: "36-manicure-agenda", tag: "Agenda", nome: "Agenda aberta", como: "Mãos prontas, título delicado e os dias da semana com o que já lotou.", serve: "Encher os horários vagos da semana." },
+      { img: "37-manicure-tabela", tag: "Preço", nome: "Tabela rosa", como: "Fundo rosa, serviços em lista e o valor em negrito do lado.", serve: "Tabela simples para stories e destaques." },
+      { img: "02-unhas-rosa", tag: "Agenda", nome: "Rosa elegante", como: "Fundo rosa claro, letra fina e um detalhe em cursiva.", serve: "Abrir agenda do mês." },
+      { img: "01-unhas-editorial", nome: "Editorial vermelho", como: "Foto de perto das unhas, título grande com letra de revista.", serve: "Divulgar um serviço novo ou a cor da estação." },
+      { img: "25-unhas-pelucia", nome: "Pelúcia e rosa antigo", como: "Mãos sobre pelúcia branca, degradê rosa e título fino embaixo.", serve: "Mostrar trabalhos prontos." },
     ],
   },
   {
-    nicho: "Confeitaria",
+    nicho: "Salão de beleza",
+    dor: "Semana fraca no salão? Combo com preço fechado faz a cliente decidir mais rápido.",
     estilos: [
-      { img: "03-confeitaria-pop", nome: "Pop colorido", exemplo: ["Bolo", "no pote", "R$ 12"], fonte: "poster", fundo: "#ffd23f", tinta: "#3a1d6e", acento: "#ff5c8a", como: "Cores fortes, formas geométricas e o doce grande no centro.", serve: "Promoção, lançamento de sabor e cardápio da semana." },
-      { img: "04-confeitaria-tom", nome: "Tom sobre tom", exemplo: ["COOKIES", "feitos hoje"], fonte: "poster", fundo: "#8e1b1b", tinta: "#f3e6d3", acento: "#f3e6d3", como: "Fundo e produto na mesma cor, palavra gigante atrás do doce.", serve: "Valorizar um produto e passar ideia de qualidade." },
+      { img: "24-salao-combos", tag: "Combo", nome: "Combos da semana", como: "Dois cartões com o nome do combo, o que inclui e o preço em destaque.", serve: "O post mais usado: pacotes e combos com preço." },
+      { img: "06-salao-pacotes", tag: "Preço", nome: "Pacotes dourados", como: "Foto em cima e os pacotes com preço em cartões embaixo.", serve: "Mostrar preço de pacotes e chamar para agendar." },
+      { img: "05-salao-pergunta", nome: "Pergunta que prende", como: "Foto do cabelo, uma pergunta curta e letra branca por cima.", serve: "Post de conteúdo que faz a cliente se identificar." },
     ],
   },
   {
-    nicho: "Salão",
+    nicho: "Trancista",
+    dor: "Trança toma o dia inteiro: cada horário vago é dinheiro perdido. Agenda aberta e tabela fecham a semana.",
     estilos: [
-      { img: "05-salao-pergunta", nome: "Pergunta que prende", exemplo: ["Seu cabelo", "quebra", "e você nem sabe"], fonte: "display", fundo: "#9a948e", tinta: "#ffffff", acento: "#f6c1d0", como: "Foto do cabelo, uma pergunta curta e letra branca por cima.", serve: "Post de conteúdo que faz a cliente se identificar." },
-      { img: "06-salao-pacotes", nome: "Pacotes dourados", exemplo: ["PACOTES", "do mês", "a partir de R$ 150"], fonte: "display", fundo: "#141210", tinta: "#f3d9a4", acento: "#f3d9a4", como: "Foto em cima e os pacotes com preço em cartões embaixo.", serve: "Mostrar preço de combos e chamar para agendar." },
-    ],
-  },
-  {
-    nicho: "Maquiagem",
-    estilos: [
-      { img: "07-maquiagem-gloss", nome: "Produto na palavra", exemplo: ["gloss", "novo", "6 cores"], fonte: "text", fundo: "#c2347a", tinta: "#f7d4e6", acento: "#ffffff", como: "Uma cor só, palavra enorme e o produto passando por cima das letras.", serve: "Lançamento de produto e vitrine da loja." },
+      { img: "42-trancista-agenda", tag: "Agenda", nome: "Agenda aberta premium", como: "Seu retrato, preto e prata, e o ABERTA enorme embaixo.", serve: "Abrir agenda com cara de estúdio caro." },
+      { img: "44-trancista-tabela", tag: "Preço", nome: "Tabela preto e dourado", como: "Foto das tranças prontas e a lista de estilos com preço.", serve: "Responder valor sem precisar digitar toda vez." },
     ],
   },
   {
     nicho: "Estética",
+    dor: "Procedimento caro assusta. Pacote em sessões com o valor total mostra que cabe no bolso.",
     estilos: [
-      { img: "08-estetica-autoridade", nome: "Autoridade", exemplo: ["Limpeza", "de pele", "por que fazer"], fonte: "display", italico: true, fundo: "#2f3538", tinta: "#8fb2e6", acento: "#ffffff", como: "Você atendendo, título grande atrás da cena e seu nome pequeno.", serve: "Explicar um procedimento e passar confiança." },
-      { img: "09-estetica-lista", nome: "Lista com número", exemplo: ["4", "mitos sobre", "skincare"], fonte: "display", fundo: "#4a2e22", tinta: "#ffffff", acento: "#c9a77c", como: "Seu retrato, número grande dourado e frase em duas linhas.", serve: "Capa de carrossel com dicas." },
+      { img: "41-estetica-pacote", tag: "Preço", nome: "Pacote em sessões", como: "Foto do atendimento e um cartão com o que inclui e o preço do pacote.", serve: "Vender pacote fechado em vez de sessão avulsa." },
+      { img: "17-estetica-peeling-day", tag: "Promoção", nome: "Dia do procedimento", como: "Close da pele, nome do procedimento + Day e uma frase em tarja.", serve: "Campanha com data e vagas limitadas." },
+      { img: "08-estetica-autoridade", nome: "Autoridade", como: "Você atendendo, título grande atrás da cena.", serve: "Explicar um procedimento e passar confiança." },
+      { img: "09-estetica-lista", nome: "Lista com número", como: "Seu retrato, número grande dourado e frase em duas linhas.", serve: "Capa de carrossel com dicas." },
+      { img: "18-estetica-maos-verde", nome: "Verde e creme", como: "Duas cores fixas, serifa clássica e a foto como protagonista.", serve: "Clínica com visual sofisticado." },
+    ],
+  },
+  {
+    nicho: "Maquiagem e cosméticos",
+    dor: "Produto parado na prateleira? Kit com preço fechado vira presente fácil de comprar.",
+    estilos: [
+      { img: "40-maquiagem-kit", tag: "Combo", nome: "Kit presente", como: "Produtos juntos, preço em selo e o que vem no kit escrito embaixo.", serve: "Datas comemorativas e ticket maior." },
+      { img: "07-maquiagem-gloss", nome: "Produto na palavra", como: "Uma cor só, palavra enorme e o produto passando por cima das letras.", serve: "Lançamento de produto e vitrine da loja." },
+    ],
+  },
+  {
+    nicho: "Confeitaria",
+    dor: "Encomenda chega em cima da hora? Post de encomendas com preço e prazo organiza a sua semana.",
+    estilos: [
+      { img: "38-confeitaria-encomendas", tag: "Preço", nome: "Encomendas abertas", como: "Bolo em destaque, tabela de tamanhos com preço e o prazo para pedir.", serve: "Organizar pedidos e responder valor de uma vez." },
+      { img: "03-confeitaria-pop", tag: "Promoção", nome: "Pop colorido", como: "Cores fortes, formas geométricas e o doce grande no centro.", serve: "Promoção, lançamento de sabor e cardápio da semana." },
+      { img: "04-confeitaria-tom", nome: "Tom sobre tom", como: "Fundo e produto na mesma cor, palavra gigante atrás do doce.", serve: "Valorizar um produto e passar ideia de qualidade." },
+    ],
+  },
+  {
+    nicho: "Moda",
+    dor: "Seguidora curte o look e não pergunta? Preço na peça tira a dúvida e manda direto para o WhatsApp.",
+    estilos: [
+      { img: "34-moda-look-completo", tag: "Preço", nome: "Look completo", como: "Modelo com o preço de cada peça e o valor do look todo em destaque.", serve: "Vender o conjunto, não só uma peça." },
+      { img: "33-moda-novidades", tag: "Preço", nome: "Chegou novidade", como: "Peças em flat lay com etiqueta de preço do lado de cada uma.", serve: "Reposição e peças novas da semana." },
+      { img: "15-moda-promocao", tag: "Promoção", nome: "Liquidação", como: "Peças dobradas no centro, fundo de cor forte e desconto bem grande.", serve: "Promoção de fim de semana e queima de estoque." },
+      { img: "14-moda-colecao", nome: "Nova coleção", como: "Modelo de corpo inteiro, fundo liso e título com letra de revista.", serve: "Lançar coleção e mostrar looks." },
+    ],
+  },
+  {
+    nicho: "Delivery",
+    dor: "Dia parado no delivery? Combo com preço grande e botão de pedir dá fome na hora.",
+    estilos: [
+      { img: "28-delivery-pizza", tag: "Combo", nome: "Combo pizza", como: "Pizza de cima, preço num selo amarelo e botão de pedir.", serve: "Pizzaria e combo do fim de semana." },
+      { img: "30-delivery-burger", tag: "Combo", nome: "Combo burger", como: "Fundo escuro, lanche suculento e preço em tarja laranja.", serve: "Hamburgueria e promoção do dia." },
+      { img: "29-delivery-marmita", tag: "Preço", nome: "Cardápio da semana", como: "Marmita em cima, prato de cada dia embaixo e o preço fixo.", serve: "Marmitaria e almoço por encomenda." },
+      { img: "13-delivery-acai", tag: "Promoção", nome: "Promoção que dá fome", como: "Foto do produto bem de perto, nome gigante e botão de pedir.", serve: "Açaí, sorvete e promoção relâmpago." },
+      { img: "/criador-png/01-aniversario-duh.webp", story: true, nome: "Story de lanchonete", como: "Story vertical com o combo em destaque e cores fortes.", serve: "Combos e cardápio nos Stories." },
+    ],
+  },
+  {
+    nicho: "Barbearia",
+    dor: "Cadeira vazia no meio da semana? Agenda aberta e tabela no feed trazem o cliente de volta.",
+    estilos: [
+      { img: "26-barbearia-tabela", tag: "Preço", nome: "Tabela da barbearia", como: "Foto real do corte e a tabela em fundo preto com preço em amarelo.", serve: "Fixar no perfil e mandar quando perguntarem valor." },
+      { img: "27-barbearia-agenda", tag: "Agenda", nome: "Agenda aberta", como: "Cadeira vazia, título enorme e os dias da semana com o que lotou.", serve: "Encher os horários vagos." },
+    ],
+  },
+  {
+    nicho: "Oficina e motos",
+    dor: "Cliente só aparece quando quebra? Preço de revisão no feed faz ele vir antes.",
+    estilos: [
+      { img: "31-oficina-troca-oleo", tag: "Preço", nome: "Troca de óleo", como: "Produto recortado, quadriculado de corrida e preço em tarja vermelha.", serve: "Serviço rápido com preço fechado." },
+      { img: "32-oficina-revisao", tag: "Preço", nome: "Revisão completa", como: "Foto do mecânico, o que inclui e o preço com parcelamento.", serve: "Pacote de revisão e férias." },
+      { img: "19-oficina-corrente", nome: "Peça em destaque", como: "Peça recortada, nome gigante atrás e quadriculado de corrida.", serve: "Troca de peças e lembretes." },
+    ],
+  },
+  {
+    nicho: "Estética automotiva",
+    dor: "Resultado que não aparece não vende. Antes e depois mostra o brilho sem precisar explicar.",
+    estilos: [
+      { img: "22-automotiva-brilho", nome: "Antes e depois do brilho", como: "Metade fosca, metade espelhada: o resultado aparece na foto.", serve: "Lava-jato, polimento e vitrificação." },
+    ],
+  },
+  {
+    nicho: "Suplementos",
+    dor: "Cliente compara preço com a internet? Combo com frete grátis na cidade ganha na hora.",
+    estilos: [
+      { img: "35-suplementos-combo", tag: "Combo", nome: "Combo com frete", como: "Produtos juntos, preço em tarja e frete grátis embaixo.", serve: "Vender mais de um item por pedido." },
+      { img: "23-suplementos-whey", nome: "Produto explosivo", como: "Pote no centro, palavra gigante atrás e pó voando.", serve: "Chegada de estoque." },
+    ],
+  },
+  {
+    nicho: "Academia",
+    dor: "Aluno novo quer saber quanto custa antes de visitar. Mostre o plano e a aula experimental.",
+    estilos: [
+      { img: "16-academia-treino", nome: "Treino impactante", como: "Foto de treino com luz forte, palavra enorme atrás e uma cor de destaque.", serve: "Personal trainer, aulas e desafios." },
+      { img: "/criador-png/03-natacao-gracy.webp", story: true, tag: "Agenda", nome: "Horários de aula", como: "Story com a foto da aula e os horários organizados em blocos.", serve: "Grade de horários e matrícula." },
+    ],
+  },
+  {
+    nicho: "Ferramentas",
+    dor: "Loja cheia de produto e ninguém sabe? Um item por post, com benefício claro, vende mais.",
+    estilos: [
+      { img: "20-ferramentas-furadeira", nome: "Papel rasgado", como: "Ferramenta grande, papel rasgado na diagonal e um benefício só.", serve: "Loja de ferramentas e material de construção." },
     ],
   },
   {
     nicho: "Ótica",
+    dor: "Pouca gente entra na ótica só para olhar. Conteúdo útil faz lembrarem de você na hora de trocar.",
     estilos: [
-      { img: "10-otica-pergunta", nome: "Pergunta e produto", exemplo: ["Qual é a", "lente certa", "pra você"], fonte: "text", fundo: "#efede8", tinta: "#111111", acento: "#b8482a", como: "Óculos recortado, grande, e a pergunta com a palavra-chave em destaque.", serve: "Produto físico: ótica, joias, relógios, calçados." },
-      { img: "11-otica-dica", nome: "Dica prática", exemplo: ["Dica de", "limpeza", "água fria e sabão neutro"], fonte: "text", italico: true, fundo: "#fafafa", tinta: "#5a4636", acento: "#5a4636", como: "Mãos fazendo a dica e uma instrução curta embaixo do título.", serve: "Post que as pessoas salvam: cuidados com o produto." },
-      { img: "12-otica-curiosidade", nome: "Curiosidade com contato", exemplo: ["O que ninguém", "te conta", "sobre lentes"], fonte: "text", fundo: "#1257b8", tinta: "#ffffff", acento: "#ffffff", como: "Título de curiosidade e rodapé com endereço e WhatsApp.", serve: "Comércio de bairro que vende pelo WhatsApp." },
+      { img: "10-otica-pergunta", nome: "Pergunta e produto", como: "Óculos recortado, grande, e a pergunta com a palavra-chave em destaque.", serve: "Produto físico: ótica, joias, relógios, calçados." },
+      { img: "11-otica-dica", nome: "Dica prática", como: "Mãos fazendo a dica e uma instrução curta embaixo do título.", serve: "Post que as pessoas salvam." },
+      { img: "12-otica-curiosidade", nome: "Curiosidade com contato", como: "Título de curiosidade e rodapé com endereço e WhatsApp.", serve: "Comércio de bairro que vende pelo WhatsApp." },
+    ],
+  },
+  {
+    nicho: "Datas e eventos",
+    dor: "Data comemorativa é a chance de aparecer sem parecer propaganda.",
+    estilos: [
+      { img: "/criador-png/04-dia-da-consciencia-negra.webp", nome: "Data comemorativa", como: "Retrato forte e o nome da data em destaque.", serve: "Datas do calendário que o seu público comemora." },
+      { img: "/criador-png/05-caminhada-conscientizacao.webp", story: true, nome: "Convite para evento", como: "Story com foto do evento, data, horário e local bem visíveis.", serve: "Eventos, encontros e inaugurações." },
     ],
   },
 ];
-
 
 export function EstilosSection() {
   const [ativo, setAtivo] = useState(0);
@@ -88,17 +178,16 @@ export function EstilosSection() {
           </button>
         ))}
       </div>
+      <p className={styles.estilosDor} aria-live="polite">{atual.dor}</p>
       <div id="estilos-painel" role="tabpanel" aria-labelledby={`tab-${ativo}`} className={styles.estilosGrid}>
         {atual.estilos.map(e => (
           <article key={e.nome} className={styles.estiloCard}>
-            <div className={styles.estiloAmostra}>
-              <Image src={`/criador-png/estilos/${e.img}.webp`} alt={`Arte de exemplo do estilo ${e.nome}, nicho ${atual.nicho}`} width={720} height={900} sizes="(max-width: 640px) 92vw, 320px" />
+            <div className={styles.estiloAmostra} data-story={e.story ? "" : undefined}>
+              {e.tag ? <span className={styles.estiloTag} data-tag={e.tag}>{e.tag}</span> : null}
+              <Image src={e.img.startsWith("/") ? e.img : `/criador-png/estilos/${e.img}.webp`} alt={`Arte de exemplo do estilo ${e.nome}, nicho ${atual.nicho}`} width={e.story ? 506 : 720} height={900} sizes="(max-width: 640px) 92vw, 320px" />
             </div>
             <div className={styles.estiloInfo}>
               <h3>{e.nome}</h3>
-              <ul className={styles.estiloPaleta} aria-label="Cores do estilo">
-                {[e.fundo, e.tinta, e.acento].filter((c, i, a) => a.indexOf(c) === i).map(c => <li key={c} style={{ background: c }} title={c} />)}
-              </ul>
               <p>{e.como}</p>
               <p className={styles.estiloServe}><b>Use para:</b> {e.serve}</p>
             </div>
