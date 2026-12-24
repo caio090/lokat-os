@@ -6,6 +6,7 @@ import { LandingMotion } from "./landing-motion";
 import { StickyCta } from "./sticky-cta";
 import { DepoimentosSection } from "./depoimentos-section";
 import { ConversasSection } from "./conversas-section";
+import { EstilosSection } from "./estilos-section";
 import { depoimentos, depoimentosDeTeste } from "./depoimentos";
 
 // Títulos em serifa editorial; texto em Space Grotesk. Carregadas só nesta landing.
@@ -129,6 +130,7 @@ export default async function CriadorPngPage({
             </div>
           </div>
         </section>
+        <EstilosSection />
         <section id="demonstracao" className={styles.demo} data-motion="demo">
           <div className="mx-auto max-w-6xl">
             <header>
