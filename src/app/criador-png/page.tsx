@@ -19,7 +19,7 @@ const salesHost = process.env.CRIADOR_PNG_HOST?.trim().toLowerCase();
 export const metadata: Metadata = {
   ...(salesHost && { metadataBase: new URL(`https://${salesHost}`) }),
   title: { absolute: "Criador PNG | O CRIADOR" },
-  description: "Guia ilustrado, prompts para ChatGPT e checklist para criar artes de divulgação para o seu negócio.",
+  description: "Guia ilustrado, prompts para ChatGPT e checklist para criar artes bonitas e profissionais para o seu negócio, quantas quiser, sem designer.",
   alternates: { canonical: salesHost ? "/" : "/criador-png" },
   icons: { icon: "/criador-png/marca.png" },
   keywords: ["Criador PNG", "direção de arte", "artes de divulgação"],
@@ -35,8 +35,7 @@ const examples = [
   { file: "04-dia-da-consciencia-negra", label: "Data comemorativa", alt: "Cartaz do Dia da Consciência Negra com retrato de mulher de turbante", width: 720, height: 900 },
   { file: "03-natacao-gracy", label: "Aulas e horários", alt: "Story de academia com nadadora na piscina e três opções de horário", width: 506, height: 900 },
   { file: "05-caminhada-conscientizacao", label: "Evento", alt: "Story de caminhada com mulheres de camiseta rosa correndo ao ar livre", width: 506, height: 900 },
-  { file: "02-dia-de-jogo-athirson", label: "Dia de jogo", alt: "Story de futebol com jogador em corrida e título Dia de Jogo", width: 507, height: 900 },
-  { file: "01-aniversario-duh", label: "Promoção de lanchonete", alt: "Story amarelo de lanchonete com hambúrguer, batata e refrigerante", width: 506, height: 900 },
+  { file: "01-aniversario-duh", label: "Lanchonete", alt: "Story amarelo de lanchonete com hambúrguer, batata e refrigerante", width: 506, height: 900 },
 ] as const;
 
 function Poster({ example }: { example: (typeof examples)[number] }) {
@@ -70,32 +69,44 @@ export default async function CriadorPngPage({
   }
 
   return (
+    <>
+    <link rel="preconnect" href="https://pay.cakto.com.br" />
+    <link rel="dns-prefetch" href="https://cdn-checkout.cakto.com.br" />
     <LandingMotion className={`${styles.landing} ${display.variable} ${text.variable} ${poster.variable}`}>
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm font-black tracking-widest">O CRIADOR</span>
+          <span className="hidden text-sm font-black tracking-widest min-[400px]:inline">O CRIADOR</span>
           <div className="relative h-11 w-32 overflow-hidden rounded-lg">
             <Image src="/criador-png/marca.png" alt="Criador PNG" fill sizes="128px" className="object-cover" />
           </div>
         </div>
-        <a href="#oferta" className="inline-flex min-h-11 items-center font-semibold text-red-700 underline underline-offset-4">Ver oferta</a>
+        <a href="#oferta" className="inline-flex min-h-11 items-center whitespace-nowrap font-semibold text-red-700 underline underline-offset-4">Ver oferta</a>
       </header>
       <main>
         <section className={styles.hero} data-motion-hero>
             <h1>
-              <span className={styles.line} data-motion="hero-line">Pare de postar arte</span>{" "}
-              <span className={`${styles.line} ${styles.accent}`} data-motion="hero-line">com cara de amadora.<span className={styles.mark} data-motion="hero-mark" aria-hidden="true" /></span>
+              <span className={styles.line} data-motion="hero-line">Artes profissionais para o seu negócio,</span>{" "}
+              <span className={`${styles.line} ${styles.accent}`} data-motion="hero-line">quantas você quiser.<span className={styles.mark} data-motion="hero-mark" aria-hidden="true" /></span>
             </h1>
-            <p className="my-5 text-lg" data-motion="hero-fade">Um guia ilustrado, prompts e um checklist para você criar artes de divulgação no ChatGPT. Da oferta, do evento ou da ideia até a peça pronta para revisar e publicar.</p>
+            <p className="my-5 text-lg" data-motion="hero-fade">Para quem trabalha por conta própria e não tem designer. Siga o nosso passo a passo e crie artes bonitas para divulgar o seu trabalho, direto do celular.</p>
             <div className="flex flex-wrap items-center justify-center gap-5" data-motion="hero-fade">
               <a className={button} href="#oferta">Quero o Criador PNG · R$ 20,89</a>
               <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href="#demonstracao">Ver demonstração</a>
             </div>
             <ul className={styles.trust} data-motion="hero-fade">
-              <li>Pagamento único</li>
-              <li>Acesso por e-mail</li>
+              <li>Funciona no iPhone, Android e computador</li>
+              <li>Acesso imediato por e-mail</li>
               <li>7 dias para pedir reembolso</li>
             </ul>
+          <div className={styles.nicheTicker} aria-label="Serve para qualquer nicho">
+            <div className={styles.nicheTrack}>
+              {[0, 1].map((k) => (
+                <p key={k} aria-hidden={k === 1}>
+                  {["Unhas", "Salão de beleza", "Estética", "Confeitaria", "Moda", "Maquiagem", "Lanchonete", "Consultório", "Fotografia", "Academia", "Pet shop", "Serviços"].map((n) => <span key={n}>{n}</span>)}
+                </p>
+              ))}
+            </div>
+          </div>
           <figure className={styles.cover} data-motion="hero-cover">
             <Image src="/criador-png/capa.png" alt="Capa do Criador PNG com artes de alimentação, esporte e eventos ao redor de um notebook" width={1200} height={1000} sizes="(min-width: 900px) 840px, 95vw" preload />
           </figure>
@@ -104,13 +115,13 @@ export default async function CriadorPngPage({
         <section className={styles.know} aria-label="Para quem é">
           <p className={styles.knowMark} aria-hidden="true">✦</p>
           <p className={styles.knowLead} data-motion="reveal">Eu sei…</p>
-          <p className={styles.knowText} data-motion="reveal">Você precisa divulgar o seu negócio, mas toda vez que tenta fazer a arte, ela sai genérica ou leva horas.</p>
+          <p className={styles.knowText} data-motion="reveal">Você cuida de tudo no seu negócio e ainda precisa postar. Mas, quando tenta fazer a arte, ela sai sem graça ou leva horas.</p>
           <p className={styles.knowAsk} data-motion="reveal">Estou certo?</p>
           <p className={styles.knowClose} data-motion="reveal">Se esse é o seu caso, o Criador PNG foi feito para você.</p>
         </section>
         <section className={styles.gallery} aria-labelledby="exemplos-png">
           <h2 id="exemplos-png" data-motion="reveal">O que você precisa divulgar?</h2>
-          <p>Peças de divulgação feitas para negócios diferentes.</p>
+          <p>Exemplos de artes para negócios diferentes.</p>
           <div className={styles.rail} tabIndex={0} role="region" aria-label="Exemplos visuais com rolagem horizontal">
             <div className={styles.track}>
               <div className={styles.strip}>{examples.map(example => <Poster key={example.file} example={example} />)}</div>
@@ -223,9 +234,12 @@ export default async function CriadorPngPage({
         </section>
         <section className={styles.forYou} aria-labelledby="para-voce">
           <h2 id="para-voce" data-motion="reveal">O Criador PNG é para você que:</h2>
+          <ul className={styles.niches} aria-label="Exemplos de negócios">
+            {["Salão de beleza", "Unhas", "Estética", "Maquiagem", "Confeitaria", "Moda", "Consultório", "Lanchonete", "Prestador de serviço"].map((n) => <li key={n}>{n}</li>)}
+          </ul>
           <ul>
             {[
-              "Divulga o próprio negócio e não tem designer",
+              "Trabalha por conta própria e não tem designer",
               "Já tentou fazer arte no ChatGPT e saiu genérica",
               "Perde tempo demais montando cada post",
               "Quer que o post passe uma imagem mais profissional",
@@ -234,6 +248,11 @@ export default async function CriadorPngPage({
               <li key={item} data-motion="offer-item">{item}</li>
             ))}
           </ul>
+          <div className={styles.evenIf}>
+            <p>Mesmo que você nunca tenha mexido com design.</p>
+            <p>Mesmo que tenha pouco tempo para postar.</p>
+            <p>Mesmo que faça tudo pelo celular.</p>
+          </div>
           <p>Se você se identificou com algum item, o Criador PNG é para você.</p>
         </section>
         <section className={styles.steps} aria-labelledby="passos">
@@ -252,9 +271,9 @@ export default async function CriadorPngPage({
           <div className={styles.receipt}>
             <ol className={styles.deliverables}>
               {[
-                ["Guia ilustrado", "Um PDF para acompanhar o processo de criação."],
-                ["Prompts para ChatGPT", "Textos para copiar e colar no ChatGPT e adaptar ao seu negócio e à sua oferta."],
-                ["Checklist de revisão", "Um PDF para conferir texto, preço e legibilidade antes de publicar."],
+                ["Guia ilustrado passo a passo", "Um PDF com imagens que mostra, do começo ao fim, como pedir e ajustar cada arte até ficar do seu jeito."],
+                ["Textos prontos para copiar e colar", "Você troca pelos dados do seu negócio e cola no ChatGPT. Use quantas vezes quiser, para qualquer arte."],
+                ["Checklist de revisão", "Uma lista rápida para conferir texto, preço e leitura no celular antes de postar, e não publicar nada com erro."],
               ].map(([title, description]) => (
                 <li key={title} data-motion="offer-item">
                   <div>
@@ -292,7 +311,7 @@ export default async function CriadorPngPage({
             </div>
             <div className={styles.choiceGood}>
               <span>Opção 2</span>
-              <p>Seguir um método pronto e criar as suas artes com direção de arte no ChatGPT.</p>
+              <p>Seguir um método pronto e criar artes bonitas e profissionais, quantas vezes quiser.</p>
             </div>
           </div>
           <p className={styles.choiceClose}>Você já sabe qual das duas faz mais sentido para o seu negócio.</p>
@@ -310,6 +329,7 @@ export default async function CriadorPngPage({
             ["O que é o Criador PNG?", "É um produto da plataforma O CRIADOR com materiais para orientar a criação e a revisão de artes no ChatGPT."],
             ["Preciso usar o ChatGPT?", "Sim. Os prompts foram preparados para uso no ChatGPT. O acesso à ferramenta é separado do acesso aos materiais."],
             ["Recebo artes prontas?", "Não. Você recebe materiais para criar as suas próprias artes no ChatGPT: o guia, os prompts e o checklist. As peças mostradas nesta página são exemplos de divulgação."],
+            ["Posso criar quantas artes quiser?", "Sim. O guia e os prompts ficam com você e podem ser usados quantas vezes quiser, para qualquer tipo de negócio. O que pode limitar é o seu plano do ChatGPT: a versão gratuita tem um limite diário de imagens."],
             ["Em que formato vêm os materiais?", "O guia ilustrado e o checklist de revisão são arquivos PDF. Os prompts são textos para copiar e colar no ChatGPT."],
             ["Como recebo os materiais?", "Após a compra, você recebe por e-mail o link para a pasta com os materiais."],
             ["Quanto custa?", "R$ 20,89 em pagamento único: R$ 19,90 do Criador PNG mais R$ 0,99 de taxa de serviço da Cakto."],
@@ -325,5 +345,6 @@ export default async function CriadorPngPage({
       <footer className={styles.footer}>Criador PNG · Um produto de O CRIADOR</footer>
       <StickyCta href={checkout.href} />
     </LandingMotion>
+    </>
   );
 }

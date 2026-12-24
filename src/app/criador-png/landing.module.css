@@ -11,7 +11,7 @@
   line-height: 1.55;
 }
 .hero { max-width: 900px; margin: auto; padding: clamp(2.5rem, 6vw, 5rem) 1.25rem 2rem; text-align: center; }
-.hero h1 { font-family: var(--display); font-size: clamp(2.8rem, 7.5vw, 6.25rem); line-height: 1.02; font-weight: 400; letter-spacing: -.015em; text-wrap: balance; }
+.hero h1 { font-family: var(--display); font-size: clamp(2.2rem, 6.2vw, 5.25rem); line-height: 1.02; font-weight: 400; letter-spacing: -.015em; text-wrap: balance; }
 .hero h1, .price { font-variation-settings: "opsz" 60; }
 .line { display: inline-block; }
 .accent { position: relative; color: var(--accent); font-style: italic; }
@@ -332,3 +332,23 @@
 .choicePrice { display: grid; justify-items: center; gap: .6rem; max-width: 24rem; margin: 1.75rem auto 0; }
 .choiceNote { font-size: .78rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .choiceSafe { font-size: .85rem; color: var(--muted); }
+
+@media (max-width: 560px) {
+  .hero { padding-top: 1.75rem; }
+  .hero h1 { line-height: 1.04; }
+  .hero > p { font-size: 1.02rem !important; margin-block: 1rem !important; }
+}
+
+/* Nichos e "mesmo que" na seção Para você */
+.niches { display: flex !important; flex-wrap: wrap; justify-content: center; gap: .45rem; margin: -.5rem 0 1.5rem; }
+.niches li { padding: .35rem .8rem !important; font-size: .82rem; font-weight: 600; color: var(--accent); background: #f8e9e4 !important; border: 0 !important; border-radius: 999px !important; }
+.niches li::before { display: none !important; }
+.evenIf { display: grid; gap: .3rem; margin-top: 1.5rem; text-align: center; font-family: var(--display); font-style: italic; font-size: clamp(1.15rem, 2.6vw, 1.4rem); color: var(--ink); }
+
+/* Faixa de nichos no topo */
+.nicheTicker { margin: 1.5rem -1.25rem 0; overflow: hidden; border-block: 1px solid var(--rule); }
+.nicheTrack { display: flex; width: max-content; }
+.nicheTrack p { display: flex; gap: 1.6rem; padding: .7rem .8rem; white-space: nowrap; }
+.nicheTrack span { font-size: .82rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.nicheTrack span::after { content: "✦"; margin-left: 1.6rem; color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .nicheTrack { animation: ribbon 40s linear infinite; } }

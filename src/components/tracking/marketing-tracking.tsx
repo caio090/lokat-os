@@ -109,23 +109,23 @@ export function MarketingTracking() {
         <div
           role="dialog"
           aria-label="Aviso de cookies"
-          className="fixed inset-x-3 bottom-3 z-[1000] mx-auto flex max-w-xl flex-col gap-3 rounded-2xl border border-black/10 bg-white p-4 text-sm text-neutral-800 shadow-xl sm:flex-row sm:items-center"
+          className="fixed inset-x-2 top-2 z-[1000] mx-auto flex max-w-xl items-center gap-2 rounded-xl border border-black/10 bg-white px-3 py-2 text-xs text-neutral-800 shadow-lg sm:inset-x-3 sm:bottom-3 sm:top-auto sm:gap-3 sm:rounded-2xl sm:p-4 sm:text-sm"
         >
           <p className="flex-1 leading-snug">
-            Usamos cookies para medir as visitas e melhorar nossos anúncios. Você aceita?
+            Usamos cookies para medir visitas e melhorar anúncios.
           </p>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => decide("denied")}
-              className="rounded-full border border-neutral-300 px-4 py-2 font-medium"
+              className="rounded-full border border-neutral-300 px-3 py-1.5 font-medium sm:px-4 sm:py-2"
             >
               Recusar
             </button>
             <button
               type="button"
               onClick={() => decide("granted")}
-              className="rounded-full bg-neutral-900 px-4 py-2 font-medium text-white"
+              className="rounded-full bg-neutral-900 px-3 py-1.5 font-medium text-white sm:px-4 sm:py-2"
             >
               Aceitar
             </button>
