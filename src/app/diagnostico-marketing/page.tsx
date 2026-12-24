@@ -1,6 +1,8 @@
 "use client";
 import { useState, useRef } from "react";
 import Link from "next/link";
+import { withAttribution } from "@/lib/tracking/attribution";
+import { trackEvent } from "@/lib/tracking/events";
 import { DiagnosticProgress } from "./_components/diagnostic-progress";
 import { DiagnosticOptionCard } from "./_components/diagnostic-option-card";
 import { DiagnosticSuccess } from "./_components/diagnostic-success";
@@ -106,10 +108,11 @@ export default function DiagnosticoMarketingPage() {
       const res = await fetch("/api/marketing-diagnostics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(withAttribution(form)),
       });
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? "Erro ao enviar. Tente novamente."); return; }
+      trackEvent("Lead", { content_name: "diagnostico_marketing" });
       setResult(data as SubmitResult);
       goTo(5);
     } catch {

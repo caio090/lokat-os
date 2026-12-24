@@ -1,6 +1,8 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { normalizeAccountType } from "@/lib/leads/normalize-lead-payload";
+import { withAttribution } from "@/lib/tracking/attribution";
+import { trackEvent } from "@/lib/tracking/events";
 
 type Field = { name: string; label: string; type?: string; required?: boolean; options?: string[] };
 
@@ -77,9 +79,10 @@ export function LeadConversationModal({ open, onClose }: Props) {
         interest:     [mainProblem, interest].filter(Boolean).join(" — ") || null,
         source:       "site_modal",
       };
-      const res  = await fetch("/api/launch/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const res  = await fetch("/api/launch/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(withAttribution(payload)) });
       const json = await res.json() as { ok: boolean; message?: string; code?: string };
       if (json.ok) {
+        trackEvent("Lead", { content_name: "site_modal" });
         setS((p) => ({ ...p, loading: false, done: true }));
       } else {
         setS((p) => ({ ...p, loading: false, error: json.message ?? "Erro ao enviar. Tente novamente." }));

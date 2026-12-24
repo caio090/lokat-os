@@ -63,7 +63,7 @@ export default async function CriadorPngPage({
   const params = await searchParams;
   const modoTesteDepoimentos = params.teste === "depoimentos";
   for (const [key, values] of Object.entries(params)) {
-    if (!/^utm_[a-z0-9_]+$/i.test(key) || values === undefined) continue;
+    if (!/^(utm_[a-z0-9_]+|fbclid|gclid)$/i.test(key) || values === undefined) continue;
     for (const value of typeof values === "string" ? [values] : values) {
       checkout.searchParams.append(key, value);
     }

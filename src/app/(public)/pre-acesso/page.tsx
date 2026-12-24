@@ -3,6 +3,8 @@
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { withAttribution } from "@/lib/tracking/attribution";
+import { trackEvent } from "@/lib/tracking/events";
 import { CheckCircle2, ArrowRight, Loader2 } from "lucide-react";
 
 // UI labels use the new profile names; DB still receives the old constraint-valid values
@@ -86,7 +88,7 @@ function PreAcessoForm() {
       const res = await fetch("/api/launch/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(withAttribution({
           name:              form.name,
           email:             form.email,
           phone:             form.phone,
@@ -98,7 +100,7 @@ function PreAcessoForm() {
           instagram_username: igNormalized || null,
           _hp:               form._hp,
           source:            "pre-acesso",
-        }),
+        })),
       });
       type WaitlistRes = {
         ok: boolean; duplicate?: boolean; message?: string; code?: string;
@@ -115,6 +117,7 @@ function PreAcessoForm() {
         setDuplicate(true);
         setSent(true);
       } else {
+        trackEvent("Lead", { content_name: "pre_acesso" });
         setSent(true);
       }
     } catch {

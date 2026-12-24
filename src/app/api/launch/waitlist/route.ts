@@ -4,6 +4,7 @@ import {
   createRequiredSupabaseAdminClient,
   hasSupabaseServiceRoleKey,
 } from "@/lib/supabase/server";
+import { withMetaLead } from "@/lib/tracking/meta-capi";
 
 const VALID_ACCOUNT_TYPES = new Set(["agency", "business", "professional", "interested"]);
 
@@ -11,7 +12,7 @@ function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
     body = await req.json();
@@ -190,3 +191,10 @@ export async function POST(req: NextRequest) {
     message:   "Inscrição recebida! Vamos te avisar quando o acesso beta for liberado.",
   });
 }
+
+export const POST = withMetaLead(handlePost, (body) => ({
+  email: typeof body.email === "string" ? body.email : null,
+  phone: typeof body.phone === "string" ? body.phone : null,
+  name: typeof body.name === "string" ? body.name : null,
+  contentName: typeof body.source === "string" ? body.source : "website",
+}));

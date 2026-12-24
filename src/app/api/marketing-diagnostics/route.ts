@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { withMetaLead } from "@/lib/tracking/meta-capi";
 import { calculateMarketingDiagnosticScore, normalizeWhatsapp, type MarketingDiagnosticInput } from "@/lib/marketing-diagnostic";
 
 function adminClient() {
@@ -9,7 +10,7 @@ function adminClient() {
   return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   let body: Partial<MarketingDiagnosticInput> & { utm_source?: string; utm_medium?: string; utm_campaign?: string };
   try {
     body = await request.json();
@@ -145,3 +146,9 @@ export async function POST(request: NextRequest) {
     advice,
   });
 }
+
+export const POST = withMetaLead(handlePost, (body) => ({
+  phone: typeof body.whatsapp === "string" ? body.whatsapp : null,
+  name: typeof body.full_name === "string" ? body.full_name : null,
+  contentName: "diagnostico_marketing",
+}));

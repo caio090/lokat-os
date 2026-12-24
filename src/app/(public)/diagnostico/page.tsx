@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { withAttribution } from "@/lib/tracking/attribution";
+import { trackEvent } from "@/lib/tracking/events";
 import { ClipboardList, FileSearch, Users, TrendingUp, Eye, Megaphone, MessageSquare, BarChart3, X, Loader2 } from "lucide-react";
 
 const QUESTIONS = [
@@ -163,15 +165,16 @@ export default function DiagnosticoPage() {
       await fetch("/api/launch/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(withAttribution({
           name:         idName.trim(),
           email:        idEmail.trim(),
           phone:        idPhone.trim() || null,
           account_type: "interested",
           source:       "quick_diagnostic",
           interest:     "diagnóstico gratuito",
-        }),
+        })),
       });
+      trackEvent("Lead", { content_name: "diagnostico_rapido" });
     } catch { /* silently ignore — result page still loads */ }
     setIdLoading(false);
     setShowModal(false);

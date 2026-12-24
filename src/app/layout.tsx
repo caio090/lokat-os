@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { MarketingTracking } from "@/components/tracking/marketing-tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -72,7 +73,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body className="h-full antialiased">{children}</body>
+      <body className="h-full antialiased">
+        {children}
+        <MarketingTracking />
+      </body>
     </html>
   );
 }
