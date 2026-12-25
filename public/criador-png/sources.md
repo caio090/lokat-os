@@ -41,3 +41,4 @@ Os recortes `detalhe-*.webp` saíram da faixa (baixa resolução) e ficam na pas
 Artes 47–52 (tabela de manicure, agenda e tabela de barbearia, encomendas de confeitaria, combos de salão e pacote de estética), 24/12/2026: a foto foi gerada por IA sem nenhum texto (ElevenLabs, gpt-image-2) e toda a tipografia, preços e chamadas foram compostos em HTML pela Lokat e renderizados em PNG 1080 × 1350 (padrão LKT). Negócios e pessoas fictícios, sem nome, marca ou @.
 - dor-depois-duh.webp: arte da Lokat para o cliente Duh Lanches (25/12/2026), usada como "Com o Criador PNG" na seção do problema.
 - estilos/53-delivery-duh-combo.webp: arte da Lokat para o cliente Duh Lanches (25/12/2026), aba Delivery do simulador.
+- estilos/54-construcao-fios.webp: arte da Lokat para cliente de material de construção (25/12/2026), aba Oficina e construção do simulador.

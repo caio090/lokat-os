@@ -40,11 +40,11 @@ const cenas: Cena[] = [
     alt: "Arte de combos da semana de salão de beleza com preços",
   },
   {
-    nicho: "Oficina",
-    pedido: "Troca de óleo com filtro por preço fechado. Quero um post que chame atenção.",
-    resposta: "Produto recortado, visual de corrida e o preço fechado em tarja forte, para ler de longe.",
-    arte: "31-oficina-troca-oleo",
-    alt: "Arte de troca de óleo com preço fechado para oficina",
+    nicho: "Oficina e construção",
+    pedido: "Fio flexível em promoção: 1,5 mm a 1,92, 2,5 mm a 2,92 e 4 mm a 3,92 o metro. Quero um post pro saldão.",
+    resposta: "Os rolos coloridos de um lado e um cartão amarelo com cada bitola e o preço grande do outro. Embaixo, o WhatsApp para pedir.",
+    arte: "54-construcao-fios",
+    alt: "Arte de saldão de loja de material de construção com preços de fio elétrico por bitola",
   },
   {
     nicho: "Estética",
