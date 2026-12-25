@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
-import { Anton, Fraunces, Space_Grotesk } from "next/font/google";
+import { Anton, Montserrat } from "next/font/google";
 import Image from "next/image";
 import styles from "./landing.module.css";
 import { LandingMotion } from "./landing-motion";
 import { StickyCta } from "./sticky-cta";
 import { DepoimentosSection } from "./depoimentos-section";
-import { ConversasSection } from "./conversas-section";
 import { SimuladorSection } from "./simulador-section";
-import { EstilosSection } from "./estilos-section";
 import { depoimentos, depoimentosDeTeste } from "./depoimentos";
 
 // Títulos em serifa editorial; texto em Space Grotesk. Carregadas só nesta landing.
-const display = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-display", display: "swap" });
-const text = Space_Grotesk({ subsets: ["latin"], variable: "--font-text", display: "swap" });
+const display = Montserrat({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-display", display: "swap" });
+const text = Montserrat({ subsets: ["latin"], variable: "--font-text", display: "swap" });
 // Fonte condensada só para a peça demonstrativa (linguagem de arte de cardápio).
 const poster = Anton({ subsets: ["latin"], weight: "400", variable: "--font-poster", display: "swap" });
 
@@ -21,7 +19,7 @@ const salesHost = process.env.CRIADOR_PNG_HOST?.trim().toLowerCase();
 export const metadata: Metadata = {
   ...(salesHost && { metadataBase: new URL(`https://${salesHost}`) }),
   title: { absolute: "Criador PNG | O CRIADOR" },
-  description: "Guia ilustrado, prompts para ChatGPT e checklist para criar artes bonitas e profissionais para o seu negócio, quantas quiser, sem designer.",
+  description: "Guia ilustrado, prompts para ChatGPT, Gemini e outras IAs e checklist para criar artes bonitas e profissionais para o seu negócio, quantas quiser, sem designer.",
   alternates: { canonical: salesHost ? "/" : "/criador-png" },
   icons: { icon: "/criador-png/marca.png" },
   keywords: ["Criador PNG", "direção de arte", "artes de divulgação"],
@@ -74,13 +72,19 @@ export default async function CriadorPngPage({
       <main>
         <section className={styles.hero} data-motion-hero>
             <h1>
-              <span className={styles.line} data-motion="hero-line">Artes profissionais para o seu negócio,</span>{" "}
-              <span className={`${styles.line} ${styles.accent}`} data-motion="hero-line">quantas você quiser.<span className={styles.mark} data-motion="hero-mark" aria-hidden="true" /></span>
+              <span className={styles.line} data-motion="hero-line">Pare de perder cliente com arte amadora.</span>{" "}
+              <span className={`${styles.line} ${styles.accent}`} data-motion="hero-line">Faça arte de designer com IA.<span className={styles.mark} data-motion="hero-mark" aria-hidden="true" /></span>
             </h1>
-            <p className="my-5 text-lg" data-motion="hero-fade">Para quem trabalha por conta própria e não tem designer. Siga o nosso passo a passo e crie artes bonitas para divulgar o seu trabalho, direto do celular.</p>
+            <p className="my-5 text-lg" data-motion="hero-fade">O Criador PNG é um passo a passo com <mark>textos prontos</mark>. Você cola no ChatGPT ou na IA que já usa, diz o que quer divulgar e a arte sai com <mark>foto, título, preço e chamada no lugar certo</mark>.</p>
             <div className="flex flex-wrap items-center justify-center gap-5" data-motion="hero-fade">
-              <a className={button} href="#oferta">Quero o Criador PNG · R$ 20,89</a>
+              <a className={button} href="#oferta">Quero o Criador PNG · R$ 19,90</a>
               <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href="#demonstracao">Ver demonstração</a>
+            </div>
+            <div className={styles.ias} data-motion="hero-fade" aria-label="Compatível com as IAs mais usadas">
+              <p>Funciona nas IAs que você já usa</p>
+              <ul>
+                {["ChatGPT", "Gemini", "Grok", "Copilot", "Meta AI"].map((ia) => <li key={ia}><span aria-hidden="true">✓</span>{ia}</li>)}
+              </ul>
             </div>
             <ul className={styles.trust} data-motion="hero-fade">
               <li>Funciona no iPhone, Android e computador</li>
@@ -100,132 +104,40 @@ export default async function CriadorPngPage({
             <Image src="/criador-png/capa.png" alt="Capa do Criador PNG com artes de alimentação, esporte e eventos ao redor de um notebook" width={1200} height={1000} sizes="(min-width: 900px) 840px, 95vw" preload />
           </figure>
         </section>
-        <SimuladorSection />
-        <section className={styles.know} aria-label="Para quem é">
-          <p className={styles.knowMark} aria-hidden="true">✦</p>
-          <p className={styles.knowLead} data-motion="reveal">Eu sei…</p>
-          <p className={styles.knowText} data-motion="reveal">Você cuida de tudo no seu negócio e ainda precisa postar. Mas, quando tenta fazer a arte, ela sai sem graça ou leva horas.</p>
-          <p className={styles.knowAsk} data-motion="reveal">Estou certo?</p>
-          <p className={styles.knowClose} data-motion="reveal">Se esse é o seu caso, o Criador PNG foi feito para você.</p>
-        </section>
-        <section className={styles.vende} aria-labelledby="posts-que-vendem">
-          <div className={styles.alerta} role="note" data-motion="reveal">
-            <span className={styles.alertaIcone} aria-hidden="true">!</span>
-            <p><b>Atenção:</b> post bonito sem preço e sem horário quase nunca vira cliente. A pessoa curte, pensa em perguntar e esquece.</p>
+        <section className={styles.dor} aria-labelledby="dor">
+          <p className={styles.eyebrow}>O problema</p>
+          <h2 id="dor" data-motion="reveal">Arte amadora espanta cliente e desvaloriza o seu negócio.</h2>
+          <div className={styles.dorGrid}>
+            <figure>
+              <Image src="/criador-png/porque-antes-improviso.webp" alt="Arte poluída de promoção, com muitas fontes, cores, emojis e preço gritando" width={720} height={900} sizes="(min-width: 760px) 300px, 44vw" />
+              <figcaption>Sem o Criador PNG</figcaption>
+            </figure>
+            <figure>
+              <Image src="/criador-png/estilos/30-delivery-burger.webp" alt="Arte organizada de combo com dois hambúrgueres e batata, preço em destaque e chamada para o WhatsApp" width={720} height={900} sizes="(min-width: 760px) 300px, 44vw" />
+              <figcaption>Com o Criador PNG</figcaption>
+            </figure>
           </div>
-          <h2 id="posts-que-vendem" data-motion="reveal">Os 3 posts que mais trazem cliente</h2>
-          <p className={styles.vendeIntro}>Quem vende pelo Instagram posta estes três toda semana. No Criador PNG você tem o passo a passo e o prompt pronto para fazer cada um.</p>
-          <ol className={styles.vendeLista}>
-            <li data-motion="reveal">
-              <div className={styles.igPost}>
-                <div className={styles.igTopo}><span className={styles.igAvatar} aria-hidden="true" /><b>seu.negocio</b><span aria-hidden="true">•••</span></div>
-                <Image src="/criador-png/estilos/47-manicure-tabela.webp" alt="Exemplo de post com tabela de preços de manicure" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
-                <div className={styles.igAcoes} aria-hidden="true"><span>♡</span><span>◯</span><span>➤</span><span className={styles.igSalvar}>⌑</span></div>
-              </div>
-              <span className={styles.vendeNum}>1</span>
-              <h3>Tabela de preço</h3>
-              <p><b>A dor:</b> todo dia alguém pergunta “quanto é?” e some quando você responde.</p>
-              <p><b>O post:</b> deixa o valor à vista e já chama para agendar. Quem chega no seu direct já sabe o preço.</p>
-            </li>
-            <li data-motion="reveal">
-              <div className={styles.igPost}>
-                <div className={styles.igTopo}><span className={styles.igAvatar} aria-hidden="true" /><b>seu.negocio</b><span aria-hidden="true">•••</span></div>
-                <Image src="/criador-png/estilos/48-barbearia-agenda.webp" alt="Exemplo de post de agenda aberta para barbearia" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
-                <div className={styles.igAcoes} aria-hidden="true"><span>♡</span><span>◯</span><span>➤</span><span className={styles.igSalvar}>⌑</span></div>
-              </div>
-              <span className={styles.vendeNum}>2</span>
-              <h3>Agenda aberta</h3>
-              <p><b>A dor:</b> horário vago é dinheiro que não volta.</p>
-              <p><b>O post:</b> mostra os dias livres e os que já lotaram. Ver a agenda enchendo faz o cliente correr para garantir o horário dele.</p>
-            </li>
-            <li data-motion="reveal">
-              <div className={styles.igPost}>
-                <div className={styles.igTopo}><span className={styles.igAvatar} aria-hidden="true" /><b>seu.negocio</b><span aria-hidden="true">•••</span></div>
-                <Image src="/criador-png/estilos/51-salao-combos.webp" alt="Exemplo de post de combos da semana para salão de beleza" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
-                <div className={styles.igAcoes} aria-hidden="true"><span>♡</span><span>◯</span><span>➤</span><span className={styles.igSalvar}>⌑</span></div>
-              </div>
-              <span className={styles.vendeNum}>3</span>
-              <h3>Combo com preço</h3>
-              <p><b>A dor:</b> semana fraca e ninguém pedindo.</p>
-              <p><b>O post:</b> junta dois ou três itens num preço fechado. Fica mais fácil decidir e cada venda rende mais.</p>
-            </li>
-          </ol>
-          <p className={styles.vendeDica} aria-hidden="true">Arraste para o lado →</p>
-          <a className={button} href="#oferta">Quero fazer os meus</a>
+          <p>Arte feia faz o cliente achar que o seu serviço <mark>também é ruim</mark>, e ele passa direto para o concorrente. Mesmo pedido, outra arte: <mark>a diferença é saber o que pedir.</mark></p>
         </section>
-        <EstilosSection />
+        <SimuladorSection />
+        <section className={styles.metodo} aria-labelledby="o-que-e">
+          <header className={styles.metodoHead}>
+            <p className={styles.eyebrow}>O que você ganha</p>
+            <h2 id="o-que-e" data-motion="reveal">Um designer de bolso para o seu negócio.</h2>
+            <p>Você monta <mark>uma conversa só da sua empresa</mark>, que guarda as suas cores, os seus preços e o seu estilo. Precisou de arte? Abre, pede e posta.</p>
+          </header>
+          <ol className={styles.metodoLista}>
+            <li data-motion="reveal"><b>1</b><h3>Praticidade</h3><p>Nada de começar do zero: <mark>a conversa já conhece o seu negócio</mark>.</p></li>
+            <li data-motion="reveal"><b>2</b><h3>Cara de profissional</h3><p>Título, preço e chamada <mark>no lugar certo</mark>, como um designer faz.</p></li>
+            <li data-motion="reveal"><b>3</b><h3>Zero vergonha</h3><p>Checklist para <mark>nunca postar</mark> preço ou texto errado.</p></li>
+            <li data-motion="reveal"><b>4</b><h3>Sem limite</h3><p>Use <mark>quantas vezes quiser</mark>, para qualquer arte.</p></li>
+          </ol>
+          <p className={styles.metodoFecho}><strong>Pague uma vez e use quantas vezes quiser.</strong></p>
+        </section>
         <aside className={styles.midCta} aria-label="Comprar o Criador PNG">
-          <p><strong>Faça a sua primeira arte hoje.</strong><span>R$ 20,89 · pagamento único · 7 dias para pedir reembolso</span></p>
+          <p><strong>Nunca mais poste arte com cara de amadora.</strong><span>Menos do que se costuma pagar por uma única arte com designer.</span></p>
           <a className={button} href="#oferta">Quero o Criador PNG</a>
         </aside>
-        <section className={styles.why} aria-labelledby="por-que">
-          <header className={styles.whyHead}>
-            <p className={styles.eyebrow}>Por que usar</p>
-            <h2 id="por-que" data-motion="reveal">Arte feita no improviso passa a imagem errada.</h2>
-            <p>Muitas vezes o post é o primeiro contato do cliente com o seu negócio. Se ele parece improvisado, é essa a impressão que fica.</p>
-          </header>
-          <ul className={styles.whyGrid}>
-            <li data-motion="why-card">
-              <div className={`${styles.illo} ${styles.illoCompare}`}>
-                <figure className={styles.artBefore}>
-                  <Image src="/criador-png/porque-antes-improviso.webp" alt="Arte poluída de promoção, com muitas fontes, cores, emojis e preço gritando" width={720} height={900} sizes="200px" />
-                  <figcaption>Antes</figcaption>
-                </figure>
-                <span className={styles.illoArrow} aria-hidden="true">→</span>
-                <figure className={styles.artAfter} data-motion="why-pop">
-                  <Image src="/criador-png/porque-depois-combo.webp" alt="Arte organizada do Combo da casa, com foto em destaque, nome grande e chamada para o WhatsApp" width={720} height={900} sizes="200px" />
-                  <figcaption>Depois</figcaption>
-                </figure>
-              </div>
-              <h3>Chega de arte com cara de improviso</h3>
-              <p>Letras tortas, cores brigando e informação demais fazem o negócio parecer amador, mesmo quando o produto é bom.</p>
-            </li>
-            <li data-motion="why-card">
-              <div className={`${styles.illo} ${styles.illoOrder}`}>
-                <Image src="/criador-png/porque-2-celular.webp" alt="Mão segurando um celular com um perfil de comida no Instagram" fill sizes="(min-width: 760px) 520px, 92vw" className={styles.illoPhoto} />
-                <div className={`${styles.illoFloat} ${styles.miniTags}`} aria-hidden="true">
-                  <span data-motion="why-tag"><b>1</b>Produto</span>
-                  <span data-motion="why-tag"><b>2</b>Nome</span>
-                  <span data-motion="why-tag"><b>3</b>Como pedir</span>
-                </div>
-              </div>
-              <h3>O cliente entende a oferta na hora</h3>
-              <p>Os prompts organizam o que aparece primeiro: o produto, o nome e como pedir.</p>
-            </li>
-            <li data-motion="why-card">
-              <div className={`${styles.illo} ${styles.illoChat}`} aria-hidden="true">
-                <div className={styles.chatWindow}>
-                  <div className={styles.chatTop}><i /><i /><i /><span>ChatGPT</span></div>
-                  <div className={styles.chatBody}>
-                    <p className={styles.chatUser} data-motion="why-chat">Quero divulgar meu combo hoje nos Stories. Usa o guia do Criador PNG.</p>
-                    <p className={styles.chatTyping} data-motion="why-typing"><i /><i /><i /></p>
-                    <div className={styles.chatReply} data-motion="why-chat">
-                      <Image src="/criador-png/porque-depois-combo.webp" alt="" width={720} height={900} sizes="90px" />
-                      <span>Aqui está o seu story: foto em destaque, nome grande e chamada para o WhatsApp.</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <h3>Você não precisa saber design</h3>
-              <p>Você descreve o que quer divulgar e segue o guia. O ChatGPT monta a peça seguindo uma direção de arte.</p>
-            </li>
-            <li data-motion="why-card">
-              <div className={`${styles.illo} ${styles.illoCheck}`} aria-hidden="true">
-                <div className={styles.reviewPhone}>
-                  <Image src="/criador-png/porque-depois-combo.webp" alt="" width={720} height={900} sizes="140px" />
-                </div>
-                <ul className={styles.reviewNotes}>
-                  <li data-motion="why-tick" style={{ top: "22%" }}>Texto sem erro</li>
-                  <li data-motion="why-tick" style={{ top: "47%" }}>Legível no celular</li>
-                  <li data-motion="why-tick" style={{ top: "72%" }}>Chamada clara</li>
-                </ul>
-              </div>
-              <h3>Revise antes de postar</h3>
-              <p>O checklist ajuda a conferir preço, texto e leitura no celular antes de publicar.</p>
-            </li>
-          </ul>
-        </section>
-        <ConversasSection />
         <section className={styles.forYou} aria-labelledby="para-voce">
           <h2 id="para-voce" data-motion="reveal">O Criador PNG é para você que:</h2>
           <ul className={styles.niches} aria-label="Exemplos de negócios">
@@ -234,7 +146,7 @@ export default async function CriadorPngPage({
           <ul>
             {[
               "Trabalha por conta própria e não tem designer",
-              "Já tentou fazer arte no ChatGPT e saiu genérica",
+              "Já tentou fazer arte com IA e saiu genérica",
               "Perde tempo demais montando cada post",
               "Quer que o post passe uma imagem mais profissional",
               "Posta pelo celular, no Instagram e no WhatsApp",
@@ -244,17 +156,14 @@ export default async function CriadorPngPage({
           </ul>
           <div className={styles.evenIf}>
             <p>Mesmo que você nunca tenha mexido com design.</p>
-            <p>Mesmo que tenha pouco tempo para postar.</p>
-            <p>Mesmo que faça tudo pelo celular.</p>
           </div>
-          <p>Se você se identificou com algum item, o Criador PNG é para você.</p>
         </section>
         <section className={styles.steps} aria-labelledby="passos">
           <h2 id="passos" data-motion="reveal">3 passos para começar</h2>
           <ol>
             <li data-motion="offer-item"><b>1</b><h3>Faça o pagamento</h3><p>Pix ou cartão, no checkout seguro da Cakto.</p></li>
             <li data-motion="offer-item"><b>2</b><h3>Receba o link por e-mail</h3><p>Com o guia ilustrado, os prompts e o checklist.</p></li>
-            <li data-motion="offer-item"><b>3</b><h3>Crie a sua arte</h3><p>Siga o guia no ChatGPT e revise com o checklist antes de postar.</p></li>
+            <li data-motion="offer-item"><b>3</b><h3>Crie a sua arte</h3><p>Siga o guia na sua IA e revise com o checklist antes de postar.</p></li>
           </ol>
         </section>
         <section id="oferta" className={styles.offer} aria-labelledby="recebe">
@@ -266,7 +175,7 @@ export default async function CriadorPngPage({
             <ol className={styles.deliverables}>
               {[
                 ["Guia ilustrado passo a passo", "Um PDF com imagens que mostra, do começo ao fim, como pedir e ajustar cada arte até ficar do seu jeito."],
-                ["Textos prontos para copiar e colar", "Você troca pelos dados do seu negócio e cola no ChatGPT. Use quantas vezes quiser, para qualquer arte."],
+                ["Textos prontos para copiar e colar", "Você troca pelos dados do seu negócio e cola na IA. Use quantas vezes quiser, para qualquer arte."],
                 ["Checklist de revisão", "Uma lista rápida para conferir texto, preço e leitura no celular antes de postar, e não publicar nada com erro."],
               ].map(([title, description]) => (
                 <li key={title} data-motion="offer-item">
@@ -296,35 +205,16 @@ export default async function CriadorPngPage({
             </div>
           </div>
         </section>
-        <section className={styles.choice} aria-labelledby="opcoes">
-          <h2 id="opcoes" data-motion="reveal">Agora você tem duas opções</h2>
-          <div className={styles.choiceGrid}>
-            <div className={styles.choiceBad}>
-              <span>Opção 1</span>
-              <p>Continuar improvisando cada post e torcer para a arte não sair com cara de amadora.</p>
-            </div>
-            <div className={styles.choiceGood}>
-              <span>Opção 2</span>
-              <p>Seguir um método pronto e criar artes bonitas e profissionais, quantas vezes quiser.</p>
-            </div>
-          </div>
-          <p className={styles.choiceClose}>Você já sabe qual das duas faz mais sentido para o seu negócio.</p>
-          <div className={styles.choicePrice}>
-            <p className={styles.price}><small>R$</small>20,89</p>
-            <p className={styles.choiceNote}>Pagamento único · Pix ou cartão</p>
-            <a className={`${button} ${styles.buy}`} href={checkout.href}>Quero o Criador PNG</a>
-            <p className={styles.choiceSafe}>🔒 Pagamento seguro pela Cakto · 7 dias para pedir reembolso</p>
-          </div>
-        </section>
         <DepoimentosSection itens={depoimentos.length ? depoimentos : modoTesteDepoimentos ? depoimentosDeTeste : []} teste={!depoimentos.length && modoTesteDepoimentos} />
         <section className={styles.faq} aria-labelledby="duvidas">
           <h2 id="duvidas">Dúvidas frequentes</h2>
           {[
-            ["O que é o Criador PNG?", "É um produto da plataforma O CRIADOR com materiais para orientar a criação e a revisão de artes no ChatGPT."],
-            ["Preciso usar o ChatGPT?", "Sim. Os prompts foram preparados para uso no ChatGPT. O acesso à ferramenta é separado do acesso aos materiais."],
-            ["Recebo artes prontas?", "Não. Você recebe materiais para criar as suas próprias artes no ChatGPT: o guia, os prompts e o checklist. As peças mostradas nesta página são exemplos de divulgação."],
+            ["O que é o Criador PNG?", "Um passo a passo com textos prontos para você criar as artes do seu negócio com IA, com cara de profissional."],
+            ["É só um prompt?", "Não. São textos prontos, um guia ilustrado que mostra como pedir e ajustar cada arte e um checklist para revisar antes de postar. Você instala uma vez e usa para qualquer arte."],
+            ["Preciso usar o ChatGPT?", "Não precisa ser o ChatGPT. Os textos funcionam em IAs que criam imagem, como ChatGPT, Gemini, Grok, Copilot e Meta AI. O acesso à IA é separado do acesso aos materiais."],
+            ["Recebo artes prontas?", "Não. Você recebe materiais para criar as suas próprias artes com IA: o guia, os prompts e o checklist. As peças mostradas nesta página são exemplos de divulgação."],
             ["Posso criar quantas artes quiser?", "Sim. O guia e os prompts ficam com você e podem ser usados quantas vezes quiser, para qualquer tipo de negócio. O que pode limitar é o seu plano do ChatGPT: a versão gratuita tem um limite diário de imagens."],
-            ["Em que formato vêm os materiais?", "O guia ilustrado e o checklist de revisão são arquivos PDF. Os prompts são textos para copiar e colar no ChatGPT."],
+            ["Em que formato vêm os materiais?", "O guia ilustrado e o checklist de revisão são arquivos PDF. Os prompts são textos para copiar e colar na IA que você usa."],
             ["Como recebo os materiais?", "Após a compra, você recebe por e-mail o link para a pasta com os materiais."],
             ["Quanto custa?", "R$ 20,89 em pagamento único: R$ 19,90 do Criador PNG mais R$ 0,99 de taxa de serviço da Cakto."],
             ["E se eu me arrepender?", "Você tem 7 dias após a compra para pedir reembolso, como garante o Código de Defesa do Consumidor para compras on-line."],

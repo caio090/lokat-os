@@ -10,20 +10,6 @@ type Cena = { nicho: string; pedido: string; anexo?: string; resposta: string; a
 
 const cenas: Cena[] = [
   {
-    nicho: "Estética",
-    pedido: "Quero divulgar meu pacote de 4 sessões de limpeza de pele. Avulsa sai 170, no pacote fica 520.",
-    resposta: "Vou usar a foto do atendimento em cima, o número de sessões em destaque e mostrar quanto sai cada sessão no pacote.",
-    arte: "52-estetica-pacote",
-    alt: "Arte de pacote de quatro sessões de limpeza de pele por 520",
-  },
-  {
-    nicho: "Barbearia",
-    pedido: "Terça e quinta já lotaram. Faz um post de agenda aberta pra encher segunda, quarta e sexta?",
-    resposta: "Cadeira vazia na foto, ABERTA bem grande e os dias da semana mostrando o que já lotou. Isso faz o cliente correr.",
-    arte: "48-barbearia-agenda",
-    alt: "Arte de agenda aberta de barbearia com terça e quinta lotadas",
-  },
-  {
     nicho: "Manicure",
     pedido: "Faz uma tabela com os preços do meu alongamento em gel, com a minha foto, pra fixar no perfil.",
     anexo: "minha-foto.jpg",
@@ -32,11 +18,18 @@ const cenas: Cena[] = [
     alt: "Arte de tabela de preços de alongamento em gel com a foto da profissional",
   },
   {
-    nicho: "Confeitaria",
-    pedido: "Abri encomendas de bolo: pequeno 90, médio 140 e grande 210. Precisa pedir com 3 dias de antecedência.",
-    resposta: "Bolo e fundo na mesma cor, os três tamanhos com o preço e o prazo bem visível perto do botão de pedir.",
-    arte: "50-confeitaria-encomendas",
-    alt: "Arte de encomendas de bolo com três tamanhos e preços",
+    nicho: "Delivery",
+    pedido: "Quero divulgar o combo de pizza grande com refri de hoje e receber pedido pelo WhatsApp.",
+    resposta: "COMBO bem grande, a pizza como destaque e o preço num selo amarelo. A chamada leva direto para o WhatsApp.",
+    arte: "28-delivery-pizza",
+    alt: "Arte de combo de pizza grande com refrigerante para delivery",
+  },
+  {
+    nicho: "Moda",
+    pedido: "Quero mostrar um look completo com o preço de cada peça.",
+    resposta: "A modelo de corpo inteiro, o preço ao lado de cada peça e o valor do look todo em destaque.",
+    arte: "34-moda-look-completo",
+    alt: "Arte de look completo com preço de cada peça",
   },
   {
     nicho: "Salão",
@@ -53,18 +46,25 @@ const cenas: Cena[] = [
     alt: "Arte de troca de óleo com preço fechado para oficina",
   },
   {
-    nicho: "Delivery",
-    pedido: "Quero divulgar o combo de hambúrguer com batata de hoje e receber pedido pelo WhatsApp.",
-    resposta: "Fundo escuro, o lanche como destaque e o preço em tarja. A chamada leva direto para o WhatsApp.",
-    arte: "30-delivery-burger",
-    alt: "Arte de combo de hambúrguer com batata para delivery",
+    nicho: "Estética",
+    pedido: "Quero divulgar meu pacote de 4 sessões de limpeza de pele. Avulsa sai 170, no pacote fica 520.",
+    resposta: "Vou usar a foto do atendimento em cima, o número de sessões em destaque e mostrar quanto sai cada sessão no pacote.",
+    arte: "52-estetica-pacote",
+    alt: "Arte de pacote de quatro sessões de limpeza de pele por 520",
   },
   {
-    nicho: "Moda",
-    pedido: "Quero mostrar um look completo com o preço de cada peça.",
-    resposta: "A modelo de corpo inteiro, o preço ao lado de cada peça e o valor do look todo em destaque.",
-    arte: "34-moda-look-completo",
-    alt: "Arte de look completo com preço de cada peça",
+    nicho: "Barbearia",
+    pedido: "Terça e quinta já lotaram. Faz um post de agenda aberta pra encher segunda, quarta e sexta?",
+    resposta: "Cadeira vazia na foto, ABERTA bem grande e os dias da semana mostrando o que já lotou. Isso faz o cliente correr.",
+    arte: "48-barbearia-agenda",
+    alt: "Arte de agenda aberta de barbearia com terça e quinta lotadas",
+  },
+  {
+    nicho: "Confeitaria",
+    pedido: "Fiz cookies hoje. Quero um post pra vender nos Stories, com cara de feito na hora.",
+    resposta: "Fundo na cor do cookie, a pilha como destaque e \"feitos hoje\" em letra cursiva. Simples e com vontade de comer.",
+    arte: "04-confeitaria-tom",
+    alt: "Arte de cookies feitos hoje com fundo vermelho",
   },
 ];
 
@@ -104,9 +104,9 @@ export function SimuladorSection() {
   return (
     <section ref={raiz} id="demonstracao" className={styles.sim} aria-labelledby="simulador">
       <header className={styles.simHead}>
-        <p className={styles.eyebrow}>Depois de instalar o Criador PNG</p>
-        <h2 id="simulador">Você conta a ideia. A arte sai assim.</h2>
-        <p>Você instala uma vez: cola o prompt do Criador PNG no ChatGPT e pronto. Daí em diante é só pedir do seu jeito. Escolha o seu negócio e veja:</p>
+        <p className={styles.eyebrow}>Como funciona</p>
+        <h2 id="simulador">Você pede. A arte sai pronta.</h2>
+        <p>No ChatGPT, no Gemini ou na IA que você usa. Escolha o seu negócio e veja:</p>
       </header>
 
       <div className={styles.simNichos} role="tablist" aria-label="Escolha o seu negócio">
@@ -119,9 +119,9 @@ export function SimuladorSection() {
 
       <div className={styles.simPalco}>
         <div className={styles.simJanela} id="simulador-conversa" role="tabpanel" aria-live="polite">
-          <div className={styles.simTopo} aria-hidden="true"><i /><i /><i /><span>ChatGPT · Criador PNG</span></div>
+          <div className={styles.simTopo} aria-hidden="true"><span className={styles.simMenu}><i /><i /></span><span className={styles.simTitulo}>ChatGPT <small>›</small></span><span className={styles.simProjeto}>Criador PNG</span></div>
           <div className={styles.simCorpo}>
-            <p className={styles.simSistema}><span aria-hidden="true">✓</span> Criador PNG instalado nesta conversa</p>
+            <p className={styles.simSistema}><span aria-hidden="true">✓</span> Conversa da sua empresa, só para artes</p>
             {etapa >= 1 && (
               <div className={styles.simVoce} key={`p-${ativo}-${rodada}`}>
                 {cena.anexo ? <span className={styles.simAnexo}>Foto anexada: {cena.anexo}</span> : null}
@@ -135,24 +135,23 @@ export function SimuladorSection() {
             {etapa >= 5 && (
               <figure className={styles.simArte} key={`a-${ativo}-${rodada}`}>
                 <Image src={`/criador-png/estilos/${cena.arte}.webp`} alt={cena.alt} width={720} height={900} sizes="(max-width: 640px) 70vw, 300px" />
-                <figcaption>Pronto. Quer ajustar alguma coisa?</figcaption>
+                <figcaption>Pronto! Quer ajustar alguma coisa?<span className={styles.simAcoesIa} aria-hidden="true"><i>⧉</i><i>👍</i><i>↻</i><i>⤓</i></span></figcaption>
               </figure>
             )}
           </div>
-          <div className={styles.simCampo} aria-hidden="true"><span>Descreva a arte que você quer…</span><b>↑</b></div>
+          <div className={styles.simCampo} aria-hidden="true"><em>+</em><span>Pergunte alguma coisa</span><b>↑</b></div>
         </div>
 
         <ol className={styles.simPassos}>
-          <li data-on=""><b>1</b><span><strong>Instala uma vez</strong>Cola o prompt do Criador PNG no ChatGPT. É só copiar e colar.</span></li>
-          <li data-on={etapa >= 1 ? "" : undefined}><b>2</b><span><strong>Você pede do seu jeito</strong>Escreve o que quer divulgar, com preço e dias, como falaria com alguém.</span></li>
-          <li data-on={etapa >= 3 ? "" : undefined}><b>3</b><span><strong>O guia dá a direção</strong>O prompt do Criador PNG organiza foto, título, preço e chamada.</span></li>
-          <li data-on={etapa >= 5 ? "" : undefined}><b>4</b><span><strong>A arte sai pronta</strong>Você revisa com o checklist e posta.</span></li>
+          <li data-on=""><b>1</b><span><strong>Copie e cole</strong>Cole o nosso texto no ChatGPT ou na sua IA. Só uma vez.</span></li>
+          <li data-on={etapa >= 1 ? "" : undefined}><b>2</b><span><strong>Peça a arte</strong>Escreva o que quer divulgar, do seu jeito.</span></li>
+          <li data-on={etapa >= 5 ? "" : undefined}><b>3</b><span><strong>Baixe e poste</strong>Salve a imagem e poste no Instagram, nos Stories ou no WhatsApp. <em>Pronto, cliente vendo.</em></span></li>
           <li className={styles.simAcoes}>
             <button type="button" className={styles.simReplay} onClick={() => setRodada((r) => r + 1)}>Ver de novo</button>
           </li>
         </ol>
       </div>
-      <p className={styles.simNota}>Simulação ilustrativa. As artes são exemplos feitos para esta página.</p>
+      <p className={styles.simNota}>Simulação ilustrativa. As artes são exemplos.</p>
     </section>
   );
 }
