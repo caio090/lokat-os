@@ -7,6 +7,7 @@ import { StickyCta } from "./sticky-cta";
 import { ConversasSection } from "./conversas-section";
 import { DepoimentosSection } from "./depoimentos-section";
 import { SimuladorSection } from "./simulador-section";
+import { FluxoSection } from "./fluxo-section";
 import { depoimentos, depoimentosDeTeste } from "./depoimentos";
 
 // Títulos em serifa editorial; texto em Space Grotesk. Carregadas só nesta landing.
@@ -20,7 +21,7 @@ const salesHost = process.env.CRIADOR_PNG_HOST?.trim().toLowerCase();
 export const metadata: Metadata = {
   ...(salesHost && { metadataBase: new URL(`https://${salesHost}`) }),
   title: { absolute: "Criador PNG | O CRIADOR" },
-  description: "Guia ilustrado, prompts para ChatGPT, Gemini e outras IAs e checklist para criar artes bonitas e profissionais para o seu negócio, quantas quiser, sem designer.",
+  description: "Guia ilustrado, instalador para ChatGPT, Gemini e outras IAs e checklist para criar artes bonitas e profissionais para o seu negócio, quantas quiser, sem designer.",
   alternates: { canonical: salesHost ? "/" : "/criador-png" },
   icons: { icon: "/criador-png/marca.png" },
   keywords: ["Criador PNG", "direção de arte", "artes de divulgação"],
@@ -101,8 +102,18 @@ export default async function CriadorPngPage({
               ))}
             </div>
           </div>
-          <figure className={styles.cover} data-motion="hero-cover">
-            <Image src="/criador-png/capa.png" alt="Capa do Criador PNG com artes de alimentação, esporte e eventos ao redor de um notebook" width={1200} height={1000} sizes="(min-width: 900px) 840px, 95vw" preload />
+          <figure className={styles.heroEntrega} data-motion="hero-cover">
+            <p className={styles.heroEntregaTag}>O que você recebe</p>
+            <div className={styles.heroEntregaPaginas}>
+              <Image src="/criador-png/entregaveis/textos-pedidos.webp" alt="Página dos pedidos prontos do Criador PNG" width={540} height={675} sizes="(min-width: 900px) 250px, 30vw" />
+              <Image src="/criador-png/entregaveis/guia-capa.webp" alt="Capa do guia ilustrado do Criador PNG" width={540} height={675} sizes="(min-width: 900px) 300px, 38vw" preload />
+              <Image src="/criador-png/entregaveis/guia-passo1.webp" alt="Página do guia mostrando no celular onde tocar para instalar" width={540} height={675} sizes="(min-width: 900px) 250px, 30vw" />
+            </div>
+            <figcaption>
+              <span>Guia ilustrado em 5 passos</span>
+              <span>Instalador + pedidos prontos</span>
+              <span>Checklist antes de postar</span>
+            </figcaption>
           </figure>
         </section>
         <section className={styles.dor} aria-labelledby="dor">
@@ -134,15 +145,9 @@ export default async function CriadorPngPage({
         <section className={styles.metodo} aria-labelledby="o-que-e">
           <header className={styles.metodoHead}>
             <p className={styles.eyebrow}>Por que a arte sai melhor</p>
-            <h2 id="o-que-e" data-motion="reveal">Um designer de bolso para o seu negócio.</h2>
-            <p>O Criador PNG coloca na sua IA <mark>o processo de trabalho de um designer profissional</mark>. Você só pede.</p>
+            <h2 id="o-que-e" data-motion="reveal">É como ter um designer <mark>no seu celular.</mark></h2>
           </header>
-          <ol className={styles.metodoLista}>
-            <li data-motion="reveal"><b>1</b><h3>Praticidade</h3><p><mark>Uma conversa só da sua empresa</mark>, que já conhece as suas cores e os seus preços.</p></li>
-            <li data-motion="reveal"><b>2</b><h3>Cara de profissional</h3><p>Título, preço e chamada <mark>no lugar certo</mark>, como um designer faz.</p></li>
-            <li data-motion="reveal"><b>3</b><h3>Zero vergonha</h3><p>Checklist para <mark>nunca postar</mark> preço ou texto errado.</p></li>
-            <li data-motion="reveal"><b>4</b><h3>Sem limite</h3><p>Use <mark>quantas vezes quiser</mark>, para qualquer arte.</p></li>
-          </ol>
+          <FluxoSection />
           <p className={styles.metodoFecho}><strong>Pague uma vez e use quantas vezes quiser.</strong></p>
         </section>
         <aside className={styles.midCta} aria-label="Comprar o Criador PNG">
@@ -173,7 +178,7 @@ export default async function CriadorPngPage({
           <h2 id="passos" data-motion="reveal">3 passos para começar</h2>
           <ol>
             <li data-motion="offer-item"><b>1</b><h3>Faça o pagamento</h3><p>Pix ou cartão, no checkout seguro da Cakto.</p></li>
-            <li data-motion="offer-item"><b>2</b><h3>Receba o link por e-mail</h3><p>Com o guia ilustrado, os prompts e o checklist.</p></li>
+            <li data-motion="offer-item"><b>2</b><h3>Receba o link por e-mail</h3><p>Com o guia ilustrado, o instalador e o checklist.</p></li>
             <li data-motion="offer-item"><b>3</b><h3>Crie a sua arte</h3><p>Siga o guia na sua IA e revise com o checklist antes de postar.</p></li>
           </ol>
         </section>
@@ -186,11 +191,12 @@ export default async function CriadorPngPage({
           <div className={styles.receipt}>
             <ol className={styles.deliverables}>
               {[
-                ["Guia ilustrado passo a passo", "Um PDF com imagens que mostra, do começo ao fim, como pedir e ajustar cada arte até ficar do seu jeito."],
-                ["Textos prontos para copiar e colar", "Você troca pelos dados do seu negócio e cola na IA. Use quantas vezes quiser, para qualquer arte."],
-                ["Checklist de revisão", "Uma lista rápida para conferir texto, preço e leitura no celular antes de postar, e não publicar nada com erro."],
-              ].map(([title, description]) => (
+                ["guia-passo1", "Guia ilustrado em 5 passos", "Mostra na tela do celular onde tocar, do primeiro texto colado até a arte postada."],
+                ["textos-instalacao", "Instalador do Criador PNG + pedidos prontos", "Um texto que você cola uma vez na sua IA. Pronto: ela passa a criar toda arte no padrão de designer. Vem com 8 pedidos prontos e as correções mais comuns."],
+                ["checklist", "Checklist de 30 segundos", "Confira nome, preço e texto antes de postar e nunca publique nada com erro."],
+              ].map(([img, title, description]) => (
                 <li key={title} data-motion="offer-item">
+                  <Image className={styles.deliverThumb} src={`/criador-png/entregaveis/${img}.webp`} alt="" width={540} height={675} sizes="72px" />
                   <div>
                     <h3>{title}</h3>
                     <p>{description}</p>
@@ -227,9 +233,9 @@ export default async function CriadorPngPage({
             ["O que é o Criador PNG?", "Um passo a passo com textos prontos para você criar as artes do seu negócio com IA, com cara de profissional."],
             ["É só um prompt?", "Não. São textos prontos, um guia ilustrado que mostra como pedir e ajustar cada arte e um checklist para revisar antes de postar. Você instala uma vez e usa para qualquer arte."],
             ["Preciso usar o ChatGPT?", "Não precisa ser o ChatGPT. Os textos funcionam nas IAs mais usadas, como ChatGPT, Gemini, Claude, Grok, Copilot e Meta AI. O acesso à IA é separado do acesso aos materiais."],
-            ["Recebo artes prontas?", "Não. Você recebe materiais para criar as suas próprias artes com IA: o guia, os prompts e o checklist. As peças mostradas nesta página são exemplos de divulgação."],
-            ["Posso criar quantas artes quiser?", "Sim. O guia e os prompts ficam com você e podem ser usados quantas vezes quiser, para qualquer tipo de negócio. O que pode limitar é o seu plano do ChatGPT: a versão gratuita tem um limite diário de imagens."],
-            ["Em que formato vêm os materiais?", "O guia ilustrado e o checklist de revisão são arquivos PDF. Os prompts são textos para copiar e colar na IA que você usa."],
+            ["Recebo artes prontas?", "Não. Você recebe materiais para criar as suas próprias artes com IA: o guia, o instalador com os pedidos prontos e o checklist. As peças mostradas nesta página são exemplos de divulgação."],
+            ["Posso criar quantas artes quiser?", "Sim. O guia e o instalador ficam com você e podem ser usados quantas vezes quiser, para qualquer tipo de negócio. O que pode limitar é o seu plano do ChatGPT: a versão gratuita tem um limite diário de imagens."],
+            ["Em que formato vêm os materiais?", "O guia ilustrado e o checklist de revisão são arquivos PDF. O instalador e os pedidos prontos são textos para copiar e colar na IA que você usa, em PDF e em versão fácil de copiar no celular."],
             ["Como recebo os materiais?", "Após a compra, você recebe por e-mail o link para a pasta com os materiais."],
             ["Quanto custa?", "R$ 20,89 em pagamento único: R$ 19,90 do Criador PNG mais R$ 0,99 de taxa de serviço da Cakto."],
             ["E se eu me arrepender?", "Você tem 7 dias após a compra para pedir reembolso, como garante o Código de Defesa do Consumidor para compras on-line."],
