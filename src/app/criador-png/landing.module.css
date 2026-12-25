@@ -436,3 +436,48 @@
   .vendeLista p { font-size: .92rem; }
   .vendeDica { display: block; margin: 0 0 1.4rem; color: var(--muted); font-size: .85rem; font-weight: 600; }
 }
+
+/* Simulador: 2ª seção, o cliente vê como usa */
+.sim { padding: clamp(2.8rem, 7vw, 5.5rem) 1.25rem; background: #f2e7dd; border-block: 1px solid var(--rule); }
+.simHead { max-width: 44rem; margin: 0 auto 1.6rem; text-align: center; }
+.simHead h2 { font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 4.8vw, 3.4rem); line-height: 1.05; text-wrap: balance; }
+.simHead > p:last-child { max-width: 46ch; margin: .8rem auto 0; color: var(--muted); text-wrap: pretty; }
+.simNichos { display: flex; gap: .5rem; max-width: 60rem; margin: 0 auto 1.6rem; overflow-x: auto; padding: .2rem .1rem .5rem; scrollbar-width: none; justify-content: safe center; }
+.simNichos::-webkit-scrollbar { display: none; }
+.simNichos button { flex: none; min-height: 2.75rem; padding: .55rem 1.1rem; border: 1px solid var(--rule); border-radius: 999px; background: #fffdf9; color: var(--ink); font-weight: 600; cursor: pointer; transition: background .2s, color .2s; }
+.simNichos button[aria-selected="true"] { background: var(--ink); color: #fff6ec; border-color: var(--ink); }
+.simPalco { display: grid; gap: 1.6rem; max-width: 60rem; margin: auto; align-items: start; }
+@media (min-width: 860px) { .simPalco { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); } }
+.simJanela { display: flex; flex-direction: column; min-height: 40rem; background: #fffdf9; border: 1px solid var(--rule); border-radius: 1.4rem; overflow: hidden; box-shadow: 0 30px 60px -40px rgb(43 28 24 / .55); }
+.simTopo { display: flex; align-items: center; gap: .4rem; padding: .8rem 1rem; border-bottom: 1px solid var(--rule); font-size: .78rem; font-weight: 600; color: var(--muted); }
+.simTopo i { width: .6rem; height: .6rem; border-radius: 50%; background: #e6d8cd; }
+.simTopo span { margin-left: .5rem; }
+.simCorpo { flex: 1; display: flex; flex-direction: column; gap: .8rem; padding: 1.2rem 1rem; }
+.simVoce { align-self: flex-end; max-width: 85%; display: grid; gap: .45rem; justify-items: end; animation: simEntra .35s ease-out both; }
+.simVoce p { margin: 0; padding: .75rem 1rem; border-radius: 1.2rem 1.2rem .3rem 1.2rem; background: var(--ink); color: #fff6ec; line-height: 1.45; }
+.simAnexo { padding: .35rem .7rem; border-radius: .6rem; background: #efe4da; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.simIa { align-self: flex-start; max-width: 88%; margin: 0; padding: .75rem 1rem; border: 1px solid var(--rule); border-radius: 1.2rem 1.2rem 1.2rem .3rem; background: #fff; line-height: 1.45; animation: simEntra .35s ease-out both; }
+.simDigitando { align-self: flex-start; display: flex; gap: .3rem; margin: 0; padding: .8rem 1rem; border: 1px solid var(--rule); border-radius: 1.2rem; background: #fff; }
+.simDigitando i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--muted); animation: simPonto 1s infinite ease-in-out; }
+.simDigitando i:nth-child(2) { animation-delay: .15s; }
+.simDigitando i:nth-child(3) { animation-delay: .3s; }
+.simArte { align-self: flex-start; width: min(78%, 19rem); margin: 0; padding: .5rem; border: 1px solid var(--rule); border-radius: 1.2rem; background: #fff; animation: simArte .6s cubic-bezier(.2,.8,.2,1) both; }
+.simArte img { display: block; width: 100%; height: auto; border-radius: .8rem; }
+.simArte figcaption { padding: .55rem .3rem .15rem; font-size: .88rem; color: var(--muted); }
+.simCampo { display: flex; align-items: center; justify-content: space-between; margin: 0 1rem 1rem; padding: .65rem .65rem .65rem 1rem; border: 1px solid var(--rule); border-radius: 999px; color: #a8958b; font-size: .9rem; }
+.simCampo b { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--ink); color: #fff6ec; }
+.simPassos { display: grid; gap: .8rem; margin: 0; padding: 0; list-style: none; }
+.simPassos li { display: flex; gap: .9rem; padding: 1rem; border: 1px solid var(--rule); border-radius: 1rem; background: rgb(255 253 249 / .6); opacity: .55; transition: opacity .4s, background .4s, border-color .4s; }
+.simPassos li[data-on] { opacity: 1; background: #fffdf9; border-color: #d9c4b6; }
+.simPassos li > b { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; }
+.simPassos span { display: grid; gap: .2rem; color: var(--muted); line-height: 1.4; font-size: .95rem; }
+.simPassos strong { color: var(--ink); font-size: 1.02rem; }
+.simPassos li.simAcoes { opacity: 1; padding: 0; border: 0; background: none; }
+.simReplay { min-height: 2.75rem; padding: .55rem 1.2rem; border: 1px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink); font-weight: 700; cursor: pointer; }
+.simNota { max-width: 60rem; margin: 1.2rem auto 0; text-align: center; font-size: .8rem; color: var(--muted); }
+@keyframes simEntra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes simArte { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes simPonto { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@media (max-width: 640px) { .simJanela { min-height: 36rem; } .simPassos li { padding: .8rem; } }
+@media (prefers-reduced-motion: reduce) { .simVoce, .simIa, .simArte, .simDigitando i { animation: none; } }
+@media (min-width: 860px) { .simPassos { position: sticky; top: 5.5rem; } }

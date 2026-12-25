@@ -17,10 +17,10 @@ export function ConversasSection() {
   return (
     <section className={styles.conv} aria-labelledby="conversas">
       <header className={styles.convHead}>
-        <p className={styles.eyebrow}>Na prática</p>
-        <h2 id="conversas" data-motion="reveal">Veja como a conversa acontece</h2>
+        <p className={styles.eyebrow}>Depois da compra</p>
+        <h2 id="conversas" data-motion="reveal">Como é fazer a primeira arte</h2>
         <p className={styles.convIntro}>
-          Situações em que o Criador PNG ajuda a criar artes para negócios. <strong>As conversas são simulações ilustrativas, não avaliações de compradores.</strong>
+          Situações comuns de quem faz a primeira arte com o guia. <strong>As conversas são simulações ilustrativas, não avaliações de compradores.</strong>
         </p>
       </header>
       <div className={styles.convRail} tabIndex={0} role="region" aria-label="Exemplos ilustrativos de conversas, com rolagem horizontal">

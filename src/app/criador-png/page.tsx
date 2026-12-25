@@ -6,6 +6,7 @@ import { LandingMotion } from "./landing-motion";
 import { StickyCta } from "./sticky-cta";
 import { DepoimentosSection } from "./depoimentos-section";
 import { ConversasSection } from "./conversas-section";
+import { SimuladorSection } from "./simulador-section";
 import { EstilosSection } from "./estilos-section";
 import { depoimentos, depoimentosDeTeste } from "./depoimentos";
 
@@ -99,7 +100,7 @@ export default async function CriadorPngPage({
             <Image src="/criador-png/capa.png" alt="Capa do Criador PNG com artes de alimentação, esporte e eventos ao redor de um notebook" width={1200} height={1000} sizes="(min-width: 900px) 840px, 95vw" preload />
           </figure>
         </section>
-        <ConversasSection />
+        <SimuladorSection />
         <section className={styles.know} aria-label="Para quem é">
           <p className={styles.knowMark} aria-hidden="true">✦</p>
           <p className={styles.knowLead} data-motion="reveal">Eu sei…</p>
@@ -153,38 +154,6 @@ export default async function CriadorPngPage({
           <a className={button} href="#oferta">Quero fazer os meus</a>
         </section>
         <EstilosSection />
-        <section id="demonstracao" className={styles.demo} data-motion="demo">
-          <div className="mx-auto max-w-6xl">
-            <header>
-              <h2>Você conta a ideia. A arte sai assim.</h2>
-              <p>Exemplo de uma conversa no ChatGPT, do pedido à peça pronta.</p>
-            </header>
-            <div className={styles.demoGrid}>
-              <ol className={styles.conversation}>
-                <li data-motion="demo-step" data-from="voce"><span className={styles.sender}>Você</span><p>Quero divulgar meu combo de hambúrguer com batata hoje nos Stories.</p></li>
-                <li data-motion="demo-step" data-from="chatgpt"><span className={styles.sender}>ChatGPT</span><p>Combinado. Vou fazer um story vertical, para celular, que leve o cliente a pedir pelo WhatsApp.</p></li>
-                <li data-motion="demo-step" data-from="chatgpt"><span className={styles.sender}>ChatGPT</span><p>A ideia: foto do combo em destaque, fundo vermelho de lanchonete e o nome bem grande.</p></li>
-                <li data-motion="demo-step" data-from="voce"><span className={styles.sender}>Você</span><p>Gostei! Aumenta o nome e coloca o pedido pelo WhatsApp.</p></li>
-                <li data-motion="demo-step" data-from="chatgpt"><span className={styles.sender}>ChatGPT</span><p>Pronto. Título que se lê de longe, foto como destaque, cor que chama atenção e um jeito claro de pedir.</p></li>
-              </ol>
-              <figure className={styles.finalPiece} aria-label="Exemplo de peça: Combo da casa, peça pelo WhatsApp">
-                <div className={styles.poster}>
-                  <div className={styles.posterBg} data-motion="demo-bg" aria-hidden="true" />
-                  <div className={styles.media} data-motion="demo-media">
-                    <Image src="/criador-png/combo.webp" alt="Hambúrguer com batatas fritas" fill sizes="(min-width: 700px) 420px, 90vw" />
-                  </div>
-                  <figcaption className={styles.posterText} data-motion="demo-caption">
-                    <strong data-motion="demo-headline">
-                      <span className={styles.posterWord}>Combo</span>
-                      <span className={styles.posterScript}>da casa</span>
-                    </strong>
-                    <span className={styles.posterCta} data-motion="demo-cta">Peça pelo WhatsApp</span>
-                  </figcaption>
-                </div>
-              </figure>
-            </div>
-          </div>
-        </section>
         <aside className={styles.midCta} aria-label="Comprar o Criador PNG">
           <p><strong>Faça a sua primeira arte hoje.</strong><span>R$ 20,89 · pagamento único · 7 dias para pedir reembolso</span></p>
           <a className={button} href="#oferta">Quero o Criador PNG</a>
@@ -256,6 +225,7 @@ export default async function CriadorPngPage({
             </li>
           </ul>
         </section>
+        <ConversasSection />
         <section className={styles.forYou} aria-labelledby="para-voce">
           <h2 id="para-voce" data-motion="reveal">O Criador PNG é para você que:</h2>
           <ul className={styles.niches} aria-label="Exemplos de negócios">
