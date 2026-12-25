@@ -104,9 +104,9 @@ export function SimuladorSection() {
   return (
     <section ref={raiz} id="demonstracao" className={styles.sim} aria-labelledby="simulador">
       <header className={styles.simHead}>
-        <p className={styles.eyebrow}>Como funciona</p>
+        <p className={styles.eyebrow}>Depois de instalar o Criador PNG</p>
         <h2 id="simulador">Você conta a ideia. A arte sai assim.</h2>
-        <p>Escolha o seu negócio e veja: você escreve o pedido do seu jeito, o guia do Criador PNG dá a direção e a arte sai pronta para postar.</p>
+        <p>Você instala uma vez: cola o prompt do Criador PNG no ChatGPT e pronto. Daí em diante é só pedir do seu jeito. Escolha o seu negócio e veja:</p>
       </header>
 
       <div className={styles.simNichos} role="tablist" aria-label="Escolha o seu negócio">
@@ -121,6 +121,7 @@ export function SimuladorSection() {
         <div className={styles.simJanela} id="simulador-conversa" role="tabpanel" aria-live="polite">
           <div className={styles.simTopo} aria-hidden="true"><i /><i /><i /><span>ChatGPT · Criador PNG</span></div>
           <div className={styles.simCorpo}>
+            <p className={styles.simSistema}><span aria-hidden="true">✓</span> Criador PNG instalado nesta conversa</p>
             {etapa >= 1 && (
               <div className={styles.simVoce} key={`p-${ativo}-${rodada}`}>
                 {cena.anexo ? <span className={styles.simAnexo}>Foto anexada: {cena.anexo}</span> : null}
@@ -142,9 +143,10 @@ export function SimuladorSection() {
         </div>
 
         <ol className={styles.simPassos}>
-          <li data-on={etapa >= 1 ? "" : undefined}><b>1</b><span><strong>Você pede do seu jeito</strong>Escreve o que quer divulgar, com preço e dias, como falaria com alguém.</span></li>
-          <li data-on={etapa >= 3 ? "" : undefined}><b>2</b><span><strong>O guia dá a direção</strong>O prompt do Criador PNG organiza foto, título, preço e chamada.</span></li>
-          <li data-on={etapa >= 5 ? "" : undefined}><b>3</b><span><strong>A arte sai pronta</strong>Você revisa com o checklist e posta.</span></li>
+          <li data-on=""><b>1</b><span><strong>Instala uma vez</strong>Cola o prompt do Criador PNG no ChatGPT. É só copiar e colar.</span></li>
+          <li data-on={etapa >= 1 ? "" : undefined}><b>2</b><span><strong>Você pede do seu jeito</strong>Escreve o que quer divulgar, com preço e dias, como falaria com alguém.</span></li>
+          <li data-on={etapa >= 3 ? "" : undefined}><b>3</b><span><strong>O guia dá a direção</strong>O prompt do Criador PNG organiza foto, título, preço e chamada.</span></li>
+          <li data-on={etapa >= 5 ? "" : undefined}><b>4</b><span><strong>A arte sai pronta</strong>Você revisa com o checklist e posta.</span></li>
           <li className={styles.simAcoes}>
             <button type="button" className={styles.simReplay} onClick={() => setRodada((r) => r + 1)}>Ver de novo</button>
           </li>

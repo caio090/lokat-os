@@ -481,3 +481,5 @@
 @media (max-width: 640px) { .simJanela { min-height: 36rem; } .simPassos li { padding: .8rem; } }
 @media (prefers-reduced-motion: reduce) { .simVoce, .simIa, .simArte, .simDigitando i { animation: none; } }
 @media (min-width: 860px) { .simPassos { position: sticky; top: 5.5rem; } }
+.simSistema { align-self: center; display: inline-flex; align-items: center; gap: .45rem; margin: 0 0 .2rem; padding: .4rem .85rem; border-radius: 999px; background: #e7f3ea; color: #1f5130; font-size: .8rem; font-weight: 700; }
+.simSistema span { display: grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #15803d; color: #fff; font-size: .7rem; }
