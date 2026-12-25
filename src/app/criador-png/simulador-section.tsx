@@ -19,11 +19,11 @@ const cenas: Cena[] = [
   },
   {
     nicho: "Manicure",
-    pedido: "Faz uma tabela com os preços do meu alongamento em gel, com a minha foto, pra fixar no perfil.",
-    anexo: "minha-foto.jpg",
-    resposta: "Sua foto de um lado e um cartão com cada serviço e o preço em destaque do outro. Fica fácil de ler no celular.",
-    arte: "47-manicure-tabela",
-    alt: "Arte de tabela de preços de alongamento em gel com a foto da profissional",
+    pedido: "Quero um post falando dos benefícios da esmaltação em gel, com a foto de uma cliente. Coloca meu nome e meu @ embaixo.",
+    anexo: "unhas-cliente.jpg",
+    resposta: "A foto das unhas como protagonista, \"Esmaltação\" em letra elegante, \"benefícios\" em destaque rosa e um convite para ler a legenda. Seu nome e @ no rodapé, discretos.",
+    arte: "55-manicure-esmaltacao-gel",
+    alt: "Arte sobre os benefícios da esmaltação em gel com foto de unhas rosa",
   },
   {
     nicho: "Moda",

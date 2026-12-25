@@ -42,3 +42,4 @@ Artes 47–52 (tabela de manicure, agenda e tabela de barbearia, encomendas de c
 - dor-depois-duh.webp: arte da Lokat para o cliente Duh Lanches (25/12/2026), usada como "Com o Criador PNG" na seção do problema.
 - estilos/53-delivery-duh-combo.webp: arte da Lokat para o cliente Duh Lanches (25/12/2026), aba Delivery do simulador.
 - estilos/54-construcao-fios.webp: arte da Lokat para cliente de material de construção (25/12/2026), aba Oficina e construção do simulador.
+- estilos/55-manicure-esmaltacao-gel.webp: arte da Lokat para a cliente Damila Ribeiro (25/12/2026), aba Manicure do simulador.
