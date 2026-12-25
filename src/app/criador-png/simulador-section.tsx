@@ -26,6 +26,27 @@ const cenas: Cena[] = [
     alt: "Arte sobre os benefícios da esmaltação em gel com foto de unhas rosa",
   },
   {
+    nicho: "Estética",
+    pedido: "Quero um post de harmonização orofacial perguntando quais procedimentos são indispensáveis pro verão. Coloca meu nome em cima.",
+    resposta: "Foto de pele bem de perto como fundo, \"harmonização orofacial\" em letra fina e elegante, a pergunta em caixa alta ao lado e seu nome discreto no topo. Visual de clínica premium.",
+    arte: "56-estetica-harmonizacao",
+    alt: "Arte de harmonização orofacial com foto de rosto em close e título em letra fina",
+  },
+  {
+    nicho: "Oficina e construção",
+    pedido: "Fio flexível em promoção: 1,5 mm a 1,92, 2,5 mm a 2,92 e 4 mm a 3,92 o metro. Quero um post pro saldão.",
+    resposta: "Os rolos coloridos de um lado e um cartão amarelo com cada bitola e o preço grande do outro. Embaixo, o WhatsApp para pedir.",
+    arte: "54-construcao-fios",
+    alt: "Arte de saldão de loja de material de construção com preços de fio elétrico por bitola",
+  },
+  {
+    nicho: "Skincare e cosméticos",
+    pedido: "Quero um post de skincare dizendo que a pele merece o melhor, com uma frase sobre pele mais jovem e radiante.",
+    resposta: "Rosto iluminado de um lado, \"Merece\" bem grande em letra elegante do outro, a frase curta embaixo e um selo de \"cuidar de si\". Tons de café e creme para passar sofisticação.",
+    arte: "57-skincare-pele",
+    alt: "Arte de skincare com rosto iluminado e título Sua pele merece o melhor",
+  },
+  {
     nicho: "Moda",
     pedido: "Quero mostrar um look completo com o preço de cada peça.",
     resposta: "A modelo de corpo inteiro, o preço ao lado de cada peça e o valor do look todo em destaque.",
@@ -38,27 +59,6 @@ const cenas: Cena[] = [
     resposta: "Um cartão por combo: nome, o que inclui e o preço em destaque. Embaixo, a chamada para agendar.",
     arte: "51-salao-combos",
     alt: "Arte de combos da semana de salão de beleza com preços",
-  },
-  {
-    nicho: "Oficina e construção",
-    pedido: "Fio flexível em promoção: 1,5 mm a 1,92, 2,5 mm a 2,92 e 4 mm a 3,92 o metro. Quero um post pro saldão.",
-    resposta: "Os rolos coloridos de um lado e um cartão amarelo com cada bitola e o preço grande do outro. Embaixo, o WhatsApp para pedir.",
-    arte: "54-construcao-fios",
-    alt: "Arte de saldão de loja de material de construção com preços de fio elétrico por bitola",
-  },
-  {
-    nicho: "Estética",
-    pedido: "Quero um post de harmonização orofacial perguntando quais procedimentos são indispensáveis pro verão. Coloca meu nome em cima.",
-    resposta: "Foto de pele bem de perto como fundo, \"harmonização orofacial\" em letra fina e elegante, a pergunta em caixa alta ao lado e seu nome discreto no topo. Visual de clínica premium.",
-    arte: "56-estetica-harmonizacao",
-    alt: "Arte de harmonização orofacial com foto de rosto em close e título em letra fina",
-  },
-  {
-    nicho: "Skincare",
-    pedido: "Quero um post de skincare dizendo que a pele merece o melhor, com uma frase sobre pele mais jovem e radiante.",
-    resposta: "Rosto iluminado de um lado, \"Merece\" bem grande em letra elegante do outro, a frase curta embaixo e um selo de \"cuidar de si\". Tons de café e creme para passar sofisticação.",
-    arte: "57-skincare-pele",
-    alt: "Arte de skincare com rosto iluminado e título Sua pele merece o melhor",
   },
   {
     nicho: "Barbearia",
@@ -112,11 +112,12 @@ export function SimuladorSection() {
   return (
     <section ref={raiz} id="demonstracao" className={styles.sim} aria-labelledby="simulador">
       <header className={styles.simHead}>
-        <p className={styles.simSelo}><span aria-hidden="true">↓</span> Veja como funciona</p>
-        <h2 id="simulador">Você pede. A arte sai pronta.</h2>
-        <p>No ChatGPT, no Gemini ou na IA que você usa. Escolha o seu negócio e veja:</p>
+        <p className={styles.simSelo}><span aria-hidden="true">↓</span> Como funciona depois de instalar</p>
+        <h2 id="simulador">Você pede. <mark>A arte sai pronta.</mark></h2>
+        <p>Você instala o Criador PNG <mark>uma vez</mark> na sua IA. Depois, é só pedir do seu jeito: ele monta a arte <mark>com o processo de um designer</mark>.</p>
       </header>
 
+      <p className={styles.simEscolha}><span aria-hidden="true">👆</span> Toque no seu nicho e veja a simulação pronta para o seu negócio</p>
       <div className={styles.simNichos} role="tablist" aria-label="Escolha o seu negócio">
         {cenas.map((c, i) => (
           <button key={c.nicho} type="button" role="tab" aria-selected={i === ativo} aria-controls="simulador-conversa" onClick={() => setAtivo(i)}>
@@ -124,6 +125,7 @@ export function SimuladorSection() {
           </button>
         ))}
       </div>
+      <p className={styles.simMais}><span className={styles.simArraste}>Arraste para ver mais nichos →</span> Funciona também para qualquer outro nicho.</p>
 
       <div className={styles.simPalco}>
         <div className={styles.simJanela} id="simulador-conversa" role="tabpanel" aria-live="polite">
@@ -164,7 +166,7 @@ export function SimuladorSection() {
           </li>
         </ol>
       </div>
-      <p className={styles.simNota}>Simulação ilustrativa. As artes são exemplos.</p>
+      <p className={styles.simNota}>Simulação ilustrativa utilizando o Criador PNG. As artes são exemplos.</p>
     </section>
   );
 }

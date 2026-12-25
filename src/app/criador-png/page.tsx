@@ -4,6 +4,7 @@ import Image from "next/image";
 import styles from "./landing.module.css";
 import { LandingMotion } from "./landing-motion";
 import { StickyCta } from "./sticky-cta";
+import { ConversasSection } from "./conversas-section";
 import { DepoimentosSection } from "./depoimentos-section";
 import { SimuladorSection } from "./simulador-section";
 import { depoimentos, depoimentosDeTeste } from "./depoimentos";
@@ -219,6 +220,7 @@ export default async function CriadorPngPage({
           </div>
         </section>
         <DepoimentosSection itens={depoimentos.length ? depoimentos : modoTesteDepoimentos ? depoimentosDeTeste : []} teste={!depoimentos.length && modoTesteDepoimentos} />
+        <ConversasSection />
         <section className={styles.faq} aria-labelledby="duvidas">
           <h2 id="duvidas">Dúvidas frequentes</h2>
           {[

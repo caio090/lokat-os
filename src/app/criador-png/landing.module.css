@@ -617,3 +617,24 @@
 .buyPag li { padding: .3rem .75rem; border: 1px solid var(--rule); border-radius: 999px; background: #fff; font-size: .8rem; font-weight: 700; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .buySeta, .buyForte { animation: none; } }
 @media (max-width: 480px) { .buyForte { font-size: .98rem; padding-inline: 1rem; } .buySeta { font-size: .9rem; } }
+.simHead h2 mark { padding: 0 .1em; background: linear-gradient(transparent 58%, #ffd84d 58%); color: var(--accent); font-weight: 800; }
+.simNota { font-weight: 700; }
+
+/* Escolha do nicho: deixa claro que é clicável */
+.simEscolha { display: flex; align-items: center; justify-content: center; gap: .5rem; max-width: 40rem; margin: 0 auto .8rem; text-align: center; font-weight: 800; font-size: clamp(.95rem, 2.6vw, 1.1rem); color: var(--ink); text-wrap: balance; }
+.simEscolha span { display: inline-block; font-size: 1.4rem; animation: simToque 1.4s ease-in-out infinite; }
+@keyframes simToque { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+.simNichos button { box-shadow: 0 3px 0 #d9c4b6; font-weight: 700; }
+.simNichos button:hover { border-color: var(--accent); color: var(--accent); }
+.simNichos button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 3px 0 #7f1d1d; }
+.simMais { max-width: 60rem; margin: -.8rem auto 1.4rem; text-align: center; font-size: .88rem; font-weight: 600; color: var(--muted); }
+.simArraste { display: none; }
+@media (max-width: 860px) {
+  .simNichos { justify-content: flex-start; padding-inline: .2rem; }
+  .simArraste { display: block; margin-bottom: .15rem; font-weight: 800; color: var(--accent); animation: simLado 1.4s ease-in-out infinite; }
+}
+@keyframes simLado { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .simEscolha span, .simArraste { animation: none; } }
+@media (max-width: 480px) { .simSelo { font-size: .74rem; letter-spacing: .05em; } }
+.simEscolha { display: block; }
+.simEscolha span { margin-right: .3rem; vertical-align: -.1em; }
