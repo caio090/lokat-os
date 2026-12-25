@@ -7,7 +7,6 @@ import { StickyCta } from "./sticky-cta";
 import { ConversasSection } from "./conversas-section";
 import { DepoimentosSection } from "./depoimentos-section";
 import { SimuladorSection } from "./simulador-section";
-import { FluxoSection } from "./fluxo-section";
 import { depoimentos, depoimentosDeTeste } from "./depoimentos";
 
 // Títulos em serifa editorial; texto em Space Grotesk. Carregadas só nesta landing.
@@ -121,6 +120,7 @@ export default async function CriadorPngPage({
           <h2 id="dor" data-motion="reveal">Você pede uma arte para a IA e recebe isso.</h2>
           <div className={styles.dorGrid}>
             <figure className={styles.dorSem}>
+              <span className={`${styles.dorSelo} ${styles.dorSeloSem}`}>✕ Sem o Criador PNG</span>
               <div className={styles.dorChat}>
                 <p className={styles.dorChatTopo} aria-hidden="true"><span><i /><i /></span>ChatGPT <small>›</small></p>
                 <p className={styles.dorPedido}>Faz uma arte pra divulgar meu frango crocante novo.</p>
@@ -130,7 +130,6 @@ export default async function CriadorPngPage({
                 </div>
                 <p className={styles.dorCampo} aria-hidden="true"><em>+</em>Pergunte alguma coisa<b>↑</b></p>
               </div>
-              <figcaption>Sem o Criador PNG</figcaption>
             </figure>
             <figure className={styles.dorCom}>
               <span className={styles.dorSelo}>✓ Com o Criador PNG</span>
@@ -142,44 +141,12 @@ export default async function CriadorPngPage({
           <p>Arte assim <mark>espanta cliente</mark> e faz o seu produto <mark>parecer barato</mark>.</p>
         </section>
         <SimuladorSection />
-        <section className={styles.metodo} aria-labelledby="o-que-e">
-          <header className={styles.metodoHead}>
-            <p className={styles.eyebrow}>Por que a arte sai melhor</p>
-            <h2 id="o-que-e" data-motion="reveal">É como ter um designer <mark>no seu celular.</mark></h2>
-          </header>
-          <FluxoSection />
-          <p className={styles.metodoFecho}><strong>Pague uma vez e use quantas vezes quiser.</strong></p>
-        </section>
-        <aside className={styles.midCta} aria-label="Comprar o Criador PNG">
-          <p><strong>Nunca mais poste arte com cara de amadora.</strong><span>Menos do que se costuma pagar por uma única arte com designer.</span></p>
-          <a className={button} href="#oferta">Quero o Criador PNG</a>
-        </aside>
-        <section className={styles.forYou} aria-labelledby="para-voce">
-          <h2 id="para-voce" data-motion="reveal">O Criador PNG é para você que:</h2>
-          <ul className={styles.niches} aria-label="Exemplos de negócios">
-            {["Salão de beleza", "Unhas", "Estética", "Maquiagem", "Confeitaria", "Moda", "Consultório", "Lanchonete", "Prestador de serviço"].map((n) => <li key={n}>{n}</li>)}
-          </ul>
-          <ul>
-            {[
-              "Trabalha por conta própria e não tem designer",
-              "Já tentou fazer arte com IA e saiu genérica",
-              "Perde tempo demais montando cada post",
-              "Quer que o post passe uma imagem mais profissional",
-              "Posta pelo celular, no Instagram e no WhatsApp",
-            ].map((item) => (
-              <li key={item} data-motion="offer-item">{item}</li>
-            ))}
-          </ul>
-          <div className={styles.evenIf}>
-            <p>Mesmo que você nunca tenha mexido com design.</p>
-          </div>
-        </section>
         <section className={styles.steps} aria-labelledby="passos">
-          <h2 id="passos" data-motion="reveal">3 passos para começar</h2>
+          <h2 id="passos">Como funciona a compra</h2>
           <ol>
-            <li data-motion="offer-item"><b>1</b><h3>Faça o pagamento</h3><p>Pix ou cartão, no checkout seguro da Cakto.</p></li>
-            <li data-motion="offer-item"><b>2</b><h3>Receba o link por e-mail</h3><p>Com o guia ilustrado, o instalador e o checklist.</p></li>
-            <li data-motion="offer-item"><b>3</b><h3>Crie a sua arte</h3><p>Siga o guia na sua IA e revise com o checklist antes de postar.</p></li>
+            <li><b>1</b><p>Pague no Pix ou cartão</p></li>
+            <li><b>2</b><p>Receba tudo no e-mail</p></li>
+            <li><b>3</b><p>Crie a sua primeira arte</p></li>
           </ol>
         </section>
         <section id="oferta" className={styles.offer} aria-labelledby="recebe">
