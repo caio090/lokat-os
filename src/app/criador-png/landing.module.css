@@ -552,3 +552,39 @@
 .ias ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .ias li { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .9rem; border: 1px solid #e3d6cc; border-radius: 999px; background: #fff; font-weight: 700; font-size: .92rem; color: var(--ink); box-shadow: 0 4px 14px -8px rgb(43 28 24 / .35); }
 .ias li span { display: grid; place-items: center; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: #16a34a; color: #fff; font-size: .62rem; }
+
+/* Como funciona: chamada e destaque do padrão */
+.simSelo { display: inline-flex; align-items: center; gap: .5rem; margin: 0 0 .9rem; padding: .5rem 1.1rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: .85rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 10px 24px -10px rgb(185 28 28 / .7); }
+.simSelo span { display: inline-block; animation: simPula 1.2s ease-in-out infinite; }
+@keyframes simPula { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(4px); } }
+.simIaBloco { display: grid; gap: .55rem; animation: simEntra .35s ease-out both; }
+.simIa b { font-weight: 600; }
+.simPadrao { display: inline-block; margin-right: .15rem; padding: .05rem .45rem; border-radius: .35rem; background: #ffd84d; color: #0d0d0d; font-weight: 800; }
+.simSeta { justify-self: start; display: inline-flex; align-items: flex-start; gap: .45rem; margin: 0; padding: .55rem .8rem; border: 2px dashed var(--accent); border-radius: .8rem; background: #fff4f1; color: var(--accent); font-size: .86rem; font-weight: 700; line-height: 1.35; animation: simChama 1.6s ease-in-out .3s 2 both; }
+.simSeta span { font-size: 1.1rem; line-height: 1; animation: simPula 1.2s ease-in-out infinite; }
+@keyframes simChama { 0%, 100% { transform: none; } 50% { transform: scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { .simSelo span, .simSeta, .simSeta span, .simIaBloco { animation: none; } }
+
+/* Sem x com: o "com" escracha */
+.dorGrid { grid-template-columns: .82fr 1.18fr; align-items: center; max-width: 44rem; }
+.dorGrid figure { position: relative; }
+.dorSem { opacity: .8; transform: rotate(-2deg); }
+.dorSem img { filter: saturate(.7) contrast(.95); box-shadow: none !important; }
+.dorCom img { outline: 4px solid #16a34a; outline-offset: 4px; box-shadow: 0 24px 50px -12px rgb(22 101 52 / .45) !important; }
+.dorCom { animation: dorPop 2.4s ease-in-out infinite; }
+@keyframes dorPop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+.dorX, .dorOk { position: absolute; z-index: 2; top: -.7rem; right: -.6rem; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; color: #fff; font-weight: 900; font-size: 1.15rem; box-shadow: 0 6px 16px rgb(0 0 0 / .25); }
+.dorX { background: #6b6b6b; }
+.dorOk { background: #16a34a; width: 2.9rem; height: 2.9rem; font-size: 1.4rem; }
+.dorGrid figcaption { display: grid; gap: .1rem; }
+.dorGrid figcaption small { font-size: .78rem; font-weight: 600; color: var(--muted); }
+.dorCom figcaption { font-size: 1.1rem !important; color: #166534 !important; }
+@media (prefers-reduced-motion: reduce) { .dorCom { animation: none; } }
+
+.dorGrid { align-items: end; }
+.dorFoto { position: relative; }
+.dorPedido { margin: 0 0 .6rem auto; max-width: 92%; padding: .55rem .8rem; border-radius: 1.1rem 1.1rem .3rem 1.1rem; background: #f4f4f4; color: #0d0d0d; font: 600 .82rem/1.35 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: left; }
+.dorSem { transform: none; }
+.dorSem .dorFoto { transform: rotate(-2deg); }
+.dorSem figcaption { color: var(--muted); }
+.dorSelo { display: inline-block; margin-bottom: .7rem; padding: .5rem 1rem; border-radius: 999px; background: #16a34a; color: #fff; font-weight: 800; font-size: clamp(.85rem, 2.6vw, 1.05rem); box-shadow: 0 10px 24px -10px rgb(22 101 52 / .8); }

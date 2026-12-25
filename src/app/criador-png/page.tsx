@@ -105,29 +105,35 @@ export default async function CriadorPngPage({
           </figure>
         </section>
         <section className={styles.dor} aria-labelledby="dor">
-          <p className={styles.eyebrow}>O problema</p>
-          <h2 id="dor" data-motion="reveal">Arte amadora espanta cliente e desvaloriza o seu negócio.</h2>
+          <p className={styles.eyebrow}>Acontece todo dia</p>
+          <h2 id="dor" data-motion="reveal">Você pede uma arte para a IA e recebe isso.</h2>
           <div className={styles.dorGrid}>
-            <figure>
-              <Image src="/criador-png/porque-antes-improviso.webp" alt="Arte poluída de promoção, com muitas fontes, cores, emojis e preço gritando" width={720} height={900} sizes="(min-width: 760px) 300px, 44vw" />
+            <figure className={styles.dorSem}>
+              <p className={styles.dorPedido}>Faz uma arte pra divulgar meu frango crocante novo.</p>
+              <div className={styles.dorFoto}>
+                <span className={styles.dorX} aria-hidden="true">✕</span>
+                <Image src="/criador-png/dor-antes-generica.webp" alt="Arte genérica feita direto na IA, com cores demais, emojis e texto sem hierarquia" width={720} height={900} sizes="(min-width: 760px) 260px, 40vw" />
+              </div>
               <figcaption>Sem o Criador PNG</figcaption>
             </figure>
-            <figure>
-              <Image src="/criador-png/dor-depois-duh.webp" alt="Arte profissional de lanchonete anunciando frango crocante, com foto em destaque e título grande" width={720} height={900} sizes="(min-width: 760px) 300px, 44vw" />
-              <figcaption>Com o Criador PNG</figcaption>
+            <figure className={styles.dorCom}>
+              <span className={styles.dorSelo}>✓ Com o Criador PNG</span>
+              <div className={styles.dorFoto}>
+                <Image src="/criador-png/dor-depois-duh.webp" alt="Arte profissional de lanchonete anunciando frango crocante, com foto em destaque e título grande" width={720} height={900} sizes="(min-width: 760px) 340px, 52vw" />
+              </div>
             </figure>
           </div>
-          <p>Arte feia faz o cliente achar que o seu serviço <mark>também é ruim</mark>, e ele passa direto para o concorrente. Mesmo pedido, outra arte: <mark>a diferença é saber o que pedir.</mark></p>
+          <p>Arte assim <mark>espanta cliente</mark> e faz o seu produto <mark>parecer barato</mark>.</p>
         </section>
         <SimuladorSection />
         <section className={styles.metodo} aria-labelledby="o-que-e">
           <header className={styles.metodoHead}>
-            <p className={styles.eyebrow}>O que você ganha</p>
+            <p className={styles.eyebrow}>Por que a arte sai melhor</p>
             <h2 id="o-que-e" data-motion="reveal">Um designer de bolso para o seu negócio.</h2>
-            <p>Você monta <mark>uma conversa só da sua empresa</mark>, que guarda as suas cores, os seus preços e o seu estilo. Precisou de arte? Abre, pede e posta.</p>
+            <p>O Criador PNG coloca na sua IA <mark>o processo de trabalho de um designer profissional</mark>. Você só pede.</p>
           </header>
           <ol className={styles.metodoLista}>
-            <li data-motion="reveal"><b>1</b><h3>Praticidade</h3><p>Nada de começar do zero: <mark>a conversa já conhece o seu negócio</mark>.</p></li>
+            <li data-motion="reveal"><b>1</b><h3>Praticidade</h3><p><mark>Uma conversa só da sua empresa</mark>, que já conhece as suas cores e os seus preços.</p></li>
             <li data-motion="reveal"><b>2</b><h3>Cara de profissional</h3><p>Título, preço e chamada <mark>no lugar certo</mark>, como um designer faz.</p></li>
             <li data-motion="reveal"><b>3</b><h3>Zero vergonha</h3><p>Checklist para <mark>nunca postar</mark> preço ou texto errado.</p></li>
             <li data-motion="reveal"><b>4</b><h3>Sem limite</h3><p>Use <mark>quantas vezes quiser</mark>, para qualquer arte.</p></li>

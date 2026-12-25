@@ -105,7 +105,7 @@ export function SimuladorSection() {
   return (
     <section ref={raiz} id="demonstracao" className={styles.sim} aria-labelledby="simulador">
       <header className={styles.simHead}>
-        <p className={styles.eyebrow}>Como funciona</p>
+        <p className={styles.simSelo}><span aria-hidden="true">↓</span> Veja como funciona</p>
         <h2 id="simulador">Você pede. A arte sai pronta.</h2>
         <p>No ChatGPT, no Gemini ou na IA que você usa. Escolha o seu negócio e veja:</p>
       </header>
@@ -132,7 +132,12 @@ export function SimuladorSection() {
             {(etapa === 2 || etapa === 4) && (
               <p className={styles.simDigitando} aria-label="Digitando"><i /><i /><i /></p>
             )}
-            {etapa >= 3 && <p className={styles.simIa} key={`r-${ativo}-${rodada}`}>{cena.resposta}</p>}
+            {etapa >= 3 && (
+              <div className={styles.simIaBloco} key={`r-${ativo}-${rodada}`}>
+                <p className={styles.simIa}><strong className={styles.simPadrao}>Usando o padrão Criador PNG:</strong> <b>{cena.resposta}</b></p>
+                <p className={styles.simSeta}><span aria-hidden="true">↑</span> Aqui está a diferença: a IA segue o passo a passo de um designer antes de criar.</p>
+              </div>
+            )}
             {etapa >= 5 && (
               <figure className={styles.simArte} key={`a-${ativo}-${rodada}`}>
                 <Image src={`/criador-png/estilos/${cena.arte}.webp`} alt={cena.alt} width={720} height={900} sizes="(max-width: 640px) 70vw, 300px" />
