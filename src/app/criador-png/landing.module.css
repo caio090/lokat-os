@@ -588,3 +588,32 @@
 .dorSem .dorFoto { transform: rotate(-2deg); }
 .dorSem figcaption { color: var(--muted); }
 .dorSelo { display: inline-block; margin-bottom: .7rem; padding: .5rem 1rem; border-radius: 999px; background: #16a34a; color: #fff; font-weight: 800; font-size: clamp(.85rem, 2.6vw, 1.05rem); box-shadow: 0 10px 24px -10px rgb(22 101 52 / .8); }
+
+.dorChat { display: grid; gap: .5rem; padding: .6rem; border: 1px solid #e5e5e5; border-radius: 1.1rem; background: #fff; box-shadow: 0 14px 30px -18px rgb(0 0 0 / .35); font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: left; }
+.dorChatTopo { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .82rem; font-weight: 600; color: #0d0d0d; }
+.dorChatTopo span { display: grid; gap: .18rem; width: .8rem; }
+.dorChatTopo i { display: block; height: 2px; border-radius: 2px; background: #0d0d0d; }
+.dorChatTopo i:last-child { width: 70%; }
+.dorChatTopo small { color: #8f8f8f; }
+.dorChat .dorPedido { margin: 0 0 0 auto; }
+.dorChat .dorFoto { transform: none; }
+.dorChat img { border-radius: .7rem !important; }
+.dorCampo { display: flex; align-items: center; gap: .4rem; margin: 0; padding: .3rem .3rem .3rem .6rem; border: 1px solid #e5e5e5; border-radius: 999px; color: #8f8f8f; font-size: .7rem; }
+.dorCampo em { font-style: normal; color: #0d0d0d; }
+.dorCampo b { margin-left: auto; display: grid; place-items: center; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #0d0d0d; color: #fff; font-size: .65rem; }
+
+/* Checkout chamativo */
+.offer { background: radial-gradient(120% 80% at 50% 0%, #4a0d0d 0%, #1f0f0c 60%); color: #fff6ec; }
+.offerHead h2 { color: #fff; }
+.offerTag { display: inline-block; margin-bottom: .8rem; padding: .4rem .9rem; border-radius: 999px; background: #16a34a; color: #fff; font-size: .78rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.offerSub { margin-top: .7rem; color: #f3d9cc; }
+.receipt { color: var(--ink); border: 3px solid #facc15; box-shadow: 0 0 0 6px rgb(250 204 21 / .18), 0 30px 70px -20px rgb(0 0 0 / .6); }
+.price { color: #b91c1c; }
+.buySeta { margin: 0; text-align: center; font-weight: 800; color: #b91c1c; animation: simPula 1.2s ease-in-out infinite; }
+.buyForte { min-height: 4rem; background: #16a34a !important; font-size: 1.15rem; font-weight: 900; text-transform: uppercase; letter-spacing: .02em; box-shadow: 0 14px 30px -10px rgb(22 163 74 / .8); animation: buyPulso 1.8s ease-in-out infinite; }
+.buyForte:hover { background: #15803d !important; }
+@keyframes buyPulso { 0%, 100% { transform: scale(1); box-shadow: 0 14px 30px -10px rgb(22 163 74 / .8), 0 0 0 0 rgb(22 163 74 / .5); } 50% { transform: scale(1.03); box-shadow: 0 14px 30px -10px rgb(22 163 74 / .8), 0 0 0 12px rgb(22 163 74 / 0); } }
+.buyPag { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.buyPag li { padding: .3rem .75rem; border: 1px solid var(--rule); border-radius: 999px; background: #fff; font-size: .8rem; font-weight: 700; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .buySeta, .buyForte { animation: none; } }
+@media (max-width: 480px) { .buyForte { font-size: .98rem; padding-inline: 1rem; } .buySeta { font-size: .9rem; } }

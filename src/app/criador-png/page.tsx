@@ -109,10 +109,14 @@ export default async function CriadorPngPage({
           <h2 id="dor" data-motion="reveal">Você pede uma arte para a IA e recebe isso.</h2>
           <div className={styles.dorGrid}>
             <figure className={styles.dorSem}>
-              <p className={styles.dorPedido}>Faz uma arte pra divulgar meu frango crocante novo.</p>
-              <div className={styles.dorFoto}>
-                <span className={styles.dorX} aria-hidden="true">✕</span>
-                <Image src="/criador-png/dor-antes-generica.webp" alt="Arte genérica feita direto na IA, com cores demais, emojis e texto sem hierarquia" width={720} height={900} sizes="(min-width: 760px) 260px, 40vw" />
+              <div className={styles.dorChat}>
+                <p className={styles.dorChatTopo} aria-hidden="true"><span><i /><i /></span>ChatGPT <small>›</small></p>
+                <p className={styles.dorPedido}>Faz uma arte pra divulgar meu frango crocante novo.</p>
+                <div className={styles.dorFoto}>
+                  <span className={styles.dorX} aria-hidden="true">✕</span>
+                  <Image src="/criador-png/dor-antes-generica.webp" alt="Arte genérica feita direto na IA, com cores demais, emojis e texto sem hierarquia" width={720} height={900} sizes="(min-width: 760px) 240px, 38vw" />
+                </div>
+                <p className={styles.dorCampo} aria-hidden="true"><em>+</em>Pergunte alguma coisa<b>↑</b></p>
               </div>
               <figcaption>Sem o Criador PNG</figcaption>
             </figure>
@@ -174,8 +178,9 @@ export default async function CriadorPngPage({
         </section>
         <section id="oferta" className={styles.offer} aria-labelledby="recebe">
           <header className={styles.offerHead}>
-            <p className={styles.eyebrow}>Acesse o Criador PNG</p>
-            <h2 id="recebe">O que você recebe</h2>
+            <p className={styles.offerTag}>Acesso imediato</p>
+            <h2 id="recebe">Comece hoje a postar arte de designer</h2>
+            <p className={styles.offerSub}>Tudo o que você recebe, por um pagamento único:</p>
           </header>
           <div className={styles.receipt}>
             <ol className={styles.deliverables}>
@@ -202,7 +207,9 @@ export default async function CriadorPngPage({
                 <span className={styles.totalLabel}>Total<small>Pagamento único</small></span>
                 <p className={styles.price}><small>R$</small>20,89</p>
               </div>
-              <a className={`${button} ${styles.buy}`} href={checkout.href}>Ir para o checkout</a>
+              <p className={styles.buySeta} aria-hidden="true">↓ Clique e receba na hora no seu e-mail</p>
+              <a className={`${button} ${styles.buy} ${styles.buyForte}`} href={checkout.href}>Quero meu Criador PNG →</a>
+              <ul className={styles.buyPag}><li>Pix</li><li>Cartão</li><li>🔒 Compra segura</li></ul>
               <div className={styles.seal}>
                 <span className={styles.sealBadge} aria-hidden="true"><b>7</b>dias</span>
                 <p><strong>Garantia de 7 dias</strong>Se não for para você, peça o reembolso em até 7 dias após a compra.</p>

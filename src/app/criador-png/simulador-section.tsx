@@ -48,10 +48,17 @@ const cenas: Cena[] = [
   },
   {
     nicho: "Estética",
-    pedido: "Quero divulgar meu pacote de 4 sessões de limpeza de pele. Avulsa sai 170, no pacote fica 520.",
-    resposta: "Vou usar a foto do atendimento em cima, o número de sessões em destaque e mostrar quanto sai cada sessão no pacote.",
-    arte: "52-estetica-pacote",
-    alt: "Arte de pacote de quatro sessões de limpeza de pele por 520",
+    pedido: "Quero um post de harmonização orofacial perguntando quais procedimentos são indispensáveis pro verão. Coloca meu nome em cima.",
+    resposta: "Foto de pele bem de perto como fundo, \"harmonização orofacial\" em letra fina e elegante, a pergunta em caixa alta ao lado e seu nome discreto no topo. Visual de clínica premium.",
+    arte: "56-estetica-harmonizacao",
+    alt: "Arte de harmonização orofacial com foto de rosto em close e título em letra fina",
+  },
+  {
+    nicho: "Skincare",
+    pedido: "Quero um post de skincare dizendo que a pele merece o melhor, com uma frase sobre pele mais jovem e radiante.",
+    resposta: "Rosto iluminado de um lado, \"Merece\" bem grande em letra elegante do outro, a frase curta embaixo e um selo de \"cuidar de si\". Tons de café e creme para passar sofisticação.",
+    arte: "57-skincare-pele",
+    alt: "Arte de skincare com rosto iluminado e título Sua pele merece o melhor",
   },
   {
     nicho: "Barbearia",

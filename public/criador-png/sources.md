@@ -43,3 +43,5 @@ Artes 47–52 (tabela de manicure, agenda e tabela de barbearia, encomendas de c
 - estilos/53-delivery-duh-combo.webp: arte da Lokat para o cliente Duh Lanches (25/12/2026), aba Delivery do simulador.
 - estilos/54-construcao-fios.webp: arte da Lokat para cliente de material de construção (25/12/2026), aba Oficina e construção do simulador.
 - estilos/55-manicure-esmaltacao-gel.webp: arte da Lokat para a cliente Damila Ribeiro (25/12/2026), aba Manicure do simulador.
+- estilos/56-estetica-harmonizacao.webp: arte da Lokat para cliente de harmonização orofacial (25/12/2026), aba Estética do simulador.
+- estilos/57-skincare-pele.webp: arte da Lokat para cliente de skincare (25/12/2026), aba Skincare do simulador.
