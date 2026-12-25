@@ -10,19 +10,20 @@ type Cena = { nicho: string; pedido: string; anexo?: string; resposta: string; a
 
 const cenas: Cena[] = [
   {
+    nicho: "Delivery",
+    pedido: "Quero divulgar o combo de dois burgers artesanais com maionese temperada. Tenho a foto da tábua.",
+    anexo: "foto-combo.jpg",
+    resposta: "Sua foto como protagonista, o nome do combo em letra grande e setas apontando o que tem de especial. Dá fome só de olhar.",
+    arte: "53-delivery-duh-combo",
+    alt: "Arte de combo com dois hambúrgueres artesanais e maionese temperada numa tábua",
+  },
+  {
     nicho: "Manicure",
     pedido: "Faz uma tabela com os preços do meu alongamento em gel, com a minha foto, pra fixar no perfil.",
     anexo: "minha-foto.jpg",
     resposta: "Sua foto de um lado e um cartão com cada serviço e o preço em destaque do outro. Fica fácil de ler no celular.",
     arte: "47-manicure-tabela",
     alt: "Arte de tabela de preços de alongamento em gel com a foto da profissional",
-  },
-  {
-    nicho: "Delivery",
-    pedido: "Quero divulgar o combo de pizza grande com refri de hoje e receber pedido pelo WhatsApp.",
-    resposta: "COMBO bem grande, a pizza como destaque e o preço num selo amarelo. A chamada leva direto para o WhatsApp.",
-    arte: "28-delivery-pizza",
-    alt: "Arte de combo de pizza grande com refrigerante para delivery",
   },
   {
     nicho: "Moda",
