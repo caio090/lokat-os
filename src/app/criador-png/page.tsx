@@ -113,7 +113,7 @@ export default async function CriadorPngPage({
               <figcaption>Sem o Criador PNG</figcaption>
             </figure>
             <figure>
-              <Image src="/criador-png/estilos/30-delivery-burger.webp" alt="Arte organizada de combo com dois hambúrgueres e batata, preço em destaque e chamada para o WhatsApp" width={720} height={900} sizes="(min-width: 760px) 300px, 44vw" />
+              <Image src="/criador-png/dor-depois-duh.webp" alt="Arte profissional de lanchonete anunciando frango crocante, com foto em destaque e título grande" width={720} height={900} sizes="(min-width: 760px) 300px, 44vw" />
               <figcaption>Com o Criador PNG</figcaption>
             </figure>
           </div>
