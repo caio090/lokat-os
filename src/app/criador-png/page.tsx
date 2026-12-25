@@ -118,7 +118,7 @@ export default async function CriadorPngPage({
             <li data-motion="reveal">
               <div className={styles.igPost}>
                 <div className={styles.igTopo}><span className={styles.igAvatar} aria-hidden="true" /><b>seu.negocio</b><span aria-hidden="true">•••</span></div>
-                <Image src="/criador-png/estilos/43-manicure-tabela-retrato.webp" alt="Exemplo de post com tabela de preços de manicure" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
+                <Image src="/criador-png/estilos/47-manicure-tabela.webp" alt="Exemplo de post com tabela de preços de manicure" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
                 <div className={styles.igAcoes} aria-hidden="true"><span>♡</span><span>◯</span><span>➤</span><span className={styles.igSalvar}>⌑</span></div>
               </div>
               <span className={styles.vendeNum}>1</span>
@@ -129,7 +129,7 @@ export default async function CriadorPngPage({
             <li data-motion="reveal">
               <div className={styles.igPost}>
                 <div className={styles.igTopo}><span className={styles.igAvatar} aria-hidden="true" /><b>seu.negocio</b><span aria-hidden="true">•••</span></div>
-                <Image src="/criador-png/estilos/27-barbearia-agenda.webp" alt="Exemplo de post de agenda aberta para barbearia" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
+                <Image src="/criador-png/estilos/48-barbearia-agenda.webp" alt="Exemplo de post de agenda aberta para barbearia" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
                 <div className={styles.igAcoes} aria-hidden="true"><span>♡</span><span>◯</span><span>➤</span><span className={styles.igSalvar}>⌑</span></div>
               </div>
               <span className={styles.vendeNum}>2</span>
@@ -140,7 +140,7 @@ export default async function CriadorPngPage({
             <li data-motion="reveal">
               <div className={styles.igPost}>
                 <div className={styles.igTopo}><span className={styles.igAvatar} aria-hidden="true" /><b>seu.negocio</b><span aria-hidden="true">•••</span></div>
-                <Image src="/criador-png/estilos/24-salao-combos.webp" alt="Exemplo de post de combos da semana para salão de beleza" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
+                <Image src="/criador-png/estilos/51-salao-combos.webp" alt="Exemplo de post de combos da semana para salão de beleza" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
                 <div className={styles.igAcoes} aria-hidden="true"><span>♡</span><span>◯</span><span>➤</span><span className={styles.igSalvar}>⌑</span></div>
               </div>
               <span className={styles.vendeNum}>3</span>

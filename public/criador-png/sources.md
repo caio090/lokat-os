@@ -36,4 +36,6 @@ Os recortes `detalhe-*.webp` saíram da faixa (baixa resolução) e ficam na pas
 
 ## Estilos por nicho
 
-`estilos/*.webp` (720 × 900; arquivos 01–46, exceto 21 e 39, que foram descartados) foram geradas pela Lokat com IA (ElevenLabs, modelo gpt-image-2) em 24/12/2026, a partir das regras de estilo do estudo interno de referências. Negócios fictícios, sem nome, marca ou rosto de pessoa real. Nenhuma imagem de terceiros foi usada.
+`estilos/*.webp` (720 × 900; arquivos 01–52; alguns números foram descartados ou substituídos) foram geradas pela Lokat com IA (ElevenLabs, modelo gpt-image-2) em 24/12/2026, a partir das regras de estilo do estudo interno de referências. Negócios fictícios, sem nome, marca ou rosto de pessoa real. Nenhuma imagem de terceiros foi usada.
+
+Artes 47–52 (tabela de manicure, agenda e tabela de barbearia, encomendas de confeitaria, combos de salão e pacote de estética), 24/12/2026: a foto foi gerada por IA sem nenhum texto (ElevenLabs, gpt-image-2) e toda a tipografia, preços e chamadas foram compostos em HTML pela Lokat e renderizados em PNG 1080 × 1350 (padrão LKT). Negócios e pessoas fictícios, sem nome, marca ou @.

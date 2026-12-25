@@ -424,12 +424,12 @@
 .vendeLista .igPost img { border-radius: 0; }
 .igAcoes { display: flex; gap: .9rem; padding: .5rem .8rem .6rem; font-size: 1.15rem; line-height: 1; color: #262626; }
 .igSalvar { margin-left: auto; }
-.vendeNum { top: 3.4rem; }
+.vendeNum { top: -.9rem; left: -.6rem; z-index: 2; }
 
 /* 3 posts no celular: carrossel com arraste, um card por vez, leitura curta */
 .vendeDica { display: none; }
 @media (max-width: 640px) {
-  .vendeLista { display: flex; gap: .9rem; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -1.25rem 1rem; padding: .2rem 1.25rem 1rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .vendeLista { display: flex; gap: .9rem; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -1.25rem 1rem; padding: 1.2rem 1.25rem 1rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   .vendeLista::-webkit-scrollbar { display: none; }
   .vendeLista li { flex: 0 0 82%; scroll-snap-align: center; }
   .vendeLista h3 { font-size: 1.35rem; margin-top: .8rem; }

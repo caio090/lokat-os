@@ -16,7 +16,7 @@ const nichos: Nicho[] = [
     dor: "Procedimento caro assusta. Pacote em sessões com o valor total mostra que cabe no bolso.",
     estilos: [
       { img: "17-estetica-peeling-day", tag: "Promoção", nome: "Dia do procedimento", como: "Close da pele, nome do procedimento + Day e uma frase em tarja.", serve: "Campanha com data e vagas limitadas." },
-      { img: "41-estetica-pacote", tag: "Preço", nome: "Pacote em sessões", como: "Foto do atendimento e um cartão com o que inclui e o preço do pacote.", serve: "Vender pacote fechado em vez de sessão avulsa." },
+      { img: "52-estetica-pacote", tag: "Preço", nome: "Pacote em sessões", como: "Foto do atendimento, o que inclui e quanto sai cada sessão no pacote.", serve: "Vender pacote fechado em vez de sessão avulsa." },
       { img: "08-estetica-autoridade", nome: "Autoridade", como: "Você atendendo, título grande atrás da cena.", serve: "Explicar um procedimento e passar confiança." },
       { img: "09-estetica-lista", nome: "Lista com número", como: "Seu retrato, número grande dourado e frase em duas linhas.", serve: "Capa de carrossel com dicas." },
       { img: "18-estetica-maos-verde", nome: "Verde e creme", como: "Duas cores fixas, serifa clássica e a foto como protagonista.", serve: "Clínica com visual sofisticado." },
@@ -35,7 +35,7 @@ const nichos: Nicho[] = [
     nicho: "Manicure",
     dor: "Cliente pergunta preço no direct e some? Tabela no feed responde antes e já leva para o agendamento.",
     estilos: [
-      { img: "43-manicure-tabela-retrato", tag: "Preço", nome: "Tabela com a sua foto", como: "Você na foto, ao lado de um cartão com cada serviço e o preço em destaque.", serve: "Fixar no perfil e mandar quando perguntarem valor." },
+      { img: "47-manicure-tabela", tag: "Preço", nome: "Tabela com a sua foto", como: "Você na foto e um cartão vinho com cada serviço e o preço em pílula.", serve: "Fixar no perfil e mandar quando perguntarem valor." },
       { img: "36-manicure-agenda", tag: "Agenda", nome: "Agenda aberta", como: "Mãos prontas, título delicado e os dias da semana com o que já lotou.", serve: "Encher os horários vagos da semana." },
       { img: "37-manicure-tabela", tag: "Preço", nome: "Tabela rosa", como: "Fundo rosa, serviços em lista e o valor em negrito do lado.", serve: "Tabela simples para stories e destaques." },
       { img: "02-unhas-rosa", tag: "Agenda", nome: "Rosa elegante", como: "Fundo rosa claro, letra fina e um detalhe em cursiva.", serve: "Abrir agenda do mês." },
@@ -47,15 +47,15 @@ const nichos: Nicho[] = [
     nicho: "Barbearia",
     dor: "Cadeira vazia no meio da semana? Agenda aberta e tabela no feed trazem o cliente de volta.",
     estilos: [
-      { img: "27-barbearia-agenda", tag: "Agenda", nome: "Agenda aberta", como: "Cadeira vazia, título enorme e os dias da semana com o que lotou.", serve: "Encher os horários vagos." },
-      { img: "45-barbearia-tabela", tag: "Preço", nome: "Tabela de cortes", como: "Foto do corte, tons de café e a tabela com cada serviço e o preço alinhado.", serve: "Fixar no perfil e mandar quando perguntarem valor." },
+      { img: "48-barbearia-agenda", tag: "Agenda", nome: "Agenda aberta", como: "Cadeira vazia, ABERTA em dourado e os dias da semana com o que já lotou.", serve: "Encher os horários vagos." },
+      { img: "49-barbearia-tabela", tag: "Preço", nome: "Tabela de cortes", como: "Foto do corte em cima e a lista de serviços com o preço em dourado.", serve: "Fixar no perfil e mandar quando perguntarem valor." },
     ],
   },
   {
     nicho: "Confeitaria",
     dor: "Encomenda chega em cima da hora? Post de encomendas com preço e prazo organiza a sua semana.",
     estilos: [
-      { img: "46-confeitaria-encomendas", tag: "Preço", nome: "Encomendas abertas", como: "Bolo e fundo na mesma cor, palavra gigante atrás e os tamanhos com preço.", serve: "Organizar pedidos e responder valor de uma vez." },
+      { img: "50-confeitaria-encomendas", tag: "Preço", nome: "Encomendas abertas", como: "Bolo e fundo na mesma cor, os três tamanhos com preço e o prazo para pedir.", serve: "Organizar pedidos e responder valor de uma vez." },
       { img: "04-confeitaria-tom", nome: "Tom sobre tom", como: "Fundo e produto na mesma cor, palavra gigante atrás do doce.", serve: "Valorizar um produto e passar ideia de qualidade." },
       { img: "03-confeitaria-pop", tag: "Promoção", nome: "Pop colorido", como: "Cores fortes, formas geométricas e o doce grande no centro.", serve: "Promoção, lançamento de sabor e cardápio da semana." },
     ],
@@ -64,7 +64,7 @@ const nichos: Nicho[] = [
     nicho: "Salão de beleza",
     dor: "Semana fraca no salão? Combo com preço fechado faz a cliente decidir mais rápido.",
     estilos: [
-      { img: "24-salao-combos", tag: "Combo", nome: "Combos da semana", como: "Dois cartões com o nome do combo, o que inclui e o preço em destaque.", serve: "O post mais usado: pacotes e combos com preço." },
+      { img: "51-salao-combos", tag: "Combo", nome: "Combos da semana", como: "Cartões com o nome do combo, o que inclui e o preço em pílula.", serve: "O post mais usado: pacotes e combos com preço." },
       { img: "06-salao-pacotes", tag: "Preço", nome: "Pacotes dourados", como: "Foto em cima e os pacotes com preço em cartões embaixo.", serve: "Mostrar preço de pacotes e chamar para agendar." },
       { img: "05-salao-pergunta", nome: "Pergunta que prende", como: "Foto do cabelo, uma pergunta curta e letra branca por cima.", serve: "Post de conteúdo que faz a cliente se identificar." },
     ],
