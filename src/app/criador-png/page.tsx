@@ -83,7 +83,7 @@ export default async function CriadorPngPage({
             <div className={styles.ias} data-motion="hero-fade" aria-label="Compatível com as IAs mais usadas">
               <p>Funciona nas IAs que você já usa</p>
               <ul>
-                {["ChatGPT", "Gemini", "Grok", "Copilot", "Meta AI"].map((ia) => <li key={ia}><span aria-hidden="true">✓</span>{ia}</li>)}
+                {["ChatGPT", "Gemini", "Claude", "Grok", "Copilot", "Meta AI"].map((ia) => <li key={ia}><span aria-hidden="true">✓</span>{ia}</li>)}
               </ul>
             </div>
             <ul className={styles.trust} data-motion="hero-fade">
@@ -211,7 +211,7 @@ export default async function CriadorPngPage({
           {[
             ["O que é o Criador PNG?", "Um passo a passo com textos prontos para você criar as artes do seu negócio com IA, com cara de profissional."],
             ["É só um prompt?", "Não. São textos prontos, um guia ilustrado que mostra como pedir e ajustar cada arte e um checklist para revisar antes de postar. Você instala uma vez e usa para qualquer arte."],
-            ["Preciso usar o ChatGPT?", "Não precisa ser o ChatGPT. Os textos funcionam em IAs que criam imagem, como ChatGPT, Gemini, Grok, Copilot e Meta AI. O acesso à IA é separado do acesso aos materiais."],
+            ["Preciso usar o ChatGPT?", "Não precisa ser o ChatGPT. Os textos funcionam nas IAs mais usadas, como ChatGPT, Gemini, Claude, Grok, Copilot e Meta AI. O acesso à IA é separado do acesso aos materiais."],
             ["Recebo artes prontas?", "Não. Você recebe materiais para criar as suas próprias artes com IA: o guia, os prompts e o checklist. As peças mostradas nesta página são exemplos de divulgação."],
             ["Posso criar quantas artes quiser?", "Sim. O guia e os prompts ficam com você e podem ser usados quantas vezes quiser, para qualquer tipo de negócio. O que pode limitar é o seu plano do ChatGPT: a versão gratuita tem um limite diário de imagens."],
             ["Em que formato vêm os materiais?", "O guia ilustrado e o checklist de revisão são arquivos PDF. Os prompts são textos para copiar e colar na IA que você usa."],
