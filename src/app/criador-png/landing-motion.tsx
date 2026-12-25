@@ -47,23 +47,23 @@ export function LandingMotion({ className, children }: { className: string; chil
               // Estado inicial: só a foto crua. O estado final (sem JS) é a arte pronta.
               gsap.set(steps, { opacity: 0.28 });
               gsap.set(bg, { opacity: 0 });
-              gsap.set(media, { scale: 1.14, filter: "blur(10px) saturate(0.15)" });
+              gsap.set(media, { scale: 1.12, opacity: 0.45 });
               gsap.set(caption, { opacity: 0, y: 28 });
               gsap.set(headline, { scale: 0.86 });
               gsap.set(cta, { opacity: 0, y: 14, scale: 0.92 });
               const tl = gsap.timeline({
                 defaults: { ease: "none" },
-                scrollTrigger: { trigger: demo, start: "top top", end: "+=1900", scrub: 0.6, pin: true, anticipatePin: 1 },
+                scrollTrigger: { trigger: demo, start: "top top", end: "+=1300", scrub: true, pin: true, anticipatePin: 1, invalidateOnRefresh: true },
               });
               // 1. Briefing: a foto aparece crua.
               tl.to(steps[0], { opacity: 1, duration: 1 })
                 // 2. Contexto: a foto entra em foco.
                 .to(steps[1], { opacity: 1, duration: 1 })
-                .to(media, { scale: 1.04, filter: "blur(0px) saturate(0.7)", duration: 1 }, "<")
+                .to(media, { scale: 1.05, opacity: 0.8, duration: 1 }, "<")
                 // 3. Direção visual: fundo vermelho, foto em cor e nome em destaque.
                 .to(steps[2], { opacity: 1, duration: 1 })
                 .to(bg, { opacity: 1, duration: 1 }, "<")
-                .to(media, { scale: 1, filter: "blur(0px) saturate(1.05)", duration: 1 }, "<")
+                .to(media, { scale: 1, opacity: 1, duration: 1 }, "<")
                 .to(caption, { opacity: 1, y: 0, duration: 1 }, "<")
                 // 4. Refinamento: o nome cresce e a chamada de pedido aparece.
                 .to(steps[3], { opacity: 1, duration: 1 })

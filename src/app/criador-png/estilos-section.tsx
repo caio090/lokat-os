@@ -12,6 +12,26 @@ type Nicho = { nicho: string; dor: string; estilos: Estilo[] };
 
 const nichos: Nicho[] = [
   {
+    nicho: "Estética",
+    dor: "Procedimento caro assusta. Pacote em sessões com o valor total mostra que cabe no bolso.",
+    estilos: [
+      { img: "17-estetica-peeling-day", tag: "Promoção", nome: "Dia do procedimento", como: "Close da pele, nome do procedimento + Day e uma frase em tarja.", serve: "Campanha com data e vagas limitadas." },
+      { img: "41-estetica-pacote", tag: "Preço", nome: "Pacote em sessões", como: "Foto do atendimento e um cartão com o que inclui e o preço do pacote.", serve: "Vender pacote fechado em vez de sessão avulsa." },
+      { img: "08-estetica-autoridade", nome: "Autoridade", como: "Você atendendo, título grande atrás da cena.", serve: "Explicar um procedimento e passar confiança." },
+      { img: "09-estetica-lista", nome: "Lista com número", como: "Seu retrato, número grande dourado e frase em duas linhas.", serve: "Capa de carrossel com dicas." },
+      { img: "18-estetica-maos-verde", nome: "Verde e creme", como: "Duas cores fixas, serifa clássica e a foto como protagonista.", serve: "Clínica com visual sofisticado." },
+    ],
+  },
+  {
+    nicho: "Oficina e motos",
+    dor: "Cliente só aparece quando quebra? Preço de revisão no feed faz ele vir antes.",
+    estilos: [
+      { img: "31-oficina-troca-oleo", tag: "Preço", nome: "Troca de óleo", como: "Produto recortado, quadriculado de corrida e preço em tarja vermelha.", serve: "Serviço rápido com preço fechado." },
+      { img: "32-oficina-revisao", tag: "Preço", nome: "Revisão completa", como: "Foto do mecânico, o que inclui e o preço com parcelamento.", serve: "Pacote de revisão e férias." },
+      { img: "19-oficina-corrente", nome: "Peça em destaque", como: "Peça recortada, nome gigante atrás e quadriculado de corrida.", serve: "Troca de peças e lembretes." },
+    ],
+  },
+  {
     nicho: "Manicure",
     dor: "Cliente pergunta preço no direct e some? Tabela no feed responde antes e já leva para o agendamento.",
     estilos: [
@@ -24,58 +44,29 @@ const nichos: Nicho[] = [
     ],
   },
   {
-    nicho: "Salão de beleza",
-    dor: "Semana fraca no salão? Combo com preço fechado faz a cliente decidir mais rápido.",
+    nicho: "Barbearia",
+    dor: "Cadeira vazia no meio da semana? Agenda aberta e tabela no feed trazem o cliente de volta.",
     estilos: [
-      { img: "24-salao-combos", tag: "Combo", nome: "Combos da semana", como: "Dois cartões com o nome do combo, o que inclui e o preço em destaque.", serve: "O post mais usado: pacotes e combos com preço." },
-      { img: "06-salao-pacotes", tag: "Preço", nome: "Pacotes dourados", como: "Foto em cima e os pacotes com preço em cartões embaixo.", serve: "Mostrar preço de pacotes e chamar para agendar." },
-      { img: "05-salao-pergunta", nome: "Pergunta que prende", como: "Foto do cabelo, uma pergunta curta e letra branca por cima.", serve: "Post de conteúdo que faz a cliente se identificar." },
-    ],
-  },
-  {
-    nicho: "Trancista",
-    dor: "Trança toma o dia inteiro: cada horário vago é dinheiro perdido. Agenda aberta e tabela fecham a semana.",
-    estilos: [
-      { img: "42-trancista-agenda", tag: "Agenda", nome: "Agenda aberta premium", como: "Seu retrato, preto e prata, e o ABERTA enorme embaixo.", serve: "Abrir agenda com cara de estúdio caro." },
-      { img: "44-trancista-tabela", tag: "Preço", nome: "Tabela preto e dourado", como: "Foto das tranças prontas e a lista de estilos com preço.", serve: "Responder valor sem precisar digitar toda vez." },
-    ],
-  },
-  {
-    nicho: "Estética",
-    dor: "Procedimento caro assusta. Pacote em sessões com o valor total mostra que cabe no bolso.",
-    estilos: [
-      { img: "41-estetica-pacote", tag: "Preço", nome: "Pacote em sessões", como: "Foto do atendimento e um cartão com o que inclui e o preço do pacote.", serve: "Vender pacote fechado em vez de sessão avulsa." },
-      { img: "17-estetica-peeling-day", tag: "Promoção", nome: "Dia do procedimento", como: "Close da pele, nome do procedimento + Day e uma frase em tarja.", serve: "Campanha com data e vagas limitadas." },
-      { img: "08-estetica-autoridade", nome: "Autoridade", como: "Você atendendo, título grande atrás da cena.", serve: "Explicar um procedimento e passar confiança." },
-      { img: "09-estetica-lista", nome: "Lista com número", como: "Seu retrato, número grande dourado e frase em duas linhas.", serve: "Capa de carrossel com dicas." },
-      { img: "18-estetica-maos-verde", nome: "Verde e creme", como: "Duas cores fixas, serifa clássica e a foto como protagonista.", serve: "Clínica com visual sofisticado." },
-    ],
-  },
-  {
-    nicho: "Maquiagem e cosméticos",
-    dor: "Produto parado na prateleira? Kit com preço fechado vira presente fácil de comprar.",
-    estilos: [
-      { img: "40-maquiagem-kit", tag: "Combo", nome: "Kit presente", como: "Produtos juntos, preço em selo e o que vem no kit escrito embaixo.", serve: "Datas comemorativas e ticket maior." },
-      { img: "07-maquiagem-gloss", nome: "Produto na palavra", como: "Uma cor só, palavra enorme e o produto passando por cima das letras.", serve: "Lançamento de produto e vitrine da loja." },
+      { img: "27-barbearia-agenda", tag: "Agenda", nome: "Agenda aberta", como: "Cadeira vazia, título enorme e os dias da semana com o que lotou.", serve: "Encher os horários vagos." },
+      { img: "45-barbearia-tabela", tag: "Preço", nome: "Tabela de cortes", como: "Foto do corte, tons de café e a tabela com cada serviço e o preço alinhado.", serve: "Fixar no perfil e mandar quando perguntarem valor." },
     ],
   },
   {
     nicho: "Confeitaria",
     dor: "Encomenda chega em cima da hora? Post de encomendas com preço e prazo organiza a sua semana.",
     estilos: [
-      { img: "38-confeitaria-encomendas", tag: "Preço", nome: "Encomendas abertas", como: "Bolo em destaque, tabela de tamanhos com preço e o prazo para pedir.", serve: "Organizar pedidos e responder valor de uma vez." },
-      { img: "03-confeitaria-pop", tag: "Promoção", nome: "Pop colorido", como: "Cores fortes, formas geométricas e o doce grande no centro.", serve: "Promoção, lançamento de sabor e cardápio da semana." },
+      { img: "46-confeitaria-encomendas", tag: "Preço", nome: "Encomendas abertas", como: "Bolo e fundo na mesma cor, palavra gigante atrás e os tamanhos com preço.", serve: "Organizar pedidos e responder valor de uma vez." },
       { img: "04-confeitaria-tom", nome: "Tom sobre tom", como: "Fundo e produto na mesma cor, palavra gigante atrás do doce.", serve: "Valorizar um produto e passar ideia de qualidade." },
+      { img: "03-confeitaria-pop", tag: "Promoção", nome: "Pop colorido", como: "Cores fortes, formas geométricas e o doce grande no centro.", serve: "Promoção, lançamento de sabor e cardápio da semana." },
     ],
   },
   {
-    nicho: "Moda",
-    dor: "Seguidora curte o look e não pergunta? Preço na peça tira a dúvida e manda direto para o WhatsApp.",
+    nicho: "Salão de beleza",
+    dor: "Semana fraca no salão? Combo com preço fechado faz a cliente decidir mais rápido.",
     estilos: [
-      { img: "34-moda-look-completo", tag: "Preço", nome: "Look completo", como: "Modelo com o preço de cada peça e o valor do look todo em destaque.", serve: "Vender o conjunto, não só uma peça." },
-      { img: "33-moda-novidades", tag: "Preço", nome: "Chegou novidade", como: "Peças em flat lay com etiqueta de preço do lado de cada uma.", serve: "Reposição e peças novas da semana." },
-      { img: "15-moda-promocao", tag: "Promoção", nome: "Liquidação", como: "Peças dobradas no centro, fundo de cor forte e desconto bem grande.", serve: "Promoção de fim de semana e queima de estoque." },
-      { img: "14-moda-colecao", nome: "Nova coleção", como: "Modelo de corpo inteiro, fundo liso e título com letra de revista.", serve: "Lançar coleção e mostrar looks." },
+      { img: "24-salao-combos", tag: "Combo", nome: "Combos da semana", como: "Dois cartões com o nome do combo, o que inclui e o preço em destaque.", serve: "O post mais usado: pacotes e combos com preço." },
+      { img: "06-salao-pacotes", tag: "Preço", nome: "Pacotes dourados", como: "Foto em cima e os pacotes com preço em cartões embaixo.", serve: "Mostrar preço de pacotes e chamar para agendar." },
+      { img: "05-salao-pergunta", nome: "Pergunta que prende", como: "Foto do cabelo, uma pergunta curta e letra branca por cima.", serve: "Post de conteúdo que faz a cliente se identificar." },
     ],
   },
   {
@@ -90,20 +81,21 @@ const nichos: Nicho[] = [
     ],
   },
   {
-    nicho: "Barbearia",
-    dor: "Cadeira vazia no meio da semana? Agenda aberta e tabela no feed trazem o cliente de volta.",
+    nicho: "Moda",
+    dor: "Seguidora curte o look e não pergunta? Preço na peça tira a dúvida e manda direto para o WhatsApp.",
     estilos: [
-      { img: "26-barbearia-tabela", tag: "Preço", nome: "Tabela da barbearia", como: "Foto real do corte e a tabela em fundo preto com preço em amarelo.", serve: "Fixar no perfil e mandar quando perguntarem valor." },
-      { img: "27-barbearia-agenda", tag: "Agenda", nome: "Agenda aberta", como: "Cadeira vazia, título enorme e os dias da semana com o que lotou.", serve: "Encher os horários vagos." },
+      { img: "34-moda-look-completo", tag: "Preço", nome: "Look completo", como: "Modelo com o preço de cada peça e o valor do look todo em destaque.", serve: "Vender o conjunto, não só uma peça." },
+      { img: "33-moda-novidades", tag: "Preço", nome: "Chegou novidade", como: "Peças em flat lay com etiqueta de preço do lado de cada uma.", serve: "Reposição e peças novas da semana." },
+      { img: "15-moda-promocao", tag: "Promoção", nome: "Liquidação", como: "Peças dobradas no centro, fundo de cor forte e desconto bem grande.", serve: "Promoção de fim de semana e queima de estoque." },
+      { img: "14-moda-colecao", nome: "Nova coleção", como: "Modelo de corpo inteiro, fundo liso e título com letra de revista.", serve: "Lançar coleção e mostrar looks." },
     ],
   },
   {
-    nicho: "Oficina e motos",
-    dor: "Cliente só aparece quando quebra? Preço de revisão no feed faz ele vir antes.",
+    nicho: "Trancista",
+    dor: "Trança toma o dia inteiro: cada horário vago é dinheiro perdido. Agenda aberta e tabela fecham a semana.",
     estilos: [
-      { img: "31-oficina-troca-oleo", tag: "Preço", nome: "Troca de óleo", como: "Produto recortado, quadriculado de corrida e preço em tarja vermelha.", serve: "Serviço rápido com preço fechado." },
-      { img: "32-oficina-revisao", tag: "Preço", nome: "Revisão completa", como: "Foto do mecânico, o que inclui e o preço com parcelamento.", serve: "Pacote de revisão e férias." },
-      { img: "19-oficina-corrente", nome: "Peça em destaque", como: "Peça recortada, nome gigante atrás e quadriculado de corrida.", serve: "Troca de peças e lembretes." },
+      { img: "42-trancista-agenda", tag: "Agenda", nome: "Agenda aberta premium", como: "Seu retrato, preto e prata, e o ABERTA enorme embaixo.", serve: "Abrir agenda com cara de estúdio caro." },
+      { img: "44-trancista-tabela", tag: "Preço", nome: "Tabela preto e dourado", como: "Foto das tranças prontas e a lista de estilos com preço.", serve: "Responder valor sem precisar digitar toda vez." },
     ],
   },
   {
@@ -111,6 +103,14 @@ const nichos: Nicho[] = [
     dor: "Resultado que não aparece não vende. Antes e depois mostra o brilho sem precisar explicar.",
     estilos: [
       { img: "22-automotiva-brilho", nome: "Antes e depois do brilho", como: "Metade fosca, metade espelhada: o resultado aparece na foto.", serve: "Lava-jato, polimento e vitrificação." },
+    ],
+  },
+  {
+    nicho: "Maquiagem e cosméticos",
+    dor: "Produto parado na prateleira? Kit com preço fechado vira presente fácil de comprar.",
+    estilos: [
+      { img: "40-maquiagem-kit", tag: "Combo", nome: "Kit presente", como: "Produtos juntos, preço em selo e o que vem no kit escrito embaixo.", serve: "Datas comemorativas e ticket maior." },
+      { img: "07-maquiagem-gloss", nome: "Produto na palavra", como: "Uma cor só, palavra enorme e o produto passando por cima das letras.", serve: "Lançamento de produto e vitrine da loja." },
     ],
   },
   {

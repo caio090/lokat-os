@@ -90,7 +90,7 @@ export default async function CriadorPngPage({
             <div className={styles.nicheTrack}>
               {[0, 1].map((k) => (
                 <p key={k} aria-hidden={k === 1}>
-                  {["Manicure", "Salão de beleza", "Trancista", "Estética", "Maquiagem e cosméticos", "Confeitaria", "Moda", "Delivery", "Barbearia", "Oficina", "Academia", "Suplementos"].map((n) => <span key={n}>{n}</span>)}
+                  {["Estética", "Oficina", "Manicure", "Barbearia", "Confeitaria", "Delivery", "Salão de beleza", "Academia", "Moda", "Suplementos", "Trancista", "Lava-jato"].map((n) => <span key={n}>{n}</span>)}
                 </p>
               ))}
             </div>
@@ -129,13 +129,13 @@ export default async function CriadorPngPage({
             <li data-motion="reveal">
               <div className={styles.igPost}>
                 <div className={styles.igTopo}><span className={styles.igAvatar} aria-hidden="true" /><b>seu.negocio</b><span aria-hidden="true">•••</span></div>
-                <Image src="/criador-png/estilos/36-manicure-agenda.webp" alt="Exemplo de post de agenda aberta para manicure" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
+                <Image src="/criador-png/estilos/27-barbearia-agenda.webp" alt="Exemplo de post de agenda aberta para barbearia" width={720} height={900} sizes="(max-width: 640px) 92vw, 340px" />
                 <div className={styles.igAcoes} aria-hidden="true"><span>♡</span><span>◯</span><span>➤</span><span className={styles.igSalvar}>⌑</span></div>
               </div>
               <span className={styles.vendeNum}>2</span>
               <h3>Agenda aberta</h3>
               <p><b>A dor:</b> horário vago é dinheiro que não volta.</p>
-              <p><b>O post:</b> mostra os dias livres e os que já lotaram. Ver a agenda enchendo faz a cliente correr para garantir o dela.</p>
+              <p><b>O post:</b> mostra os dias livres e os que já lotaram. Ver a agenda enchendo faz o cliente correr para garantir o horário dele.</p>
             </li>
             <li data-motion="reveal">
               <div className={styles.igPost}>
@@ -149,6 +149,7 @@ export default async function CriadorPngPage({
               <p><b>O post:</b> junta dois ou três itens num preço fechado. Fica mais fácil decidir e cada venda rende mais.</p>
             </li>
           </ol>
+          <p className={styles.vendeDica} aria-hidden="true">Arraste para o lado →</p>
           <a className={button} href="#oferta">Quero fazer os meus</a>
         </section>
         <EstilosSection />

@@ -113,7 +113,7 @@
 .finalPiece { display: grid; place-items: center; margin: 0; }
 .poster { position: relative; isolation: isolate; width: min(100%, 25rem); aspect-ratio: 4 / 5; overflow: hidden; border-radius: 1.1rem; background: #1c1210; box-shadow: 0 2px 4px rgb(43 28 24 / .1), 0 30px 60px -28px rgb(43 28 24 / .55); }
 .posterBg { position: absolute; inset: 0; z-index: 0; background: radial-gradient(120% 75% at 50% 28%, #e3262f 0%, #b8101c 52%, #6f0911 100%); }
-.media { position: absolute; inset: 0 0 34% 0; z-index: 1; will-change: transform, filter; -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%); mask-image: linear-gradient(to bottom, #000 62%, transparent 100%); }
+.media { position: absolute; inset: 0 0 34% 0; z-index: 1; will-change: transform, opacity; -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%); mask-image: linear-gradient(to bottom, #000 62%, transparent 100%); }
 .media img { object-fit: cover; object-position: 50% 40%; }
 .posterText { position: absolute; inset: auto 0 0 0; z-index: 2; display: grid; justify-items: start; gap: 1rem; padding: 1.4rem 1.5rem 1.6rem; background: linear-gradient(to top, rgb(70 6 12 / .55), transparent); }
 .posterText strong { display: grid; transform-origin: left bottom; font-weight: 400; line-height: .86; }
@@ -425,3 +425,14 @@
 .igAcoes { display: flex; gap: .9rem; padding: .5rem .8rem .6rem; font-size: 1.15rem; line-height: 1; color: #262626; }
 .igSalvar { margin-left: auto; }
 .vendeNum { top: 3.4rem; }
+
+/* 3 posts no celular: carrossel com arraste, um card por vez, leitura curta */
+.vendeDica { display: none; }
+@media (max-width: 640px) {
+  .vendeLista { display: flex; gap: .9rem; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -1.25rem 1rem; padding: .2rem 1.25rem 1rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .vendeLista::-webkit-scrollbar { display: none; }
+  .vendeLista li { flex: 0 0 82%; scroll-snap-align: center; }
+  .vendeLista h3 { font-size: 1.35rem; margin-top: .8rem; }
+  .vendeLista p { font-size: .92rem; }
+  .vendeDica { display: block; margin: 0 0 1.4rem; color: var(--muted); font-size: .85rem; font-weight: 600; }
+}
