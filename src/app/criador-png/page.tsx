@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Anton, Montserrat } from "next/font/google";
 import Image from "next/image";
+import Script from "next/script";
 import styles from "./landing.module.css";
 import { LandingMotion } from "./landing-motion";
 import { StickyCta } from "./sticky-cta";
@@ -49,6 +50,7 @@ export default async function CriadorPngPage({
 
   return (
     <>
+    <Script src="https://api.cakto.com.br/api/product/checkout/tracker.js" strategy="afterInteractive" />
     <link rel="preconnect" href="https://pay.cakto.com.br" />
     <link rel="dns-prefetch" href="https://cdn-checkout.cakto.com.br" />
     <LandingMotion className={`${styles.landing} ${display.variable} ${text.variable} ${poster.variable}`}>
