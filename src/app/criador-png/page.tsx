@@ -20,7 +20,7 @@ const salesHost = process.env.CRIADOR_PNG_HOST?.trim().toLowerCase();
 export const metadata: Metadata = {
   ...(salesHost && { metadataBase: new URL(`https://${salesHost}`) }),
   title: { absolute: "Criador PNG | O CRIADOR" },
-  description: "Guia ilustrado, instalador para ChatGPT, Gemini e outras IAs e checklist para criar artes bonitas e profissionais para o seu negócio, quantas quiser, sem designer.",
+  description: "Instalador para ChatGPT, Gemini e outras IAs, guia ilustrado, mais de 25 palavras-chave, checklist e bônus com 10 conversas prontas para criar as artes do seu negócio, quantas quiser, sem designer.",
   alternates: { canonical: salesHost ? "/" : "/criador-png" },
   icons: { icon: "/criador-png/marca.png" },
   keywords: ["Criador PNG", "direção de arte", "artes de divulgação"],
@@ -104,14 +104,15 @@ export default async function CriadorPngPage({
           <figure className={styles.heroEntrega} data-motion="hero-cover">
             <p className={styles.heroEntregaTag}>O que você recebe</p>
             <div className={styles.heroEntregaPaginas}>
-              <Image src="/criador-png/entregaveis/textos-pedidos.webp" alt="Página dos pedidos prontos do Criador PNG" width={540} height={675} sizes="(min-width: 900px) 250px, 30vw" />
-              <Image src="/criador-png/entregaveis/guia-capa.webp" alt="Capa do guia ilustrado do Criador PNG" width={540} height={675} sizes="(min-width: 900px) 300px, 38vw" preload />
-              <Image src="/criador-png/entregaveis/guia-passo1.webp" alt="Página do guia mostrando no celular onde tocar para instalar" width={540} height={675} sizes="(min-width: 900px) 250px, 30vw" />
+              <Image src="/criador-png/entregaveis/palavras-chave.webp" alt="Página das palavras-chave do Criador PNG" width={540} height={675} sizes="(min-width: 900px) 250px, 30vw" />
+              <Image src="/criador-png/entregaveis/guia-capa-v2.webp" alt="Capa do guia ilustrado do Criador PNG" width={540} height={675} sizes="(min-width: 900px) 300px, 38vw" preload />
+              <Image src="/criador-png/entregaveis/bonus-conversa.webp" alt="Página do bônus com uma conversa pronta de agenda aberta" width={540} height={675} sizes="(min-width: 900px) 250px, 30vw" />
             </div>
             <figcaption>
+              <span>Instalador para a sua IA</span>
               <span>Guia ilustrado em 5 passos</span>
-              <span>Instalador + pedidos prontos</span>
-              <span>Checklist antes de postar</span>
+              <span>+25 palavras-chave</span>
+              <span>Bônus: 10 conversas prontas</span>
             </figcaption>
           </figure>
         </section>
@@ -153,22 +154,24 @@ export default async function CriadorPngPage({
           <header className={styles.offerHead}>
             <p className={styles.offerTag}>Acesso imediato</p>
             <h2 id="recebe">Comece hoje a postar arte de designer</h2>
-            <p className={styles.offerSub}>Tudo o que você recebe, por um pagamento único:</p>
+            <p className={styles.offerSub}>Tudo o que você recebe, por um pagamento único. Funciona no ChatGPT, Gemini, Claude e Grok.</p>
           </header>
           <div className={styles.receipt}>
             <ol className={styles.deliverables}>
               {[
-                ["guia-passo1", "Guia ilustrado em 5 passos", "Mostra na tela do celular onde tocar, do primeiro texto colado até a arte postada."],
-                ["textos-instalacao", "Instalador do Criador PNG + pedidos prontos", "Um texto que você cola uma vez na sua IA. Pronto: ela passa a criar toda arte no padrão de designer. Vem com 8 pedidos prontos e as correções mais comuns."],
-                ["checklist", "Checklist de 30 segundos", "Confira nome, preço e texto antes de postar e nunca publique nada com erro."],
-              ].map(([img, title, description]) => (
+                ["instalador-v2", "Instalador do Criador PNG", "Um arquivo que você anexa ou cola uma vez na sua IA. Ela pede seus dados, sua logo e uma arte de referência e passa a criar tudo no padrão de designer: tipografia, cores, margens e hierarquia.", "Incluso"],
+                ["guia-passo1-v2", "Guia ilustrado em 5 passos", "Mostra na tela do celular onde tocar, da instalação até a arte postada.", "Incluso"],
+                ["palavras-chave", "Mais de 25 palavras-chave", "Escreva AGENDA, PROMO ou TABELA e a IA já sabe o que fazer. Com MESTRA, a arte da semana que vem sai no mesmo visual, só com as informações novas.", "Incluso"],
+                ["checklist", "Checklist de 30 segundos", "Confira nome, preço e texto antes de postar e nunca publique nada com erro.", "Incluso"],
+                ["bonus-capa", "Bônus: 10 conversas prontas", "Abertura da semana, abertura do dia, agenda, promoção de produto, combo e mais. Uma conversa para cada dia, é só copiar e trocar os dados.", "Bônus"],
+              ].map(([img, title, description, selo]) => (
                 <li key={title} data-motion="offer-item">
                   <Image className={styles.deliverThumb} src={`/criador-png/entregaveis/${img}.webp`} alt="" width={540} height={675} sizes="72px" />
                   <div>
                     <h3>{title}</h3>
                     <p>{description}</p>
                   </div>
-                  <span className={styles.included}>Incluso</span>
+                  <span className={`${styles.included} ${selo === "Bônus" ? styles.includedBonus : ""}`}>{selo}</span>
                 </li>
               ))}
             </ol>
@@ -198,11 +201,11 @@ export default async function CriadorPngPage({
           <h2 id="duvidas">Dúvidas frequentes</h2>
           {[
             ["O que é o Criador PNG?", "Um passo a passo com textos prontos para você criar as artes do seu negócio com IA, com cara de profissional."],
-            ["É só um prompt?", "Não. São textos prontos, um guia ilustrado que mostra como pedir e ajustar cada arte e um checklist para revisar antes de postar. Você instala uma vez e usa para qualquer arte."],
+            ["É só um prompt?", "Não. É um instalador com as regras de design de um profissional: a IA pede a sua logo, as suas cores e uma arte de referência antes de criar, e confere cada arte antes de entregar. Vem com guia ilustrado, mais de 25 palavras-chave, checklist e um bônus com 10 conversas prontas."],
             ["Preciso usar o ChatGPT?", "Não precisa ser o ChatGPT. Os textos funcionam nas IAs mais usadas, como ChatGPT, Gemini, Claude, Grok, Copilot e Meta AI. O acesso à IA é separado do acesso aos materiais."],
-            ["Recebo artes prontas?", "Não. Você recebe materiais para criar as suas próprias artes com IA: o guia, o instalador com os pedidos prontos e o checklist. As peças mostradas nesta página são exemplos de divulgação."],
+            ["Recebo artes prontas?", "Não. Você recebe materiais para criar as suas próprias artes com IA: o instalador, o guia, as palavras-chave, o checklist e o bônus de conversas prontas. As peças mostradas nesta página são exemplos de divulgação."],
             ["Posso criar quantas artes quiser?", "Sim. O guia e o instalador ficam com você e podem ser usados quantas vezes quiser, para qualquer tipo de negócio. O que pode limitar é o seu plano do ChatGPT: a versão gratuita tem um limite diário de imagens."],
-            ["Em que formato vêm os materiais?", "O guia ilustrado e o checklist de revisão são arquivos PDF. O instalador e os pedidos prontos são textos para copiar e colar na IA que você usa, em PDF e em versão fácil de copiar no celular."],
+            ["Em que formato vêm os materiais?", "O guia, as palavras-chave, o checklist e o bônus são arquivos PDF. O instalador vem em arquivo para anexar na IA e em documento fácil de copiar no celular."],
             ["Como recebo os materiais?", "Após a compra, você recebe por e-mail o link para a pasta com os materiais."],
             ["Quanto custa?", "R$ 20,89 em pagamento único: R$ 19,90 do Criador PNG mais R$ 0,99 de taxa de serviço da Cakto."],
             ["E se eu me arrepender?", "Você tem 7 dias após a compra para pedir reembolso, como garante o Código de Defesa do Consumidor para compras on-line."],

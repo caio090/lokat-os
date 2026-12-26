@@ -753,3 +753,5 @@
   .dor > p:last-child { font-size: 1.02rem; }
 }
 .steps { padding-bottom: 2rem; }
+
+.includedBonus { background: #16a34a !important; color: #fff !important; border-color: #16a34a !important; }
