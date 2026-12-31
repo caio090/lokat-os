@@ -112,9 +112,9 @@ export function SimuladorSection() {
   return (
     <section ref={raiz} id="demonstracao" className={styles.sim} aria-labelledby="simulador">
       <header className={styles.simHead}>
-        <p className={styles.simSelo}><span aria-hidden="true">↓</span> Como funciona depois de instalar</p>
-        <h2 id="simulador">Você pede. <mark>A arte sai pronta.</mark></h2>
-        <p>Você instala o Criador PNG <mark>uma vez</mark> na sua IA. Depois, é só pedir do seu jeito: ele monta a arte <mark>com o processo de um designer</mark>.</p>
+        <p className={styles.simSelo}><span aria-hidden="true">↓</span> Exemplos de divulgação</p>
+        <h2 id="simulador">O que você quer <mark>divulgar hoje?</mark></h2>
+        <p>Veja o exemplo de um delivery que quer mostrar o combo do dia. Escolha outro negócio abaixo para ver <mark>o pedido e o post</mark> na mesma conversa.</p>
       </header>
 
       <p className={styles.simEscolha}><span aria-hidden="true">👆</span> Toque no seu nicho e veja a simulação pronta para o seu negócio</p>
@@ -125,7 +125,7 @@ export function SimuladorSection() {
           </button>
         ))}
       </div>
-      <p className={styles.simMais}><span className={styles.simArraste}>Arraste para ver mais nichos →</span> Funciona também para qualquer outro nicho.</p>
+      <p className={styles.simMais}><span className={styles.simArraste}>Arraste para ver mais exemplos →</span> Escolha o que mais se parece com seu negócio.</p>
 
       <div className={styles.simPalco}>
         <div className={styles.simJanela} id="simulador-conversa" role="tabpanel" aria-live="polite">
@@ -144,7 +144,7 @@ export function SimuladorSection() {
             {etapa >= 3 && (
               <div className={styles.simIaBloco} key={`r-${ativo}-${rodada}`}>
                 <p className={styles.simIa}><strong className={styles.simPadrao}>Usando o padrão Criador PNG:</strong> <b>{cena.resposta}</b></p>
-                <p className={styles.simSeta}><span aria-hidden="true">↑</span> Aqui está a diferença: a IA segue o passo a passo de um designer antes de criar.</p>
+                <p className={styles.simSeta}><span aria-hidden="true">↑</span> Antes de postar, confira se o produto e as informações estão certos.</p>
               </div>
             )}
             {etapa >= 5 && (
@@ -160,7 +160,7 @@ export function SimuladorSection() {
         <ol className={styles.simPassos}>
           <li data-on=""><b>1</b><span><strong>Copie e cole</strong>Cole o nosso texto no ChatGPT ou na sua IA. Só uma vez.</span></li>
           <li data-on={etapa >= 1 ? "" : undefined}><b>2</b><span><strong>Peça a arte</strong>Escreva o que quer divulgar, do seu jeito.</span></li>
-          <li data-on={etapa >= 5 ? "" : undefined}><b>3</b><span><strong>Baixe e poste</strong>Salve a imagem e poste no Instagram, nos Stories ou no WhatsApp. <em>Pronto, cliente vendo.</em></span></li>
+          <li data-on={etapa >= 5 ? "" : undefined}><b>3</b><span><strong>Confira e poste</strong>Confira os dados, salve a imagem e publique no Instagram ou no WhatsApp.</span></li>
           <li className={styles.simAcoes}>
             <button type="button" className={styles.simReplay} onClick={() => setRodada((r) => r + 1)}>Ver de novo</button>
           </li>

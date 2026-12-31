@@ -20,11 +20,11 @@ const salesHost = process.env.CRIADOR_PNG_HOST?.trim().toLowerCase();
 
 export const metadata: Metadata = {
   ...(salesHost && { metadataBase: new URL(`https://${salesHost}`) }),
-  title: { absolute: "Criador PNG | O CRIADOR" },
-  description: "Instalador para ChatGPT, Gemini e outras IAs, guia ilustrado, mais de 25 palavras-chave, checklist e bônus com 10 conversas prontas para criar as artes do seu negócio, quantas quiser, sem designer.",
+  title: { absolute: "Criador PNG | Posts para o seu negócio" },
+  description: "Divulgue o produto do dia, o preço e como pedir pelo WhatsApp. Use a foto do seu negócio e os textos do Criador PNG para criar posts pelo celular com IA.",
   alternates: { canonical: salesHost ? "/" : "/criador-png" },
   icons: { icon: "/criador-png/marca.png" },
-  keywords: ["Criador PNG", "direção de arte", "artes de divulgação"],
+  keywords: ["Criador PNG", "divulgação de pequenos negócios", "posts para lojas e delivery"],
   openGraph: { siteName: "O CRIADOR", title: "Criador PNG", images: ["/criador-png/capa.png"] },
   twitter: { card: "summary_large_image", title: "Criador PNG", images: ["/criador-png/capa.png"] },
 };
@@ -54,15 +54,6 @@ export default async function CriadorPngPage({
     <link rel="preconnect" href="https://pay.cakto.com.br" />
     <link rel="dns-prefetch" href="https://cdn-checkout.cakto.com.br" />
     <LandingMotion className={`${styles.landing} ${display.variable} ${text.variable} ${poster.variable}`}>
-      <div className={styles.topBar} role="region" aria-label="Destaques da oferta">
-        <div className={styles.topTrack}>
-          {[0, 1].map((k) => (
-            <p key={k} aria-hidden={k === 1}>
-              {["Artes ilimitadas por R$ 20,89", "Prompts para tabela de preço, agenda aberta e combos", "Acesso imediato por e-mail", "Funciona no celular", "7 dias para pedir reembolso", "Serve para qualquer nicho"].map((t) => <span key={t}>{t}</span>)}
-            </p>
-          ))}
-        </div>
-      </div>
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
         <div className="flex flex-wrap items-center gap-3">
           <span className="hidden text-sm font-black tracking-widest min-[400px]:inline">O CRIADOR</span>
@@ -75,16 +66,17 @@ export default async function CriadorPngPage({
       <main>
         <section className={styles.hero} data-motion-hero>
             <h1>
-              <span className={styles.line} data-motion="hero-line">Pare de perder cliente com arte amadora.</span>{" "}
-              <span className={`${styles.line} ${styles.accent}`} data-motion="hero-line">Faça arte de designer com IA.<span className={styles.mark} data-motion="hero-mark" aria-hidden="true" /></span>
+              <span className={styles.line} data-motion="hero-line">Cuida do balcão e do Instagram?</span>{" "}
+              <span className={`${styles.line} ${styles.accent}`} data-motion="hero-line">Faça o post de hoje pelo celular.<span className={styles.mark} data-motion="hero-mark" aria-hidden="true" /></span>
             </h1>
-            <p className="my-5 text-lg" data-motion="hero-fade">O Criador PNG é um passo a passo com <mark>textos prontos</mark>. Você cola no ChatGPT ou na IA que já usa, diz o que quer divulgar e a arte sai com <mark>foto, título, preço e chamada no lugar certo</mark>.</p>
+            <p className="my-5 text-lg" data-motion="hero-fade">Com o Criador PNG, você cola um texto pronto no ChatGPT, envia <mark>a foto do seu produto</mark> e informa o preço e o WhatsApp. A IA monta a arte com o que você vende, <mark>quanto custa e como pedir</mark>.</p>
             <div className="flex flex-wrap items-center justify-center gap-5" data-motion="hero-fade">
-              <a className={button} href="#oferta">Quero o Criador PNG · R$ 19,90</a>
-              <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href="#demonstracao">Ver demonstração</a>
+              <a className={button} href="#oferta">Quero o Criador PNG · R$ 20,89</a>
+              <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href="#demonstracao">Ver o exemplo do delivery</a>
             </div>
+            <p className="mt-3 text-sm" data-motion="hero-fade">Pagamento único, já com a taxa da Cakto. Acesso à IA por sua conta.</p>
             <div className={styles.ias} data-motion="hero-fade" aria-label="Compatível com as IAs mais usadas">
-              <p>Funciona nas IAs que você já usa</p>
+              <p>Use com a IA que você já tem</p>
               <ul>
                 {["ChatGPT", "Gemini", "Claude", "Grok", "Copilot", "Meta AI"].map((ia) => <li key={ia}><span aria-hidden="true">✓</span>{ia}</li>)}
               </ul>
@@ -94,7 +86,7 @@ export default async function CriadorPngPage({
               <li>Acesso imediato por e-mail</li>
               <li>7 dias para pedir reembolso</li>
             </ul>
-          <div className={styles.nicheTicker} aria-label="Serve para qualquer nicho">
+          <div className={styles.nicheTicker} data-motion="hero-cover" aria-label="Exemplos de negócios">
             <div className={styles.nicheTrack}>
               {[0, 1].map((k) => (
                 <p key={k} aria-hidden={k === 1}>
@@ -103,24 +95,12 @@ export default async function CriadorPngPage({
               ))}
             </div>
           </div>
-          <figure className={styles.heroEntrega} data-motion="hero-cover">
-            <p className={styles.heroEntregaTag}>O que você recebe</p>
-            <div className={styles.heroEntregaPaginas}>
-              <Image src="/criador-png/entregaveis/palavras-chave.webp" alt="Página das palavras-chave do Criador PNG" width={540} height={675} sizes="(min-width: 900px) 250px, 30vw" />
-              <Image src="/criador-png/entregaveis/guia-capa-v2.webp" alt="Capa do guia ilustrado do Criador PNG" width={540} height={675} sizes="(min-width: 900px) 300px, 38vw" preload />
-              <Image src="/criador-png/entregaveis/bonus-conversa.webp" alt="Página do bônus com uma conversa pronta de agenda aberta" width={540} height={675} sizes="(min-width: 900px) 250px, 30vw" />
-            </div>
-            <figcaption>
-              <span>Instalador para a sua IA</span>
-              <span>Guia ilustrado em 5 passos</span>
-              <span>+25 palavras-chave</span>
-              <span>Bônus: 10 conversas prontas</span>
-            </figcaption>
-          </figure>
+
         </section>
+        <SimuladorSection />
         <section className={styles.dor} aria-labelledby="dor">
           <p className={styles.eyebrow}>Acontece todo dia</p>
-          <h2 id="dor" data-motion="reveal">Você pede uma arte para a IA e recebe isso.</h2>
+          <h2 id="dor" data-motion="reveal">Qual desses posts mostra melhor o que você vende?</h2>
           <div className={styles.dorGrid}>
             <figure className={styles.dorSem}>
               <span className={`${styles.dorSelo} ${styles.dorSeloSem}`}>✕ Sem o Criador PNG</span>
@@ -141,9 +121,22 @@ export default async function CriadorPngPage({
               </div>
             </figure>
           </div>
-          <p>Arte assim <mark>espanta cliente</mark> e faz o seu produto <mark>parecer barato</mark>.</p>
+          <p>Repare no frango. Na segunda arte, <mark>a foto e o nome do produto</mark> aparecem primeiro. É isso que o cliente precisa reconhecer enquanto passa pelos stories.</p>
         </section>
-        <SimuladorSection />
+        <figure className={styles.heroEntrega} data-motion="reveal">
+            <p className={styles.heroEntregaTag}>O que você recebe</p>
+            <div className={styles.heroEntregaPaginas}>
+              <Image src="/criador-png/entregaveis/palavras-chave.webp" alt="Página das palavras-chave do Criador PNG" width={540} height={675} sizes="(min-width: 900px) 250px, 30vw" />
+              <Image src="/criador-png/entregaveis/guia-capa-v2.webp" alt="Capa do guia ilustrado do Criador PNG" width={540} height={675} sizes="(min-width: 900px) 300px, 38vw" />
+              <Image src="/criador-png/entregaveis/bonus-conversa.webp" alt="Página do bônus com uma conversa pronta de agenda aberta" width={540} height={675} sizes="(min-width: 900px) 250px, 30vw" />
+            </div>
+            <figcaption>
+              <span>Instalador para a sua IA</span>
+              <span>Guia ilustrado em 5 passos</span>
+              <span>+25 palavras-chave</span>
+              <span>Bônus: 10 conversas prontas</span>
+            </figcaption>
+          </figure>
         <section className={styles.steps} aria-labelledby="passos">
           <h2 id="passos">Como funciona a compra</h2>
           <ol>
@@ -155,16 +148,16 @@ export default async function CriadorPngPage({
         <section id="oferta" className={styles.offer} aria-labelledby="recebe">
           <header className={styles.offerHead}>
             <p className={styles.offerTag}>Acesso imediato</p>
-            <h2 id="recebe">Comece hoje a postar arte de designer</h2>
-            <p className={styles.offerSub}>Tudo o que você recebe, por um pagamento único. Funciona no ChatGPT, Gemini, Claude e Grok.</p>
+            <h2 id="recebe">O que vem no Criador PNG para divulgar seu negócio</h2>
+            <p className={styles.offerSub}>Pague uma vez e reutilize os textos para divulgar o combo de hoje, a tabela de preços ou os horários livres da semana.</p>
           </header>
           <div className={styles.receipt}>
             <ol className={styles.deliverables}>
               {[
-                ["instalador-v2", "Instalador do Criador PNG", "Um arquivo que você anexa ou cola uma vez na sua IA. Ela pede seus dados, sua logo e uma arte de referência e passa a criar tudo no padrão de designer: tipografia, cores, margens e hierarquia.", "Incluso"],
+                ["instalador-v2", "Instalador do Criador PNG", "Cole ou anexe o arquivo na IA e mostre sua marca e uma arte de referência. Assim você orienta as cores e o jeito de apresentar seus produtos.", "Incluso"],
                 ["guia-passo1-v2", "Guia ilustrado em 5 passos", "Mostra na tela do celular onde tocar, da instalação até a arte postada.", "Incluso"],
                 ["palavras-chave", "Mais de 25 palavras-chave", "Escreva AGENDA, PROMO ou TABELA e a IA já sabe o que fazer. Com MESTRA, a arte da semana que vem sai no mesmo visual, só com as informações novas.", "Incluso"],
-                ["checklist", "Checklist de 30 segundos", "Confira nome, preço e texto antes de postar e nunca publique nada com erro.", "Incluso"],
+                ["checklist", "Checklist de 30 segundos", "Confira nome, preço e contato antes de publicar.", "Incluso"],
                 ["bonus-capa", "Bônus: 10 conversas prontas", "Abertura da semana, abertura do dia, agenda, promoção de produto, combo e mais. Uma conversa para cada dia, é só copiar e trocar os dados.", "Bônus"],
               ].map(([img, title, description, selo]) => (
                 <li key={title} data-motion="offer-item">
@@ -186,8 +179,8 @@ export default async function CriadorPngPage({
                 <span className={styles.totalLabel}>Total<small>Pagamento único</small></span>
                 <p className={styles.price}><small>R$</small>20,89</p>
               </div>
-              <p className={styles.buySeta} aria-hidden="true">↓ Clique e receba na hora no seu e-mail</p>
-              <a className={`${button} ${styles.buy} ${styles.buyForte}`} href={checkout.href}>Quero meu Criador PNG →</a>
+              <p className={styles.buySeta} aria-hidden="true">Receba o material por e-mail após a aprovação.</p>
+              <a className={`${button} ${styles.buy} ${styles.buyForte}`} href={checkout.href}>Ir para o pagamento · R$ 20,89</a>
               <ul className={styles.buyPag}><li>Pix</li><li>Cartão</li><li>🔒 Compra segura</li></ul>
               <div className={styles.seal}>
                 <span className={styles.sealBadge} aria-hidden="true"><b>7</b>dias</span>
@@ -202,7 +195,7 @@ export default async function CriadorPngPage({
         <section className={styles.faq} aria-labelledby="duvidas">
           <h2 id="duvidas">Dúvidas frequentes</h2>
           {[
-            ["O que é o Criador PNG?", "Um passo a passo com textos prontos para você criar as artes do seu negócio com IA, com cara de profissional."],
+            ["O que é o Criador PNG?", "Um guia com textos prontos para você usar na IA e criar posts do seu negócio, como um combo, uma tabela de preços ou um aviso de agenda aberta."],
             ["É só um prompt?", "Não. É um instalador com as regras de design de um profissional: a IA pede a sua logo, as suas cores e uma arte de referência antes de criar, e confere cada arte antes de entregar. Vem com guia ilustrado, mais de 25 palavras-chave, checklist e um bônus com 10 conversas prontas."],
             ["Preciso usar o ChatGPT?", "Não precisa ser o ChatGPT. Os textos funcionam nas IAs mais usadas, como ChatGPT, Gemini, Claude, Grok, Copilot e Meta AI. O acesso à IA é separado do acesso aos materiais."],
             ["Recebo artes prontas?", "Não. Você recebe materiais para criar as suas próprias artes com IA: o instalador, o guia, as palavras-chave, o checklist e o bônus de conversas prontas. As peças mostradas nesta página são exemplos de divulgação."],
